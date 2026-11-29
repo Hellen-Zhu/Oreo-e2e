@@ -426,10 +426,10 @@ mvn -Ptest-data process-test-classes "-Dexec.args=seed-report 20261120-153000.."
       <div class="say">
         <p>dat 文件以前要在 Cortex 里一笔一笔点出来。现在给脚本一个 trade ID 列表，它会<strong>自己完成整套点击流程</strong>，逐笔保存成 dat 文件。</p>
         <p>脚本会先关掉上一次留下的窗口，等窗口稳定了再操作；已经导出过的会跳过，一笔失败不影响后面的，每笔结果写进一份日志。导出的文件放在项目外面，因为里面是真实数据。</p>
-        <p>dat 一致之后，MO 还要拿新系统造的单和老系统的 Sample Trade 逐笔对比，所以 portfolio、premium 这些字段也要和老单一致。做法是两步：先用 <code>scripts/legacy_trade_fetch.py</code> 按同一批 trade ID（导 dat 用的那份 trades.txt）调老系统的 trade query，每笔存成一个 <code>&lt;tradeId&gt;.json</code>，响应原样保存（BTB 的单 packageId 和 tradeId 不一样，再用 packageId 查一次，一起存进去，取 package 本身那笔的值；单子在哪个 case，可以先不填，后面再补）；再离线跑 <code>seed-legacy</code>，按 <code>seed/legacy.json</code> 里的字段对应规则生成每个用例的 request，并出一张对照表：老值、要发的值、catalog 原来的值。老单的 tradeType 和用例的 Itradeable Type 对不上的会直接拒掉，说明 Excel 里填错了单。</p>
+        <p>dat 一致之后，MO 还要拿新系统造的单和老系统的 Sample Trade 逐笔对比，所以 portfolio、premium 这些字段也要和老单一致。做法是两步：先用 <code>scripts/legacy_trade_fetch.py</code> 按同一批 trade ID（导 dat 用的那份 trades.txt）调老系统的 trade query，每笔存成一个 <code>&lt;tradeId&gt;.json</code>，响应原样保存（BTB 的单 packageId 和 tradeId 不一样，再用 packageId 查一次，一起存进去）；再离线跑 <code>scripts/legacy_trade_payload.py</code>，按脚本里的 <code>RULES</code> 给每笔生成一个 payload（用例 request 里要覆盖的字段），外加一张给 MO 的对照表 <code>report.csv</code>（发的值、老值、出处、状态），以及合并好的 catalog <code>cases.json</code>。BTB 的单：risk portfolio 取几条腿里不以 <code>_BTB</code> 结尾的那个，BTB portfolio 取 package 那笔的；方向看 package 那笔 quantity 的正负，premium 取它的绝对值，负数是 Pay、正数是 Receive。UDF 按两边页面上的标签对上。</p>
       </div>
       <pre class="code"><code>python scripts/legacy_trade_fetch.py --url &lt;trade query URL&gt; --template tradesQuery.json --file trades.txt
-mvn -Ptest-data process-test-classes -DskipTests "-Dexec.args=seed-legacy &lt;out&gt;"</code></pre>
+python scripts/legacy_trade_payload.py --file trades.txt</code></pre>
     </section>
 
     <section id="s8">
@@ -458,7 +458,7 @@ mvn -Ptest-data process-test-classes -DskipTests "-Dexec.args=seed-legacy &lt;ou
         <tbody>
           <tr><td>真实 portfolio / entity</td><td>仓库里是占位符，公司副本里按 Excel 填真实 SIT 值</td></tr>
           <tr><td>dat 文件</td><td>用导出脚本从 Cortex 导出后放回对应路径；<code>seed-dats</code> 列出还缺哪些</td></tr>
-          <tr><td>老系统字段对应</td><td><code>docs/sit-seed.md</code> 有一张逐字段对应表（按 book 页面顺序）：8 条已写进 <code>seed/legacy.json</code>；已定的几条（交易对手 ← customerCode、trader ← foId、BTB Type ← packageType、方向看 quantity 正负、premium 收付看金额正负、金额取绝对值）等页面 book 一笔看清请求字段后再加规则；entity、marketer、AR/NR、日期等还要和 MO 确认</td></tr>
+          <tr><td>老系统字段对应</td><td>规则在 <code>legacy_trade_payload.py</code> 的 <code>RULES</code>（按 book 页面顺序，<code>--rules</code> 打印成表）：portfolio、方向、premium 金额、BTB Type、trader 等已定；按标签对上的 UDF、CVA/FVA、BC、AR/NR、日期、marketer 等要和 MO 确认；premium 收付、Logical Package ID、Contract / Accounting Typology 的请求字段还不知道，等页面 book 一笔看清请求后再补</td></tr>
           <tr><td>Excel 第 39–41 行</td><td>FX_VOLOPTION、FX_AMER_OPT 等待确认 composition 和 taxonomy</td></tr>
           <tr><td>OptionEvent_knockout</td><td>需要能触发敲出的市场数据，暂不纳入</td></tr>
           <tr><td>RemainingParty 等事件的映射</td><td>待和业务确认对应的事件类型</td></tr>

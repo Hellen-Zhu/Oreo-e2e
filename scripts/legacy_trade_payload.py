@@ -1,0 +1,501 @@
+"""The seed cases' request values from the old system's trades (docs/sit-seed.md, "Values from the old system").
+
+legacy_trade_fetch.py writes a file per trade ID, <dir>/<trade ID>.json: the old system's response for the trade
+and, for a back-to-back trade, for its package. This script turns each trade given into the fields a case's request
+sets over the setup body, offline:
+
+  <dir>/payloads/<trade ID>.json  {"basic": {...}}: the request fields read from the trade, in the booking page's
+                                  order, then basic.udf (the Advanced UDF tags matched by their label)
+  <dir>/payloads/report.csv       a row per trade and field: the value sent, the old system's value as read, where
+                                  it is read from and a status (below); a row with no field is a trade left out
+  <dir>/payloads/cases.json       {"cases": ...}: the catalog's cases (seed/catalog.json, --catalog) with each case's
+                                  request merged with its trade's payload, for the trades with a case (a step-in
+                                  case's without udf: it would replace its variant's)
+
+A back-to-back trade is in a package of 3 legs; the package's own trade (its trade ID is the packageId) is the
+client's leg, in a portfolio ending with _BTB. Every value is that trade's, except riskPortfolio and portfolioId: the
+portfolio of the legs that does not end with _BTB. destPortfolio (BTB Portfolio) is the package trade's.
+
+Statuses: rule (decided, sent), to confirm (sent, read from a label or a field name: to confirm with MO), missing
+(the trade has no value: not sent), invalid (not convertible: not sent, the note says why), open (no request field
+or no source yet: not sent, the old value shown for MO), booking (the booking's own value: not read).
+--rules prints the rules as a Markdown table.
+
+    python legacy_trade_payload.py --file <trades.txt>
+    python legacy_trade_payload.py <trade ID> ...
+
+The trades file is legacy_trade_fetch.py's: a trade given as the package of another trade given (the package ID the
+fetch writes after a trade ID) is skipped, its payload is that trade's. Python 3.9 or later, nothing to install; the
+files stay outside the project: they hold real trades.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import sys
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+
+from legacy_trade_fetch import read_trades
+
+DIR = Path.home() / "Downloads" / "seed-legacy"
+CATALOG = Path(__file__).resolve().parent.parent / "src" / "test" / "resources" / "seed" / "catalog.json"
+COLUMNS = ["tradeId", "case", "packageId", "field", "label", "value", "legacy", "from", "status", "note"]
+BTB = "_BTB"
+SENT = ("rule", "to confirm")
+STEP_IN = "SEED-STEPIN-"    # booked with a variant's body, whose udf a case's would replace (arrays replace)
+
+
+class Unconvertible(ValueError):
+    """A value a rule cannot convert: the row is invalid."""
+
+
+# ── Conversions: the old system's value -> the value sent ───────────────────────────────────────────────────────────
+
+def number(raw):
+    try:
+        n = Decimal(str(raw).strip().replace(",", ""))
+    except InvalidOperation:
+        raise Unconvertible(f"not a number: {raw}") from None
+    return int(n) if n == n.to_integral_value() else float(n)
+
+
+def boolean(raw):
+    if isinstance(raw, bool):
+        return raw
+    text = str(raw).strip().lower()
+    if text in ("true", "y", "yes"):
+        return True
+    if text in ("false", "n", "no"):
+        return False
+    raise Unconvertible(f"not a boolean: {raw}")
+
+
+def day(raw):
+    """A date or an instant of the old system as yyyy-MM-dd: epoch milliseconds, ISO, dd-MM-yyyy or dd/MM/yyyy."""
+    if isinstance(raw, (int, float)) or re.fullmatch(r"\d{11,13}", str(raw).strip()):
+        return datetime.fromtimestamp(int(raw) / 1000, tz=timezone.utc).strftime("%Y-%m-%d")
+    text = str(raw).strip()
+    if re.match(r"\d{4}-\d{2}-\d{2}", text):
+        return text[:10]
+    m = re.match(r"(\d{2})[-/](\d{2})[-/](\d{4})", text)
+    if m:
+        return f"{m[3]}-{m[2]}-{m[1]}"
+    raise Unconvertible(f"not a date: {raw}")
+
+
+def btb_type(raw):
+    m = re.fullmatch(r"BTB-?(\d+)", str(raw).strip().upper())
+    if not m:
+        raise Unconvertible(f"not BTB<n>: {raw}")
+    return f"BTB-{m[1]}"
+
+
+def currency_of(raw):
+    """TRADE_NOTIONAL, <currency>=<amount>: its currency."""
+    m = re.match(r"\s*([A-Z]{3})\s*=", str(raw))
+    if not m:
+        raise Unconvertible(f"not <currency>=<amount>: {raw}")
+    return m[1]
+
+
+def direction(raw):
+    n = number(raw)
+    if n == 0:
+        raise Unconvertible("quantity 0")
+    return "Buy" if n > 0 else "Sell"
+
+
+def premium_side(raw):
+    n = number(raw)
+    return None if n == 0 else "Pay" if n < 0 else "Receive"
+
+
+def absolute(raw):
+    return abs(number(raw))
+
+
+def marketers(raw):
+    """marketers[] ({marketer, percent}) as the booking's ({marketerId, revenueShare, marketerType})."""
+    if not isinstance(raw, list) or not raw:
+        raise Unconvertible(f"not a list of marketers: {raw}")
+    out = []
+    for m in raw:
+        if not isinstance(m, dict) or not m.get("marketer"):
+            raise Unconvertible(f"a marketer with no marketer: {m}")
+        entry = {"marketerId": str(m["marketer"])}
+        if not empty(m.get("percent")):
+            entry["revenueShare"] = number(m["percent"])
+        out.append({**entry, "marketerType": "COVERAGE"})
+    return out
+
+
+def text(raw):
+    return str(raw).strip() if not isinstance(raw, (dict, list, bool, int, float)) else raw
+
+
+# ── The trade, its package and where a value is ─────────────────────────────────────────────────────────────────────
+
+def key(name: str) -> str:
+    """A tag name or label as matched: upper case, letters and digits only (INDEP AMT, INDEP_AMT, IndepAmt)."""
+    return re.sub(r"[^A-Z0-9]", "", str(name).upper())
+
+
+def elements(response) -> list[dict]:
+    trades = response if isinstance(response, list) else [response]
+    return [t for t in trades if isinstance(t, dict)]
+
+
+def one(response, trade_id: str) -> dict:
+    found = [t for t in elements(response) if str(t.get("tradeId", "")) == trade_id]
+    if not found:
+        raise LookupError(f"no trade {trade_id} in the response")
+    return found[0]
+
+
+def empty(value) -> bool:
+    return value is None or (isinstance(value, str) and not value.strip()) or value == [] or value == {}
+
+
+def tags(trade: dict) -> dict[str, list[dict]]:
+    out: dict[str, list[dict]] = {}
+    for tag in trade.get("tags") or []:
+        if isinstance(tag, dict) and tag.get("name"):
+            out.setdefault(key(tag["name"]), []).append(tag)
+    return out
+
+
+def read(trade: dict, source: str):
+    """The value of source in trade, None for none: tag:<name> a tag's value (its name matched by key()), else a
+    field, dots between names."""
+    if source.startswith("tag:"):
+        found = [t.get("value") for t in tags(trade).get(key(source[4:]), []) if not empty(t.get("value"))]
+        if len({json.dumps(v, sort_keys=True) for v in found}) > 1:
+            raise Unconvertible(f"{len(found)} tags {source[4:]} with different values")
+        return found[0] if found else None
+    node = trade
+    for part in source.split("."):
+        node = node.get(part) if isinstance(node, dict) else None
+    return None if empty(node) else node
+
+
+class Legacy:
+    """A fetched trade: its own element, the package's own trade (the client's leg, the trade itself when it is in
+    no package) and the package's legs."""
+
+    def __init__(self, trade_id: str, fetched: dict, packages: dict[str, list[dict]]) -> None:
+        if fetched.get("error"):
+            raise LookupError(f"the fetch failed: {fetched['error']}")
+        self.trade_id, self.case = trade_id, fetched.get("case", "")
+        self.own = one(fetched.get("trade"), trade_id)
+        self.package_id = str(fetched.get("packageId") or self.own.get("packageId") or "")
+        if self.package_id and self.package_id != trade_id:
+            if "package" not in fetched:
+                raise LookupError(f"in package {self.package_id}, not fetched: fetch {trade_id} again")
+            self.legs = elements(fetched["package"])
+        elif self.package_id == trade_id and trade_id in packages:   # the package's own trade, given itself
+            self.legs = packages[trade_id]
+        elif self.package_id == trade_id and re.match(r"BTB", str(self.own.get("packageType") or ""), re.I):
+            raise LookupError(f"the own trade of package {trade_id}, whose other legs are not fetched: give the"
+                              " Sample Trade (a leg) instead")
+        else:
+            self.package_id, self.legs = "", [self.own]
+        self.main = one(self.legs, self.package_id) if self.package_id else self.own
+        self.notes = [fetched["note"]] if fetched.get("note") else []
+
+
+def first(trade: dict, sources: list[str]):
+    """(the source, its value) of the first of sources with a value in trade, (all of them, None) for none."""
+    for source in sources:
+        value = read(trade, source)
+        if value is not None:
+            return source, value
+    return " | ".join(sources), None
+
+
+def btb(t: Legacy):
+    """`packageType` | `tag:ta_packageType`"""
+    source, value = first(t.main, ["packageType", "tag:ta_packageType"])
+    if not t.package_id:
+        return source, value, "missing", "in no package"
+    return source, value, "rule", "BTB3 is BTB-3"
+
+
+def risk_portfolio(t: Legacy):
+    """`portfolioId`; a package's: of the legs, the one not ending with `_BTB`"""
+    if not t.package_id:
+        return "portfolioId", t.own.get("portfolioId"), "rule", ""
+    others = list(dict.fromkeys(str(leg.get("portfolioId")) for leg in t.legs
+                                if leg.get("portfolioId") and not str(leg["portfolioId"]).endswith(BTB)))
+    source = f"portfolioId of the {len(t.legs)} legs not ending with {BTB}"
+    if len(others) == 1:
+        return source, others[0], "rule", ""
+    if not others:
+        return source, None, "missing", f"every leg's portfolio ends with {BTB}"
+    own = str(t.own.get("portfolioId") or "")
+    if own in others:
+        return source, own, "to confirm", "several: " + ", ".join(others) + f"; the Sample Trade's ({t.trade_id})"
+    return source, None, "open", "several: " + ", ".join(others)
+
+
+def dest_portfolio(t: Legacy):
+    """a package's: the package trade's `portfolioId`, ending with `_BTB`"""
+    if not t.package_id:
+        return "portfolioId of the package trade", None, "missing", "in no package"
+    portfolio = t.main.get("portfolioId")
+    ok = str(portfolio or "").endswith(BTB)
+    return (f"portfolioId of the package trade {t.package_id}", portfolio, "rule" if ok else "to confirm",
+            "" if ok else f"does not end with {BTB}")
+
+
+def portfolio(t: Legacy):
+    """as `riskPortfolio`"""
+    source, value, status, note = risk_portfolio(t)
+    if t.package_id and status == "rule":
+        status, note = "to confirm", "as riskPortfolio, as the catalog's cases have it"
+    return source, value, status, note
+
+
+# Each rule: the request field under basic ("" when none is known: report only), the booking page's label, where the
+# value is (field names or tag:<name>, the first with a value; or a function of the trade), the conversion, the
+# status when there is a value, a note. In the booking page's order, Trade Basic then Advanced UDF.
+RULES = [
+    ("counterparty", "Counterparty", ["customerCode"], text, "to confirm",
+     "decided (the Excel); the field (counterparty, counterpartyName or counterpartyFmId) to confirm"),
+    ("", "SCB Entity", ["ourAccount"], text, "open", "a place, not the entity code: the catalog's scbEntity stays"),
+    ("portfolioId", "Portfolio", portfolio, text, None, "a package's: to confirm, as the catalog's cases have it"),
+    ("btbType", "BTB Type", btb, btb_type, None, "BTB3 is BTB-3; a trade in no package: none"),
+    ("riskPortfolio", "Risk Portfolio", risk_portfolio, text, None,
+     "several legs not ending with _BTB: the Sample Trade's, to confirm"),
+    ("destPortfolio", "BTB Portfolio", dest_portfolio, text, None, "a trade in no package: none"),
+    ("trader", "Trader PSID", ["foId", "tag:FO"], text, "rule", ""),
+    ("effectiveTimestamp", "Effective Timestamp", None, None, "booking", "the booking's time"),
+    ("productId", "Product ID", None, None, "booking", "the case's own"),
+    ("direction", "Direction", ["quantity"], direction, "rule", "the sign of the package trade's quantity"),
+    ("dealDate", "Deal Date", ["dealDate"], day, "to confirm", "the old trade's (in the past) or the booking's"),
+    ("", "Premium: Pay / Receive", ["premiumAmount", "tag:ta_premiumAmount"], premium_side, "open",
+     "decided (below 0 Pay, above 0 Receive); the request field is not known"),
+    ("premiumAmount", "Premium: Amount", ["premiumAmount", "tag:ta_premiumAmount"], absolute, "rule",
+     "absolute value"),
+    ("premiumCurrency", "Premium: CCY", ["premiumCurrency", "tag:ta_premiumCurrency"], text, "rule", ""),
+    ("premiumDate", "Premium Date", ["premiumDate", "tag:ta_premiumDate"], day, "to confirm", "as the deal date"),
+    ("marketers", "Coverage / Booking Marketer, %", ["marketers"], marketers, "to confirm",
+     "the old system's marketer IDs, all COVERAGE: the IDs and the Booking Marketer's type to confirm"),
+    ("", "Execution Marketer", None, None, "open", "no source (the Excel)"),
+    ("hardMargin", "NR", ["tag:HARD_MARGIN", "hardMargin"], number, "to confirm",
+     "the Excel: NR is HARD_MARGIN (marked ??); negative in the old system"),
+    ("vmc", "AR", ["vmc", "tag:VMC"], number, "to confirm", "the Excel: AR is vmc; negative in the old system"),
+    ("ci", "CI", None, None, "booking", "the page's total (the Excel: default as total)"),
+    ("ia", "IA", ["tag:INDEP AMT"], number, "to confirm", "the Excel: IA is INDEP AMT"),
+    ("iaCcy", "IA CCY", ["tag:INDEP AMTCCY"], text, "to confirm", "by the label"),
+    ("", "Logical Package ID", ["tag:STRUCT_ID"], text, "open", "the Excel: STRUCT_ID; the request field is not known"),
+    ("shellId", "Shell ID", ["shellTicketId"], text, "rule", ""),
+    ("cva", "CVA", ["tag:CVA", "cva"], number, "to confirm", "by the label"),
+    ("fva", "FVA", ["tag:FVA", "fva"], number, "to confirm", "by the label (the Excel writes CVA)"),
+    ("breakClause", "Break Clause (BC)", ["tag:BREAK_CLSE"], text, "to confirm",
+     "by the label (the Excel: no mapping); its values to confirm"),
+    ("bcExerciseParty", "BC Exercise Party", ["tag:BC_EXR_PTY"], text, "to confirm", "by the label"),
+    ("bcFirstDate", "BC First Date", ["tag:BC_FST_DTE"], day, "to confirm", "by the label"),
+    ("bcFrequency", "BC Frequency", ["tag:BC_FREQ"], text, "to confirm", "by the label"),
+    ("structuringInvolved", "Structuring Involved", ["isStructuringInvolved", "tag:STRUCTURING_INVOLVED"], boolean,
+     "rule", ""),
+    ("pricingCapability", "Pricing Capability", ["tag:PRICING_CAPABILITY"], text, "to confirm", "by the label"),
+    ("esgLinked", "ESG Linked", ["isEsgLinked", "tag:ESG_LINKED"], boolean, "rule", ""),
+    ("comment", "Comment", ["comments"], text, "to confirm", "the latest amendment's"),
+    ("mifidExeTime", "Execution Date Time", ["tag:MIFID_EXE_TIME", "dealDateExecutionTime"], text, "to confirm",
+     "the Excel: the deal date; sent as the old system has it"),
+    ("excludeFromCsa", "Exclude from CSA", ["csaExcluded", "tag:CSA_EXCLUD"], boolean, "rule", ""),
+    ("notionalCurrency", "", ["tag:TRADE_NOTIONAL"], currency_of, "to confirm", "TRADE_NOTIONAL's currency"),
+    ("", "Contract Typology", ["strategy", "tag:STRATEGY"], text, "open",
+     "the Excel: Strategy; the request field is not known"),
+    ("", "Accounting Typology", ["typology", "tag:TYPOLOGY"], text, "open",
+     "the Excel: Typology; the request field is not known"),
+    ("", "Broker", ["broker", "tag:BROKER"], text, "open", "no mapping (the Excel)"),
+    ("actorId", "", None, None, "booking", "the booking's user"),
+    ("structureId", "Structure ID", ["murexStructureId"], text, "to confirm",
+     "STRUCT_ID goes to the Logical Package ID (the Excel); \"0\" is none"),
+]
+
+# The Advanced UDF tags of the booking page sent as basic.udf, by their label; a tag of the old system of the same
+# label (by key()) gives the value. IA, IA CCY and Structure ID are rules above; StepIn is a variant's.
+UDF_LABELS = ["WM_DECISION_ID", "TRANCHE ID", "CNTP SNAME", "ISIN", "LCH Clearing ID", "MW Beta Trade ID", "MIC",
+              "Venue Type", "TVTIC", "Venue ExeTime", "UTI", "RTN", "Trading System", "Swapswire Type", "UPI", "USI",
+              "Clearing Timestamp", "Clearing Status", "Clearing Org TradeId", "Clearing Org LEID",
+              "Entity Clearing Org SCI FMID", "Swap Identifier Issuer ID", "CCP", "Initial Spot Price",
+              "Purpose Code", "Product Category", "Payoff Type", "Settlement Method", "Manual Confo"]
+RULE_TAGS = {key(s[4:]) for r in RULES if isinstance(r[2], list) for s in r[2] if s.startswith("tag:")}
+
+
+def rows_of(t: Legacy) -> tuple[dict, list[list]]:
+    """The payload's basic and the report's rows of one trade."""
+    basic, rows = {}, []
+    trade = t.main
+    for field, label, source, convert, status, note in RULES:
+        legacy, value, sources = None, None, ""
+        try:
+            if callable(source):
+                sources, legacy, status, note = source(t)
+            elif source:
+                sources, legacy = first(trade, source)
+            if status not in ("booking", "missing") and legacy is not None:
+                value = convert(legacy)
+            elif status not in ("booking", "open") and source and legacy is None:
+                status = "missing"
+        except Unconvertible as e:
+            status, note, value = "invalid", str(e), None
+        if field == "productId":
+            legacy = trade.get("productId")
+            note = f"the case's own; the trade's tradeType {trade.get('tradeType') or '(none)'}"
+        if field == "structureId" and str(legacy) == "0":
+            value, status = None, "missing"
+        if status in SENT and field and value is not None:
+            basic[field] = value
+        rows.append([field, label, value, legacy, sources, status, note])
+    udf = []
+    for label in UDF_LABELS:
+        found = [tag for tag in tags(trade).get(key(label), []) if not empty(tag.get("value"))]
+        if found:
+            tag = found[0]
+            kind = "Date" if "DATE" in str(tag.get("dataType", "")).upper() else "Text"
+            udf.append({"key": tag["name"], "value": tag["value"], "type": kind})
+            others = {json.dumps(t["value"]) for t in found[1:]} - {json.dumps(tag["value"])}
+            rows.append([f"udf.{tag['name']}", label, tag["value"], tag["value"], f"tag:{tag['name']}", "to confirm",
+                         f"by the label; OREO's key and type ({kind}) to confirm"
+                         + (f"; other tags of the label: {', '.join(sorted(others))}" if others else "")])
+    matched = {key(label) for label in UDF_LABELS} | RULE_TAGS
+    for name, found in tags(trade).items():
+        for tag in found:
+            if tag.get("isUserDefinedTag") and name not in matched and not empty(tag.get("value")):
+                rows.append(["", tag["name"], None, tag["value"], f"tag:{tag['name']}", "open",
+                             "a user-defined tag of no label of the booking page"])
+    if udf:
+        basic["udf"] = udf
+    return {"basic": basic}, rows
+
+
+# ── Files ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+def read_json(file: Path):
+    try:
+        return json.loads(file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def fetched_packages(folder: Path) -> tuple[dict[str, list[dict]], dict[str, str]]:
+    """Of the fetched files: each package's legs by package ID, and the trade fetched with each package."""
+    legs, of = {}, {}
+    for file in sorted(folder.glob("*.json")):
+        fetched = read_json(file)
+        if isinstance(fetched, dict) and fetched.get("packageId") and "package" in fetched:
+            legs.setdefault(str(fetched["packageId"]), elements(fetched["package"]))
+            of.setdefault(str(fetched["packageId"]), str(fetched.get("tradeId", file.stem)))
+    return legs, of
+
+
+def merged(base, patch):
+    """patch over base: objects merge deeply, anything else replaces (as JsonLayers.merge)."""
+    if not isinstance(base, dict) or not isinstance(patch, dict):
+        return patch
+    out = dict(base)
+    for k, v in patch.items():
+        out[k] = merged(base.get(k), v)
+    return out
+
+
+def cases_block(cases: dict) -> str:
+    """{"cases": ...} with a case per line, as the catalog has them."""
+    lines = [f"    {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in cases.items()]
+    return '{\n  "cases": {\n' + ",\n".join(lines) + "\n  }\n}\n"
+
+
+def rules_table() -> str:
+    lines = ["| `basic.` | Page | Old system (field, `tag:` name) | Status | Note |", "|---|---|---|---|---|"]
+    for field, label, source, convert, status, note in RULES:
+        where = (" \\| ".join(f"`{s}`" for s in source) if isinstance(source, list)
+                 else (source.__doc__ or "").strip().replace("|", "\\|") if callable(source) else "")
+        lines.append(f"| {f'`{field}`' if field else '(none)'} | {label} | {where} | {status or 'rule'} | {note} |")
+    lines.append(f"| `udf[]` | Advanced UDF: {', '.join(UDF_LABELS)} | the tag of the same label | to confirm | "
+                 "key: the tag's name, type Date or Text: OREO's to confirm |")
+    return "\n".join(lines)
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    p.add_argument("trades", nargs="*", help="trade IDs (or <case ID>=<trade ID>)")
+    p.add_argument("--file", type=Path, help="the trades file of legacy_trade_fetch.py")
+    p.add_argument("--dir", type=Path, default=DIR, help=f"where the fetch wrote (default {DIR})")
+    p.add_argument("--catalog", type=Path, default=CATALOG, help="the seed catalog whose cases cases.json merges")
+    p.add_argument("--rules", action="store_true", help="print the rules as a Markdown table and stop")
+    args = p.parse_args()
+    sys.stdout.reconfigure(errors="replace")
+    if args.rules:
+        print(rules_table())
+        return 0
+    try:
+        trades = read_trades(args.file, args.trades)
+    except (OSError, ValueError) as e:
+        p.error(str(e))
+    if not trades:
+        p.error("no trade ID: give some, or --file")
+    out = args.dir / "payloads"
+    out.mkdir(parents=True, exist_ok=True)
+    packages, fetched_with = fetched_packages(args.dir)
+    given = {trade for trade, _ in trades}
+    catalog = read_json(args.catalog) if args.catalog.is_file() else None
+    cases = dict((catalog or {}).get("cases") or {})
+    failed, counts, with_case = 0, {}, 0
+    with open(out / "report.csv", "w", newline="", encoding="utf-8-sig") as f:
+        report = csv.writer(f)
+        report.writerow(COLUMNS)
+        for trade_id, case in trades:
+            if fetched_with.get(trade_id) in given and fetched_with[trade_id] != trade_id:
+                print(f"skipped {trade_id}: the package of {fetched_with[trade_id]}, whose payload it is")
+                continue
+            fetched = read_json(args.dir / f"{trade_id}.json")
+            try:
+                if not isinstance(fetched, dict):
+                    raise LookupError(f"not fetched: no {trade_id}.json in {args.dir} (legacy_trade_fetch.py first)")
+                legacy = Legacy(trade_id, fetched, packages)
+                payload, rows = rows_of(legacy)
+            except LookupError as e:
+                failed += 1
+                report.writerow([trade_id, case, "", "", "", "", "", "", "error", str(e)])
+                print(f"failed  {trade_id}: {e}")
+                continue
+            case = case or legacy.case
+            for row in rows:
+                cells = [json.dumps(c, ensure_ascii=False) if isinstance(c, (dict, list, bool)) else
+                         "" if c is None else c for c in row]
+                report.writerow([trade_id, case, legacy.package_id, *cells])
+                counts[row[5]] = counts.get(row[5], 0) + 1
+            if legacy.notes:
+                report.writerow([trade_id, case, legacy.package_id, "", "", "", "", "", "note", "; ".join(legacy.notes)])
+            (out / f"{trade_id}.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+                                                  encoding="utf-8")
+            if case:
+                entry, request = dict(cases.get(case) or {}), payload
+                if case.startswith(STEP_IN) and "udf" in payload["basic"]:
+                    request = {"basic": {k: v for k, v in payload["basic"].items() if k != "udf"}}
+                    print(f"note    {case}: a step-in case, its udf left out of cases.json (it would replace"
+                          " its variant's)")
+                entry["request"] = merged(entry.get("request") or {}, request)
+                cases[case] = entry
+                with_case += 1
+            sent = sum(1 for r in rows if r[5] in SENT and r[2] is not None)
+            print(f"wrote   {trade_id}.json  {case or '(no case)':15} {sent} field(s) sent"
+                  + (f", package {legacy.package_id} of {len(legacy.legs)} legs" if legacy.package_id else ""))
+    if with_case:
+        (out / "cases.json").write_text(cases_block(cases), encoding="utf-8")
+    print(f"\n{out}: report.csv " + ", ".join(f"{n} {s}" for s, n in sorted(counts.items()))
+          + (f"; cases.json, the cases of {args.catalog.name} with the payloads merged:"
+             " on the company copy, replace the catalog's cases with them" if with_case else "")
+          + (f"; {failed} failed" if failed else ""))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

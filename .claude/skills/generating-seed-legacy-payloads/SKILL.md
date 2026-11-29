@@ -1,0 +1,54 @@
+---
+name: generating-seed-legacy-payloads
+description: Use when a SIT seed case's request values have to come from its Sample Trade in the old system - "generate the payload of trade X", "turn the legacy responses into payloads", "what does the old trade give for riskPortfolio", "map the old system's fields to the booking", "the report for MO" - or when a mapping rule between the old system's trade and the OREO booking changes.
+---
+
+# Seed payloads from the old system (oreo-e2e)
+
+The procedure only. The rules, statuses and file formats live in `docs/sit-seed.md`, "Values from the old system",
+and in `RULES` of `scripts/legacy_trade_payload.py` (`--rules` prints them). Change a rule there, never here.
+
+The responses, the trades file and the payloads hold real trades: they stay outside the project, on the company
+machine. Never copy one into the project, a test or a commit; never fill the fetch script's tokens in the project's copy.
+
+## 1. Inputs
+
+- The trade IDs, or the trades file (`trades.txt`, `<case ID>,<trade ID>` per line), and the folder the fetch wrote
+  (`~/Downloads/seed-legacy` by default).
+- A trade with no `<trade ID>.json` there is not fetched: give the user the fetch command (`docs/sit-seed.md`, step
+  1) to run on the company machine, and stop for it.
+
+## 2. Generate
+
+```
+python scripts/legacy_trade_payload.py --file <trades.txt> --dir <folder>
+python scripts/legacy_trade_payload.py <trade ID> SEED-TRADE-001=<trade ID> --dir <folder>
+```
+
+Where the folder is not on this machine, give the command instead of running it.
+
+## 3. Review `payloads/report.csv`
+
+Report in the user's language, per trade:
+
+1. `error` rows: the trade is left out; say why and what to do (fetch again, give the Sample Trade instead of its
+   package's own trade).
+2. `invalid` rows and `missing` rows of a `rule` field: the value the case keeps is the catalog's.
+3. The `productId` row: the trade's `tradeType` against the case's composition (the trades file's comment); a
+   mismatch means the Excel's Sample Trade or the case is wrong. Stop and ask.
+4. `to confirm` rows, grouped by field, for MO; `open` rows with a value: the old value has no request field yet.
+
+Never turn a `to confirm` or `open` row into a rule on a guess (CLAUDE.md §5): a request field comes from a booking on
+the page with DevTools open, a mapping from the user or MO.
+
+## 4. A rule changes
+
+1. Edit its row of `RULES` (one row per booking field, in the page's order); a decided rule's summary in
+   `docs/sit-seed.md` follows.
+2. Test against fake responses in the scratchpad (made-up IDs, portfolios and names), a single trade and a
+   back-to-back package of 3 legs at least, then compare the payload and `report.csv` with the rule.
+
+## 5. Output
+
+The payload files written, the counts by status, the rows that need MO and, when cases were given, `payloads/cases.json`:
+on the company copy it replaces the `cases` of `seed/catalog.json` before booking (`docs/sit-seed.md`).

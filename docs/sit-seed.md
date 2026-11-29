@@ -19,8 +19,7 @@ data). When the API changes, one fix serves both.
 | Each seed case's dat file and whether it is still to export | `TestDataTool seed-dats` → `target/seed/seed-dats.csv`, new trades then events and step-ins |
 | Export dat files from Cortex by trade ID (Windows, pywinauto) | `scripts/cortex_dat_export.py` |
 | Fetch the Sample Trades by trade ID from the old system's trade query, a back-to-back trade's package too (Python, nothing to install) | `scripts/legacy_trade_fetch.py` |
-| Rules: a case's request field ← a field or tag of the old system's trade | `src/test/resources/seed/legacy.json` |
-| The cases with the old system's values, and a row per case and rule for MO | `TestDataTool seed-legacy [<dir>]` → `target/seed/seed-legacy-cases.json` and `seed-legacy.csv` |
+| The fetched trades as the cases' request values, a payload per trade, a report for MO and the catalog's cases merged; its `RULES` map each request field to the old system's (Python, offline) | `scripts/legacy_trade_payload.py` → `<dir>/payloads/` |
 
 The seed features are outside `features/`: `OreoTest`, `check` and `sync-examples` do not see them.
 
@@ -264,80 +263,56 @@ too, from the old system's trade query (the one its blotter calls).
    again): the next fetch takes it as one more trade, and the dat export exports the package's dat too.
    `.gitignore` keeps `trades.txt`, `tradesQuery.json` and the logs out of a commit wherever they are in the project.
 
-2. Turn the responses into the cases' values, offline:
+2. Turn the responses into the cases' request values, offline (Python, nothing to install):
 
    ```
-   mvn -Ptest-data process-test-classes -DskipTests "-Dexec.args=seed-legacy <out>"
+   python legacy_trade_payload.py --file <trades.txt>
+   python legacy_trade_payload.py <trade ID> SEED-TRADE-001=<trade ID>
    ```
 
-   A trade fetched with no case is left out (the run lists them). A case's trade (the package's for a back-to-back
-   trade) must be of the case's Itradeable Type (its `tradeType`),
-   or the case is refused: the Excel's Sample Trade is not the case's, or the catalog's Itradeable Type is not right
-   (one cut off in the Excel, see Open: the row shows the full name). Each rule of `seed/legacy.json` sets a path of
-   the case's `request` from a field of the trade (dots between names) or a tag's value (`tag:<name>`), converted
-   `as` `number` (`"2250000.0"` is `2250000`), `boolean` (true/false, Y/N, yes/no) or `date:<pattern>` (sent as
-   `yyyy-MM-dd`):
+   It reads `<dir>/<trade ID>.json` (`--dir`, the fetch's `--out`) and writes, under `<dir>/payloads/`:
+   - `<trade ID>.json`, `{"basic": {...}}`: the fields the trade's case sets over the setup body, in the booking
+     page's order, then `basic.udf`;
+   - `report.csv`, a row per trade and field: the value sent, the old system's value as read, where from, a status
+     and a note. It goes to MO with the seed report;
+   - `cases.json`, the catalog's `cases` with the `request` of each case given merged with its trade's payload, as
+     the booking merges them (objects merge, anything else replaces): on the company copy, replace the `cases` of
+     `seed/catalog.json` with it, then book. A step-in case's payload goes in without its `udf`, which would replace
+     its variant's.
 
-   ```json
-   "basic.portfolioId": "portfolioId",
-   "basic.premiumAmount": { "from": "premiumAmount", "as": "number" }
-   ```
+   A trade given as the package of another trade given (the package ID the fetch wrote into the trades file) is
+   skipped: its payload is that trade's. The script does not check a trade's `tradeType` against its case's
+   Itradeable Type: the report's `productId` row shows both, compare them with the trades file's comments.
 
-   `target/seed/seed-legacy-cases.json` is the catalog's `cases` with those values set and the rest as it was: on
-   the company copy, replace the `cases` of `seed/catalog.json` with it, then book. `target/seed/seed-legacy.csv` has
-   a row per case and rule, the old system's value, the value sent, the catalog's before and a status: `same`,
-   `set` (the catalog had none), `changed` (it had another), `missing` (the trade has none: the catalog's stays),
-   `invalid` (not convertible: the catalog's stays, the note says why), or `refused` for the whole case. It goes to
-   MO with the seed report.
+   The rules are `RULES` in the script, a row each, in the booking page's order; `--rules` prints them as a table.
+   The decided ones:
+   - A back-to-back trade is in a package of 3 legs. The package's own trade (its trade ID is the `packageId`) is
+     the client's leg, in a portfolio ending with `_BTB`. Every value is that trade's, but the portfolios.
+   - `riskPortfolio`: the trade's `portfolioId` when it is in no package; for a package, the `portfolioId` of the
+     legs that does not end with `_BTB` (when there are several, the Sample Trade's, to confirm). `portfolioId` is
+     the same, as the catalog's cases have it (to confirm for a package). `destPortfolio` (BTB Portfolio) is the
+     package trade's `portfolioId`. `btbType` is its `packageType`, `BTB3` as `BTB-3`.
+   - `direction`: the sign of the package trade's `quantity`, above 0 `Buy`, below 0 `Sell`.
+   - `premiumAmount`: the package trade's, as an absolute value. Its sign is the side, below 0 Pay, above 0
+     Receive; the side's request field is not known, so it is reported, not sent.
+   - Advanced UDF: a tag whose name is a UDF label of the booking page, compared by letters and digits only
+     (`TRANCHE_ID` is `TRANCHE ID`), goes into `basic.udf` as `{"key": <the tag's name>, "value", "type": "Date" |
+     "Text"}`. Its key and type are to confirm. A user-defined tag with no such label is reported as open.
 
-The responses, the list of trade IDs, the template and both generated files hold real trades and the user's
-context: they stay on the company machine, never in a commit.
+   Statuses:
+   - `rule`: decided, sent.
+   - `to confirm`: sent, read from a label or a field name; to confirm with MO.
+   - `missing`: the trade has no value; not sent, so the catalog's stays.
+   - `invalid`: the value cannot be converted; not sent, and the note says why.
+   - `open`: there is no request field or no source yet; not sent, the old value is shown for MO.
+   - `booking`: the booking's own value.
+   - `error`: the whole trade (not fetched, or a package's own trade whose legs are not fetched).
 
-The mapping of the booking's fields (`basic.`, in the order of the booking page, Trade Basic then Advanced UDF) to the
-old system's trade. Status: **rule**, in `seed/legacy.json`; **decided**, the mapping is decided and its rule waits
-for a conversion `seed-legacy` does not have (absolute value, a sign to a value, a table of values) or for the
-request field the page sends it in; **to confirm**, read from the field names, to confirm with MO; **booking**, the
-booking's own value, not the old trade's; **none**, the trade query has no source. For a back-to-back trade every
-value is the package's own trade's (the client's leg) but `destPortfolio`; the two legs mirror each other, their
-direction and premium side opposite.
+The responses, the list of trade IDs, the template and the payloads hold real trades and the user's context: they
+stay on the company machine, never in a commit.
 
-| `basic.` | Page | Old system (field, `tag:` name) | Conversion | Status |
-|---|---|---|---|---|
-| `counterparty`, `counterpartyName`, `counterpartyFmId` | Counterparty | `customerCode` (`<name>*<location>`) | | decided; which field carries it, and whether the name and FM ID follow from it, to confirm |
-| `scbEntity` | SCB Entity (set from the portfolio) | `ourAccount` (a place) | place → entity code, a table | to confirm |
-| `portfolioId` | Portfolio | `portfolioId` | | rule |
-| `btbType` | BTB Type | `packageType` (`ta_packageType`) | `BTB3` → `BTB-3` | decided |
-| `riskPortfolio` | Risk Portfolio | `portfolioId` | | rule |
-| `destPortfolio` | BTB Portfolio | the other leg's `portfolioId` (the Sample Trade's own) | | to confirm |
-| `trader` | Trader PSID | `foId` (`FO`) | | decided |
-| `effectiveTimestamp` | Effective Timestamp | (`effectiveTimeStamp` is the latest amendment's) | the booking's time | booking |
-| `productId` | Product ID | `productId` | | the case's own; `seed-legacy` checks the trade's `tradeType` |
-| `direction` | Direction | the sign of `quantity` | below 0 `Sell`, above 0 `Buy` | decided |
-| `dealDate` | Deal Date | `dealDate` (an instant) | its day | to confirm: the old trade's (in the past) or the booking's |
-| (field to confirm) | Premium: Pay / Receive | the sign of `premiumAmount` | below 0 `Pay`, above 0 `Receive` | decided |
-| `premiumAmount` | Premium: Amount | `premiumAmount` | number, absolute value | rule, keeps the sign: to change to the absolute value (decided) |
-| `premiumCurrency` | Premium: CCY | `premiumCurrency` | | rule |
-| `premiumDate` | Premium Date | `premiumDate` | `date:dd-MM-yyyy` | to confirm, as the deal date |
-| `marketer`, `marketers[]` | Coverage / Execution Marketer, % | `marketerId`, `marketers[]` (`marketer`, `percent`), `MARKETERS` | `percent` → `revenueShare`; other IDs; no type | to confirm |
-| `hardMargin`, `vmc` | AR, NR (which is which, to confirm) | `HARD_MARGIN`, `vmc` (`VMC`) | number; negative in the old system | to confirm |
-| `ci` | CI (Total, the page's sum) | `ci` (`CI`) | hard margin + VMC, in both systems | to confirm: sent or computed |
-| `ia`, `iaCcy` | IA, IA CCY | | | none |
-| (field to confirm) | Logical Package ID | `packageId`? | | to confirm |
-| `shellId` | Shell ID | `shellTicketId` | | rule |
-| `structureId` | Structure ID | `STRUCT_ID` or `murexStructureId` | `"0"` is none | to confirm |
-| `cva`, `fva` | CVA, FVA | | | none |
-| `breakClause`, `bcExerciseParty`, `bcFirstDate`, `bcFrequency` | Break Clause (BC), BC Exercise Party, BC First Date, BC Frequency | (perhaps the blotter's credit clauses query) | | none |
-| `structuringInvolved` | Structuring Involved | `isStructuringInvolved` | boolean | rule |
-| `pricingCapability` | Pricing Capability | | | none |
-| `esgLinked` | ESG Linked | `isEsgLinked` | boolean | rule |
-| `comment` | Comment | `comments` (the latest amendment's) | | to confirm |
-| `mifidExeTime` | Execution Date Time | `MIFID_EXE_TIME` (= `dealDateExecutionTime`) | the same format | to confirm, as the deal date |
-| `excludeFromCsa` | Exclude from CSA | `csaExcluded` | boolean | rule |
-| `notionalCurrency` | | `TRADE_NOTIONAL` (`<currency>=<amount>`) | its currency | to confirm |
-| `actorId` | | | the booking's user | booking |
-
-A booking from the page with DevTools open shows, in its request, the field of each page control: the rows whose
-field is still to confirm.
+A booking from the page with DevTools open shows, in its request, the field of each page control. That settles the
+rows whose field is to confirm or not known.
 
 ## Maintenance
 
@@ -350,9 +325,10 @@ field is still to confirm.
 
 ## Open
 
-- The mapping to the old system ("Values from the old system", its table) is read from the field names of one
-  response of the old system and the booking page: its rows to confirm are to confirm with MO, its decided rows
-  wait for their conversions and request fields.
+- The mapping to the old system (`RULES` of `legacy_trade_payload.py`) is read from the field names of one
+  response, the Excel and the labels of both booking pages: its rows to confirm are to confirm with MO. Open: the
+  request field of the premium's Pay / Receive, of the Logical Package ID and of the Contract and Accounting
+  Typology; the counterparty's field; the SCB Entity of a place; the UDF keys and types; the marketers' IDs.
 - The old system returns a trade's current version, an amended trade's latest, as Cortex exports its dat file: MO
   compares with that version.
 - The Excel's events and the catalog: Withdrawal is `withdrawal` (Cancellation), Amendment is `amendment` (`via:

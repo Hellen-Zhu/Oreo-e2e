@@ -14,8 +14,8 @@ the old system's trade query for each trade ID, as its blotter does, and keeps t
      <response> (when queried)}; fetch-log.csv beside it, a line per trade. --show prints each request and
      response, and writes them to <out>/api-log.txt.
 
-TestDataTool seed-legacy <out> then turns the responses of the trades with a case into the cases' request fields
-(seed/legacy.json). The files stay outside the project (--out): they hold real trades.
+legacy_trade_payload.py then turns the responses into the cases' request fields, offline. The files stay outside
+the project (--out): they hold real trades.
 
 Fill LEGACY_QUERY_URL, LEGACY_ACCESS_TOKEN and LEGACY_CSRF_TOKEN below the imports (the URL of one query of the old
 system's blotter, its accesstoken and x-csrf-token headers), then:
@@ -32,10 +32,10 @@ token; the headers user and authtype are its authToken's userId and authenticati
 
 The trades file is the one of cortex_dat_export.py: trade IDs, one per line or several separated by commas or spaces;
 # starts a comment. A case ID first on a line (an argument <case ID>=<trade ID>) names the seed case of the line's
-first trade, which seed-legacy needs. Each trade is fetched once; one already fetched is reused unless --force or its
-file has an error, and a case given moves to that trade's file from any other. After the run, each back-to-back
-trade's package ID is written into the trades file after the trade ID (SEED-TRADE-001,<trade ID>,<package ID>): the
-next run and the dat export take it as one more trade. Python 3.9 or later, nothing to install.
+first trade, which legacy_trade_payload.py needs. Each trade is fetched once; one already fetched is reused unless
+--force or its file has an error, and a case given moves to that trade's file from any other. After the run, each
+back-to-back trade's package ID is written into the trades file after the trade ID (SEED-TRADE-001,<trade ID>,
+<package ID>): the next run and the dat export take it as one more trade. Python 3.9 or later, nothing to install.
 """
 from __future__ import annotations
 
