@@ -253,9 +253,13 @@ too, from the old system's trade query (the one its blotter calls).
    its trade ID, is queried again by `packageId` (set in the template in the place of `tradeId`): the case takes the
    values of the package's own trade. `<out>/<trade ID>.json` (`~/Downloads/seed-legacy` by default) keeps the
    trade's response and its package's as returned, with the case when one is given and an `error` when a response
-   has not the trade asked for (a dead trade's is empty); `fetch-log.csv` has a line per trade. A trade is fetched
-   once; one already fetched is reused unless `--force` or its file has an error, a case given later is written into
-   its file without fetching it again, and one trade's failure does not stop the others.
+   has not the trade asked for (a dead trade's is empty). A response may hold several elements of one trade ID
+   (versions with `includeTradeHistory`, sub-trades, ...): they must agree on the `packageId`, and the file's `note`
+   names the fields that tell them apart. `fetch-log.csv` has a line per trade; `--show` prints each request and
+   response (the tokens shortened) and writes them to `api-log.txt`. A trade is fetched once; one already fetched is
+   reused unless `--force` or its file has an error, a case given later is written into its file without fetching it
+   again, and one trade's failure does not stop the others. `.gitignore` keeps `trades.txt`, `tradesQuery.json` and
+   the logs out of a commit wherever they are in the project.
 
 2. Turn the responses into the cases' values, offline:
 

@@ -7,10 +7,12 @@ the old system's trade query for each trade ID, as its blotter does, and keeps t
   1. POST <url>, form field tradesQuery = the template with its tradeId set to the trade ID.
   2. When the trade is in a package of another ID (a back-to-back trade: its packageId is not its trade ID), the
      same query by that packageId (set in the template in place of its tradeId): the package's own trade is the one
-     a case takes its values from.
+     a case takes its values from. The response may hold several elements of one trade ID (its versions, its
+     sub-trades, ...): they must agree on the packageId, and the note names the fields that tell them apart.
   3. <out>/<trade ID>.json: {"case" (when given), "tradeId", "packageId" (when queried), "error" (when a response is
-     not as expected), "fetchedAt", "trade": <response>, "package": <response> (when queried)}; fetch-log.csv beside
-     it, a line per trade.
+     not as expected), "note" (several elements of one trade), "fetchedAt", "trade": <response>, "package":
+     <response> (when queried)}; fetch-log.csv beside it, a line per trade. --show prints each request and
+     response, and writes them to <out>/api-log.txt.
 
 TestDataTool seed-legacy <out> then turns the responses of the trades with a case into the cases' request fields
 (seed/legacy.json). The files stay outside the project (--out): they hold real trades.
@@ -47,6 +49,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from contextlib import nullcontext
 from pathlib import Path
 
 # ── Fill in on the company machine, from one query of the old system's blotter (DevTools, Network, Headers). ───────
@@ -97,13 +100,22 @@ def read_trades(file: Path | None, args: list[str]) -> list[tuple[str, str]]:
     return list(trades.items())
 
 
-def trade_of(response, trade_id: str) -> dict:
-    """The one trade of the response (a list of trades, or one) whose tradeId is trade_id."""
+def elements(response, trade_id: str) -> list[dict]:
+    """The elements of the response (a list of trades, or one) whose tradeId is trade_id: one, or several of the
+    same trade (its versions, its sub-trades, ...)."""
     trades = response if isinstance(response, list) else [response]
     found = [t for t in trades if isinstance(t, dict) and str(t.get("tradeId", "")) == trade_id]
-    if len(found) != 1:
-        raise ValueError(f"{len(found)} trades {trade_id} in the response of {len(trades)} trade(s)")
-    return found[0]
+    if not found:
+        raise ValueError(f"no trade {trade_id} in the response of {len(trades)} element(s)")
+    return found
+
+
+def several(found: list[dict], trade_id: str) -> str:
+    """A note on several elements of one trade: how many, and the fields whose values tell them apart."""
+    keys = dict.fromkeys(k for t in found for k in t)
+    fields = [k for k in keys if len({json.dumps(t.get(k), sort_keys=True) for t in found}) > 1]
+    shown = ", ".join(fields[:8]) + (", ..." if len(fields) > 8 else "")
+    return f"{len(found)} elements of trade {trade_id}, differing in {shown or 'nothing'}"
 
 
 def query_body(template: dict, key: str, value: str) -> dict:
@@ -149,10 +161,24 @@ def move_cases(out: Path, trades: list[tuple[str, str]]) -> None:
             print(f"moved   {case} from {fetched.get('tradeId')} to {given[case]}")
 
 
+def masked(secret: str) -> str:
+    """A token as --show prints it: its first and last characters and its length."""
+    return f"{secret[:6]}...{secret[-4:]} ({len(secret)} chars)" if len(secret) > 16 else f"*** ({len(secret)} chars)"
+
+
+def pretty(text: str) -> str:
+    """A response body as --show prints it: indented when it is JSON, else as it is."""
+    try:
+        return json.dumps(json.loads(text), indent=2, ensure_ascii=False)
+    except ValueError:
+        return text
+
+
 class OldSystem:
     def __init__(self, url: str, template: dict, token: str, csrf: str, timeout: float, ca: Path | None) -> None:
         self.url, self.template, self.token, self.csrf, self.timeout = url, template, token, csrf, timeout
         self.context = ssl.create_default_context(cafile=str(ca) if ca else None)
+        self.show = None                                    # with --show: prints a request or a response
 
     def query(self, key: str, value: str):
         """The response of the trade query by key (tradeId or packageId): the template, that key and its jwt set."""
@@ -166,13 +192,28 @@ class OldSystem:
             headers["authtype"] = str(auth.get("authenticationType", ""))
         data = urllib.parse.urlencode({"tradesQuery": json.dumps(body)}).encode("utf-8")
         request = urllib.request.Request(self.url, data=data, headers=headers, method="POST")
+        if self.show:
+            shown = copy.deepcopy(body)
+            if isinstance(auth, dict):
+                shown["userContext"]["authToken"]["jwt"] = masked(self.token)
+            self.show(f"\n==== {key} {value}: POST {self.url}\n---- request headers\n"
+                      + "\n".join(f"{k}: {masked(v) if k in ('accesstoken', 'x-csrf-token') else v}"
+                                  for k, v in headers.items())
+                      + "\n---- request body (form field tradesQuery)\n"
+                      + json.dumps(shown, indent=2, ensure_ascii=False))
         try:
             with urllib.request.urlopen(request, timeout=self.timeout, context=self.context) as response:
-                text = response.read().decode("utf-8")
+                status, text = response.status, response.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
-            raise RuntimeError(f"{key} {value}: HTTP {e.code}: {e.read().decode('utf-8', 'replace')[:300]}") from None
+            status, text = e.code, e.read().decode("utf-8", "replace")
         except (urllib.error.URLError, TimeoutError) as e:
+            if self.show:
+                self.show(f"---- no response: {getattr(e, 'reason', e)}")
             raise RuntimeError(f"{key} {value}: no response: {getattr(e, 'reason', e)}") from None
+        if self.show:
+            self.show(f"---- response: HTTP {status}\n{pretty(text)}")
+        if status >= 400:
+            raise RuntimeError(f"{key} {value}: HTTP {status}: {text[:300]}")
         try:
             return json.loads(text)
         except json.JSONDecodeError:
@@ -180,19 +221,31 @@ class OldSystem:
 
     def fetch(self, trade_id: str, case: str) -> dict:
         """The trade's file: its response and, for a trade in a package of another ID, the package's. A failure
-        after the trade's response is the file's error, with the responses so far."""
+        after the trade's response is the file's error, with the responses so far; several elements of one trade
+        are its note."""
         head = {"case": case} if case else {}
         head["tradeId"] = trade_id
         fetched_at = time.strftime("%Y-%m-%dT%H:%M:%S%z")
         responses = {"trade": self.query("tradeId", trade_id)}
+        notes = []
         try:
-            package_id = str(trade_of(responses["trade"], trade_id).get("packageId") or "")
-            if package_id and package_id != trade_id:
-                head["packageId"] = package_id
-                responses["package"] = self.query("packageId", package_id)
-                trade_of(responses["package"], package_id)
+            found = elements(responses["trade"], trade_id)
+            if len(found) > 1:
+                notes.append(several(found, trade_id))
+            packages = sorted({str(t.get("packageId") or "") for t in found})
+            if len(packages) > 1:
+                raise ValueError(f"the {len(found)} elements of trade {trade_id} have different packageIds: "
+                                 + ", ".join(p or "none" for p in packages))
+            if packages[0] and packages[0] != trade_id:
+                head["packageId"] = packages[0]
+                responses["package"] = self.query("packageId", packages[0])
+                found = elements(responses["package"], packages[0])
+                if len(found) > 1:
+                    notes.append(several(found, packages[0]))
         except (ValueError, RuntimeError) as e:
             head["error"] = str(e)
+        if notes:
+            head["note"] = "; ".join(notes)
         return {**head, "fetchedAt": fetched_at, **responses}
 
 
@@ -209,7 +262,11 @@ def main() -> int:
     p.add_argument("--force", action="store_true", help="fetch again a trade already fetched")
     p.add_argument("--timeout", type=float, default=60, help="seconds to wait for a response")
     p.add_argument("--ca", type=Path, help="a PEM file of the CA certificates to trust, if not the system's")
+    p.add_argument("--show", action="store_true", help="print each request and response (tokens shortened), also"
+                                                       " to <out>/api-log.txt")
     args = p.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")                # a character the console cannot show is a ?
 
     if not args.url:
         p.error(f"give --url, or fill {URL_ENV} at the top of the script")
@@ -232,9 +289,15 @@ def main() -> int:
     move_cases(args.out, trades)
     log_path = args.out / "fetch-log.csv"
     done = failed = 0
-    with log_path.open("w", newline="", encoding="utf-8") as log_file:
+    with log_path.open("w", newline="", encoding="utf-8") as log_file, \
+            (args.out / "api-log.txt").open("w", encoding="utf-8") if args.show else nullcontext() as api_log:
+        if api_log:
+            def show(text: str) -> None:
+                print(text)
+                api_log.write(text + "\n")
+            old.show = show
         log = csv.writer(log_file)
-        log.writerow(["tradeId", "case", "packageId", "status", "error"])
+        log.writerow(["tradeId", "case", "packageId", "status", "error", "note"])
         for trade_id, case in trades:
             file = args.out / f"{trade_id}.json"
             before = read_fetched(file) if file.is_file() else None
@@ -256,10 +319,10 @@ def main() -> int:
             except Exception as e:                              # one trade's failure does not stop the others
                 fetched, status, error = {"case": case}, "failed", str(e)
             done, failed = done + 1, failed + (status == "failed")
-            case, package = fetched.get("case", ""), fetched.get("packageId", "")
+            case, package, note = fetched.get("case", ""), fetched.get("packageId", ""), fetched.get("note", "")
             print(f"{status:7} {trade_id}" + (f" {case}" if case else "") + (f" (package {package})" if package else "")
-                  + (f": {error}" if error else ""))
-            log.writerow([trade_id, case, package, status, error[:300]])
+                  + (f": {error}" if error else "") + (f"\n        note: {note}" if note else ""))
+            log.writerow([trade_id, case, package, status, error[:300], note])
     print(f"{done - failed} fetched or reused, {failed} failed of {len(trades)}; log {log_path}")
     return 1 if failed else 0
 
