@@ -14,7 +14,8 @@ Windows only, on the machine where Cortex runs, with the TDS Browser open:
     python scripts/cortex_dat_export.py --inspect          # the controls, to <out>/inspect-<n>.txt
     python scripts/cortex_dat_export.py <trade ID>
     python scripts/cortex_dat_export.py <trade ID> <trade ID> ...
-    python scripts/cortex_dat_export.py --file trades.txt  # one trade ID per line (or comma-separated), # comments
+    python scripts/cortex_dat_export.py --file trades.txt  # one trade ID per line (or comma-separated), # comments;
+                                                           # a seed case ID before a trade ID is skipped
 
 The controls of Cortex were read from a screen recording, not from the application: run --inspect once and adjust
 LOCATORS below to the names it prints. Keep the mouse and keyboard still while it runs; Ctrl+C stops it between trades.
@@ -28,6 +29,8 @@ import re
 import sys
 import time
 from pathlib import Path
+
+SEED_CASE = re.compile(r"^SEED-[A-Z]+-[0-9]{3}$")             # a seed case ID, as legacy_trade_fetch.py reads it
 
 # ── What the script clicks. Adjust after --inspect: titles are regular expressions. ─────────────────────────────────
 LOCATORS = {
@@ -393,7 +396,8 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("trades", nargs="*", help="trade IDs to export, one <trade ID>.dat each")
     p.add_argument("--file", type=Path,
-                   help="a list of trade IDs: one per line or comma-separated; # starts a comment")
+                   help="a list of trade IDs: one per line or comma-separated, or <case ID>,<trade ID> lines;"
+                        " # starts a comment")
     p.add_argument("--out", type=Path, default=Path.home() / "Downloads" / "seed-dats",
                    help="where <trade ID>.dat files are exported (outside the project)")
     p.add_argument("--force", action="store_true", help="export again when <trade ID>.dat already exists")
@@ -410,7 +414,9 @@ def main() -> int:
     trades = list(args.trades)
     if args.file:
         for line in args.file.read_text(encoding="utf-8-sig").splitlines():
-            trades += [t.strip() for t in line.split("#", 1)[0].split(",") if t.strip()]
+            cells = [t.strip() for t in line.split("#", 1)[0].split(",") if t.strip()]
+            trades += [t for t in cells if not SEED_CASE.match(t)]  # <case ID>,<trade ID>: the trade's
+
     trades = list(dict.fromkeys(trades))                         # each trade once, in the order given
     if not trades:
         p.error("give at least one trade ID, or --file")
