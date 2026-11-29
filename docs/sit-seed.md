@@ -233,8 +233,8 @@ the same (exported from Cortex, above); the case's other values (portfolio, prem
 too, from the old system's trade query (the one its blotter calls).
 
 1. On the company machine, fetch the Sample Trades, with a list of trade IDs kept outside the project: the
-   `trades.txt` of the dat export (one per line or several separated by commas, `#` starts a comment). A line
-   `<case ID>,<trade ID>` also names the trade's seed case, which step 2 needs:
+   `trades.txt` of the dat export (one per line or several separated by commas, `#` starts a comment). A case ID
+   first on a line (`<case ID>,<trade ID>`) names the seed case of the line's first trade, which step 2 needs:
 
    ```
    python legacy_trade_fetch.py --template <tradesQuery.json> --file <trades.txt>
@@ -259,8 +259,10 @@ too, from the old system's trade query (the one its blotter calls).
    the `packageId`, and the file's `note` names the fields that tell them apart. `fetch-log.csv` has a line per trade; `--show` prints each request and
    response (the tokens shortened) and writes them to `api-log.txt`. A trade is fetched once; one already fetched is
    reused unless `--force` or its file has an error, a case given later is written into its file without fetching it
-   again, and one trade's failure does not stop the others. `.gitignore` keeps `trades.txt`, `tradesQuery.json` and
-   the logs out of a commit wherever they are in the project.
+   again, and one trade's failure does not stop the others. After the run, each back-to-back trade's package ID is
+   written into the trades file after its trade ID (`SEED-TRADE-001,<trade ID>,<package ID>`, the comments aligned
+   again): the next fetch takes it as one more trade, and the dat export exports the package's dat too.
+   `.gitignore` keeps `trades.txt`, `tradesQuery.json` and the logs out of a commit wherever they are in the project.
 
 2. Turn the responses into the cases' values, offline:
 

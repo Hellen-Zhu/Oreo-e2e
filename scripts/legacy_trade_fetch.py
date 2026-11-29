@@ -31,9 +31,11 @@ sets its tradeId (or packageId, where the template has either), and its userCont
 token; the headers user and authtype are its authToken's userId and authenticationType.
 
 The trades file is the one of cortex_dat_export.py: trade IDs, one per line or several separated by commas or spaces;
-# starts a comment. A line <case ID>,<trade ID> (an argument <case ID>=<trade ID>) also names the trade's seed case,
-which seed-legacy needs. Each trade is fetched once; one already fetched is reused unless --force or its file has an
-error, and a case given moves to that trade's file from any other. Python 3.9 or later, nothing to install.
+# starts a comment. A case ID first on a line (an argument <case ID>=<trade ID>) names the seed case of the line's
+first trade, which seed-legacy needs. Each trade is fetched once; one already fetched is reused unless --force or its
+file has an error, and a case given moves to that trade's file from any other. After the run, each back-to-back
+trade's package ID is written into the trades file after the trade ID (SEED-TRADE-001,<trade ID>,<package ID>): the
+next run and the dat export take it as one more trade. Python 3.9 or later, nothing to install.
 """
 from __future__ import annotations
 
@@ -81,14 +83,10 @@ def read_trades(file: Path | None, args: list[str]) -> list[tuple[str, str]]:
         cells = [c for c in SEPARATORS.split(line.strip()) if c]
         if not cells or cells[0].lower() in HEADERS:
             continue
-        if CASE.match(cells[0]):
-            if len(cells) != 2 or not TRADE_ID.match(cells[1]) or CASE.match(cells[1]):
-                raise ValueError(f"not <case ID>,<trade ID>: {line.strip()!r}")
-            pairs = [(cells[1], cells[0])]
-        elif all(TRADE_ID.match(c) and not CASE.match(c) for c in cells):
-            pairs = [(c, "") for c in cells]
-        else:
-            raise ValueError(f"not trade IDs, nor <case ID>,<trade ID>: {line.strip()!r}")
+        case = cells.pop(0) if CASE.match(cells[0]) else ""     # the case of the line's first trade
+        if not cells or not all(TRADE_ID.match(c) and not CASE.match(c) for c in cells):
+            raise ValueError(f"not [<case ID>,]<trade ID>[,<trade ID>...]: {line.strip()!r}")
+        pairs = [(cells[0], case)] + [(c, "") for c in cells[1:]]
         for trade, case in pairs:
             known = trades.setdefault(trade, case)
             if case and known and known != case:
@@ -98,6 +96,30 @@ def read_trades(file: Path | None, args: list[str]) -> list[tuple[str, str]]:
                 if cases.setdefault(case, trade) != trade:
                     raise ValueError(f"{case} is given two trades: {cases[case]} and {trade}")
     return list(trades.items())
+
+
+def add_packages(file: Path, packages: dict[str, str]) -> int:
+    """Writes each trade's package ID (packages: by trade ID) after the trade ID in the trades file, when its line
+    does not hold it yet, and aligns the comments again; the number of package IDs written."""
+    rows, added = [], 0
+    for line in file.read_text(encoding="utf-8-sig").splitlines():
+        code, _, comment = line.partition("#")
+        cells = [c for c in SEPARATORS.split(code.strip()) if c]
+        new = []
+        for c in cells:
+            new.append(c)
+            if packages.get(c) and packages[c] not in cells + new:
+                new.append(packages[c])
+                added += 1
+        if not cells:
+            rows.append((line, ""))                             # a comment or blank line, as it is
+        else:
+            rows.append(((",".join(new) if new != cells else code.rstrip()), "#" + comment if "#" in line else ""))
+    if added:
+        width = max((len(c) for c, comment in rows if comment), default=0) + 3
+        file.write_text("\n".join(c.ljust(width) + comment if comment else c for c, comment in rows) + "\n",
+                        encoding="utf-8")
+    return added
 
 
 def elements(response, trade_id: str) -> list[dict]:
@@ -252,8 +274,8 @@ class OldSystem:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("trades", nargs="*", help="<trade ID>, or <case ID>=<trade ID>")
-    p.add_argument("--file", type=Path, help="trade IDs, one per line or comma-separated, or <case ID>,<trade ID>"
-                                             " lines; # starts a comment")
+    p.add_argument("--file", type=Path, help="trade IDs, one per line or comma-separated, a case ID first for the"
+                                             " line's first trade; # starts a comment. Package IDs are written in")
     p.add_argument("--url", default=LEGACY_QUERY_URL.strip() or os.environ.get(URL_ENV),
                    help=f"the trade query's URL (or {URL_ENV}, at the top of the script or in the environment)")
     p.add_argument("--template", type=Path, required=True, help="the tradesQuery JSON of one query of the blotter")
@@ -289,6 +311,7 @@ def main() -> int:
     move_cases(args.out, trades)
     log_path = args.out / "fetch-log.csv"
     done = failed = 0
+    packages: dict[str, str] = {}                               # by trade ID, for the trades file
     with log_path.open("w", newline="", encoding="utf-8") as log_file, \
             (args.out / "api-log.txt").open("w", encoding="utf-8") if args.show else nullcontext() as api_log:
         if api_log:
@@ -323,7 +346,13 @@ def main() -> int:
             print(f"{status:7} {trade_id}" + (f" {case}" if case else "") + (f" (package {package})" if package else "")
                   + (f": {error}" if error else "") + (f"\n        note: {note}" if note else ""))
             log.writerow([trade_id, case, package, status, error[:300], note])
+            if package:
+                packages[trade_id] = package
     print(f"{done - failed} fetched or reused, {failed} failed of {len(trades)}; log {log_path}")
+    if args.file and packages:
+        added = add_packages(args.file, packages)
+        print(f"{args.file}: {added} package ID(s) written after their trade" if added
+              else f"{args.file}: every package ID already on its trade's line")
     return 1 if failed else 0
 
 
