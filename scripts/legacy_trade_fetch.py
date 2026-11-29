@@ -15,12 +15,15 @@ the old system's trade query for each trade ID, as its blotter does, and keeps t
 TestDataTool seed-legacy <out> then turns the responses of the trades with a case into the cases' request fields
 (seed/legacy.json). The files stay outside the project (--out): they hold real trades.
 
-    set LEGACY_ACCESS_TOKEN=<the accesstoken header of a request of the old system's blotter>
-    set LEGACY_CSRF_TOKEN=<its x-csrf-token header>
-    python scripts/legacy_trade_fetch.py --url <trade query URL> --template <tradesQuery.json> --file <trades.txt>
-    python scripts/legacy_trade_fetch.py --url <trade query URL> --template <tradesQuery.json> <trade ID> ...
+Fill LEGACY_QUERY_URL, LEGACY_ACCESS_TOKEN and LEGACY_CSRF_TOKEN below the imports (the URL of one query of the old
+system's blotter, its accesstoken and x-csrf-token headers), then:
 
-(PowerShell: $env:LEGACY_ACCESS_TOKEN = "...".) The template is the JSON of the tradesQuery form field of one query
+    python legacy_trade_fetch.py --template <tradesQuery.json> --file <trades.txt>
+    python legacy_trade_fetch.py --template <tradesQuery.json> <trade ID> ...
+
+Never commit them: fill in a copy of the script kept outside the project (it needs nothing of the project). Left
+empty, each is read from the environment variable of its name (PowerShell: $env:LEGACY_ACCESS_TOKEN = "..."), the
+URL from --url first. The template is the JSON of the tradesQuery form field of one query
 of the blotter (DevTools, Network, Payload), kept outside the project: its userContext names the user. The script
 sets its tradeId (or packageId, where the template has either), and its userContext.authToken.jwt to the access
 token; the headers user and authtype are its authToken's userId and authenticationType.
@@ -45,6 +48,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+# ── Fill in on the company machine, from one query of the old system's blotter (DevTools, Network, Headers). ───────
+# Never commit the script with a value: they are credentials and an environment address. Left empty, each is read
+# from the environment variable of the same name (and the URL from --url first).
+LEGACY_QUERY_URL = ""        # the trade query's URL (the --url of the curl)
+LEGACY_ACCESS_TOKEN = ""     # the accesstoken header; the script also sends it as the body's jwt
+LEGACY_CSRF_TOKEN = ""       # the x-csrf-token header
 
 CASE = re.compile(r"^SEED-[A-Z]+-[0-9]{3}$")
 TRADE_ID = re.compile(r"^[A-Za-z0-9_-]+$")
@@ -191,7 +201,8 @@ def main() -> int:
     p.add_argument("trades", nargs="*", help="<trade ID>, or <case ID>=<trade ID>")
     p.add_argument("--file", type=Path, help="trade IDs, one per line or comma-separated, or <case ID>,<trade ID>"
                                              " lines; # starts a comment")
-    p.add_argument("--url", default=os.environ.get(URL_ENV), help=f"the trade query's URL (or {URL_ENV})")
+    p.add_argument("--url", default=LEGACY_QUERY_URL.strip() or os.environ.get(URL_ENV),
+                   help=f"the trade query's URL (or {URL_ENV}, at the top of the script or in the environment)")
     p.add_argument("--template", type=Path, required=True, help="the tradesQuery JSON of one query of the blotter")
     p.add_argument("--out", type=Path, default=Path.home() / "Downloads" / "seed-legacy",
                    help="where <trade ID>.json files are written (outside the project)")
@@ -201,10 +212,12 @@ def main() -> int:
     args = p.parse_args()
 
     if not args.url:
-        p.error(f"give --url or {URL_ENV}")
-    token, csrf = os.environ.get(TOKEN_ENV, "").strip(), os.environ.get(CSRF_ENV, "").strip()
+        p.error(f"give --url, or fill {URL_ENV} at the top of the script")
+    token = (LEGACY_ACCESS_TOKEN or os.environ.get(TOKEN_ENV, "")).strip()
+    csrf = (LEGACY_CSRF_TOKEN or os.environ.get(CSRF_ENV, "")).strip()
     if not token or not csrf:
-        p.error(f"set {TOKEN_ENV} and {CSRF_ENV} (the accesstoken and x-csrf-token headers of the blotter)")
+        p.error(f"fill {TOKEN_ENV} and {CSRF_ENV} at the top of the script (the accesstoken and x-csrf-token"
+                " headers of the blotter), or set them in the environment")
     try:
         trades = read_trades(args.file, args.trades)
     except ValueError as e:

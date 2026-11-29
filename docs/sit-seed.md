@@ -237,14 +237,17 @@ too, from the old system's trade query (the one its blotter calls).
    `<case ID>,<trade ID>` also names the trade's seed case, which step 2 needs:
 
    ```
-   set LEGACY_ACCESS_TOKEN=<the accesstoken header of a query of the old system's blotter>
-   set LEGACY_CSRF_TOKEN=<its x-csrf-token header>
-   python scripts/legacy_trade_fetch.py --url <trade query URL> --template <tradesQuery.json> --file <trades.txt>
-   python scripts/legacy_trade_fetch.py --url <trade query URL> --template <tradesQuery.json> <trade ID> SEED-TRADE-001=<trade ID>
+   python legacy_trade_fetch.py --template <tradesQuery.json> --file <trades.txt>
+   python legacy_trade_fetch.py --template <tradesQuery.json> <trade ID> SEED-TRADE-001=<trade ID>
    ```
 
-   In PowerShell, `$env:LEGACY_ACCESS_TOKEN = "..."`. The template is the JSON of the `tradesQuery` form field of one
-   query of the blotter (DevTools, Network, Payload), kept outside the project too: its `userContext` names the user.
+   First fill `LEGACY_QUERY_URL`, `LEGACY_ACCESS_TOKEN` and `LEGACY_CSRF_TOKEN` at the top of a copy of the script
+   kept outside the project (it needs nothing of the project): the URL of one query of the old system's blotter, its
+   `accesstoken` and `x-csrf-token` headers. They are credentials and an environment address: the script in the
+   project keeps them empty, and an empty one is read from the environment variable of its name (in PowerShell,
+   `$env:LEGACY_ACCESS_TOKEN = "..."`), the URL from `--url` first. The template is the JSON of the `tradesQuery`
+   form field of one query of the blotter (DevTools, Network, Payload), kept outside the project too: its
+   `userContext` names the user.
    The script sets its `tradeId`, and its `userContext.authToken.jwt` to the access token; the headers `user` and
    `authtype` are its `authToken`'s `userId` and `authenticationType`. A back-to-back trade, whose `packageId` is not
    its trade ID, is queried again by `packageId` (set in the template in the place of `tradeId`): the case takes the
