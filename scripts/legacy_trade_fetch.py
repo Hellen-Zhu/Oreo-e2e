@@ -14,8 +14,9 @@ the old system's trade query for each trade ID, as its blotter does, and keeps t
      <response> (when queried)}; fetch-log.csv beside it, a line per trade. --show prints each request and
      response, and writes them to <out>/api-log.txt.
 
-legacy_trade_payload.py then turns the responses into the cases' request fields, offline. The files stay outside
-the project (--out): they hold real trades.
+legacy_trade_payload.py then turns the responses into the cases' request fields, offline. The files go to
+seed-legacy/ beside this script (--out to change it): they hold real trades, and .gitignore keeps every seed-legacy/
+folder out of a commit. Keep legacy_trade_payload.py beside this script: it reads that folder too.
 
 Fill LEGACY_QUERY_URL, LEGACY_ACCESS_TOKEN and LEGACY_CSRF_TOKEN below the imports (the URL of one query of the old
 system's blotter, its accesstoken and x-csrf-token headers), then:
@@ -61,6 +62,7 @@ LEGACY_QUERY_URL = ""        # the trade query's URL (the --url of the curl)
 LEGACY_ACCESS_TOKEN = ""     # the accesstoken header; the script also sends it as the body's jwt
 LEGACY_CSRF_TOKEN = ""       # the x-csrf-token header
 
+OUT = Path(__file__).resolve().parent / "seed-legacy"   # the responses, beside this script; git-ignored
 CASE = re.compile(r"^SEED-[A-Z]+-[0-9]{3}$")
 TRADE_ID = re.compile(r"^[A-Za-z0-9_-]+$")
 SEPARATORS = re.compile(r"[\s,;]+")
@@ -279,8 +281,8 @@ def main() -> int:
     p.add_argument("--url", default=LEGACY_QUERY_URL.strip() or os.environ.get(URL_ENV),
                    help=f"the trade query's URL (or {URL_ENV}, at the top of the script or in the environment)")
     p.add_argument("--template", type=Path, required=True, help="the tradesQuery JSON of one query of the blotter")
-    p.add_argument("--out", type=Path, default=Path.home() / "Downloads" / "seed-legacy",
-                   help="where <trade ID>.json files are written (outside the project)")
+    p.add_argument("--out", type=Path, default=OUT,
+                   help=f"where <trade ID>.json files are written (default {OUT}, git-ignored)")
     p.add_argument("--force", action="store_true", help="fetch again a trade already fetched")
     p.add_argument("--timeout", type=float, default=60, help="seconds to wait for a response")
     p.add_argument("--ca", type=Path, help="a PEM file of the CA certificates to trust, if not the system's")

@@ -250,7 +250,7 @@ too, from the old system's trade query (the one its blotter calls).
    The script sets its `tradeId`, and its `userContext.authToken.jwt` to the access token; the headers `user` and
    `authtype` are its `authToken`'s `userId` and `authenticationType`. A back-to-back trade, whose `packageId` is not
    its trade ID, is queried again by `packageId` (set in the template in the place of `tradeId`): the case takes the
-   values of the package's own trade. `<out>/<trade ID>.json` (`~/Downloads/seed-legacy` by default) keeps the
+   values of the package's own trade. `<out>/<trade ID>.json` (`seed-legacy/` beside the script by default) keeps the
    trade's response and its package's as returned, with the case when one is given and an `error` when a response
    has not the trade asked for (a dead trade's is empty). The template's `includeTradeHistory` and
    `includeAutobooked` are `false`, as the blotter queries by default: with `true`, an amended trade or one with
@@ -261,7 +261,8 @@ too, from the old system's trade query (the one its blotter calls).
    again, and one trade's failure does not stop the others. After the run, each back-to-back trade's package ID is
    written into the trades file after its trade ID (`SEED-TRADE-001,<trade ID>,<package ID>`, the comments aligned
    again): the next fetch takes it as one more trade, and the dat export exports the package's dat too.
-   `.gitignore` keeps `trades.txt`, `tradesQuery.json` and the logs out of a commit wherever they are in the project.
+   `.gitignore` keeps every `seed-legacy/` folder, `trades.txt` and `tradesQuery.json` out of a commit wherever they
+   are in the project.
 
 2. Turn the responses into the cases' request values, offline (Python, nothing to install):
 
@@ -270,7 +271,9 @@ too, from the old system's trade query (the one its blotter calls).
    python legacy_trade_payload.py <trade ID> SEED-TRADE-001=<trade ID>
    ```
 
-   It reads `<dir>/<trade ID>.json` (`--dir`, the fetch's `--out`) and writes, under `<dir>/payloads/`:
+   Keep it beside `legacy_trade_fetch.py`, the project's or a copy: it reads the trades file with it, and `<dir>`
+   (`--dir`) is that script's `seed-legacy/` by default, where the fetch wrote. It reads `<dir>/<trade ID>.json`
+   and writes, under `<dir>/payloads/`:
    - `<trade ID>.json`, `{"basic": {...}}`: the fields the trade's case sets over the setup body, in the booking
      page's order, then `basic.udf`;
    - `report.csv`, a row per trade and field: the value sent, the old system's value as read, where from, a status
@@ -278,7 +281,8 @@ too, from the old system's trade query (the one its blotter calls).
    - `cases.json`, the catalog's `cases` with the `request` of each case given merged with its trade's payload, as
      the booking merges them (objects merge, anything else replaces): on the company copy, replace the `cases` of
      `seed/catalog.json` with it, then book. A step-in case's payload goes in without its `udf`, which would replace
-     its variant's.
+     its variant's. A copy of the script outside the project finds no catalog (`--catalog` names one): its
+     `cases.json` has only the cases given, to merge into the catalog's by hand, never to replace them.
 
    A trade given as the package of another trade given (the package ID the fetch wrote into the trades file) is
    skipped: its payload is that trade's. The script does not check a trade's `tradeType` against its case's

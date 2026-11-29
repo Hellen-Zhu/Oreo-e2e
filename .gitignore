@@ -28,7 +28,8 @@ settings.xml
 # Real SIT values for the seed (docs/sit-seed.md): never committed
 **/*.local.json
 # The old system's trades for the seed (docs/sit-seed.md): the list of real trade IDs, the query template (it names
-# the user), and what legacy_trade_fetch.py writes when --out is in the project
+# the user), and what legacy_trade_fetch.py and legacy_trade_payload.py write (seed-legacy/ beside them by default)
+**/seed-legacy/
 **/trades.txt
 **/tradesQuery.json
 **/api-log.txt

@@ -8,22 +8,25 @@ description: Use when a SIT seed case's request values have to come from its Sam
 The procedure only. The rules, statuses and file formats live in `docs/sit-seed.md`, "Values from the old system",
 and in `RULES` of `scripts/legacy_trade_payload.py` (`--rules` prints them). Change a rule there, never here.
 
-The responses, the trades file and the payloads hold real trades: they stay outside the project, on the company
-machine. Never copy one into the project, a test or a commit; never fill the fetch script's tokens in the project's copy.
+The responses, the trades file and the payloads hold real trades: they stay on the company machine, in the
+`seed-legacy/` folder beside the scripts, which `.gitignore` keeps out of a commit. Never copy one into a test, a
+document or a commit; never fill the fetch script's tokens in the project's copy.
 
 ## 1. Inputs
 
 - The trade IDs, or the trades file (`trades.txt`, `<case ID>,<trade ID>` per line), and the folder the fetch wrote
-  (`~/Downloads/seed-legacy` by default).
+  (`seed-legacy/` beside the scripts by default; both scripts must be in one folder).
 - A trade with no `<trade ID>.json` there is not fetched: give the user the fetch command (`docs/sit-seed.md`, step
   1) to run on the company machine, and stop for it.
 
 ## 2. Generate
 
 ```
-python scripts/legacy_trade_payload.py --file <trades.txt> --dir <folder>
-python scripts/legacy_trade_payload.py <trade ID> SEED-TRADE-001=<trade ID> --dir <folder>
+python scripts/legacy_trade_payload.py --file <trades.txt>
+python scripts/legacy_trade_payload.py <trade ID> SEED-TRADE-001=<trade ID>
 ```
+
+`--dir <folder>` only when the fetch wrote somewhere else (its `--out`).
 
 Where the folder is not on this machine, give the command instead of running it.
 
@@ -51,4 +54,5 @@ the page with DevTools open, a mapping from the user or MO.
 ## 5. Output
 
 The payload files written, the counts by status, the rows that need MO and, when cases were given, `payloads/cases.json`:
-on the company copy it replaces the `cases` of `seed/catalog.json` before booking (`docs/sit-seed.md`).
+on the company copy it replaces the `cases` of `seed/catalog.json` before booking, unless the run found no catalog
+(its last line says so): then it holds only the cases given, to merge by hand (`docs/sit-seed.md`).

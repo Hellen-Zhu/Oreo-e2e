@@ -10,7 +10,8 @@ sets over the setup body, offline:
                                   it is read from and a status (below); a row with no field is a trade left out
   <dir>/payloads/cases.json       {"cases": ...}: the catalog's cases (seed/catalog.json, --catalog) with each case's
                                   request merged with its trade's payload, for the trades with a case (a step-in
-                                  case's without udf: it would replace its variant's)
+                                  case's without udf: it would replace its variant's). With no catalog (a copy of
+                                  the script outside the project, no --catalog), only those cases: merge them by hand
 
 A back-to-back trade is in a package of 3 legs; the package's own trade (its trade ID is the packageId) is the
 client's leg, in a portfolio ending with _BTB. Every value is that trade's, except riskPortfolio and portfolioId: the
@@ -25,8 +26,9 @@ or no source yet: not sent, the old value shown for MO), booking (the booking's 
     python legacy_trade_payload.py <trade ID> ...
 
 The trades file is legacy_trade_fetch.py's: a trade given as the package of another trade given (the package ID the
-fetch writes after a trade ID) is skipped, its payload is that trade's. Python 3.9 or later, nothing to install; the
-files stay outside the project: they hold real trades.
+fetch writes after a trade ID) is skipped, its payload is that trade's. Python 3.9 or later, nothing to install.
+Keep it beside legacy_trade_fetch.py: it reads the trades file with it, and <dir> is that script's seed-legacy/ by
+default. The files hold real trades: .gitignore keeps every seed-legacy/ folder out of a commit.
 """
 from __future__ import annotations
 
@@ -39,9 +41,8 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from legacy_trade_fetch import read_trades
+from legacy_trade_fetch import OUT, read_trades
 
-DIR = Path.home() / "Downloads" / "seed-legacy"
 CATALOG = Path(__file__).resolve().parent.parent / "src" / "test" / "resources" / "seed" / "catalog.json"
 COLUMNS = ["tradeId", "case", "packageId", "field", "label", "value", "legacy", "from", "status", "note"]
 BTB = "_BTB"
@@ -427,7 +428,7 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("trades", nargs="*", help="trade IDs (or <case ID>=<trade ID>)")
     p.add_argument("--file", type=Path, help="the trades file of legacy_trade_fetch.py")
-    p.add_argument("--dir", type=Path, default=DIR, help=f"where the fetch wrote (default {DIR})")
+    p.add_argument("--dir", type=Path, default=OUT, help=f"where the fetch wrote (default {OUT})")
     p.add_argument("--catalog", type=Path, default=CATALOG, help="the seed catalog whose cases cases.json merges")
     p.add_argument("--rules", action="store_true", help="print the rules as a Markdown table and stop")
     args = p.parse_args()
@@ -491,8 +492,11 @@ def main() -> int:
     if with_case:
         (out / "cases.json").write_text(cases_block(cases), encoding="utf-8")
     print(f"\n{out}: report.csv " + ", ".join(f"{n} {s}" for s, n in sorted(counts.items()))
-          + (f"; cases.json, the cases of {args.catalog.name} with the payloads merged:"
-             " on the company copy, replace the catalog's cases with them" if with_case else "")
+          + ("" if not with_case else
+             f"; cases.json, the cases of {args.catalog} with the payloads merged: on the company copy, replace"
+             " the catalog's cases with them" if catalog else
+             f"; cases.json, the {with_case} case(s) given only (no catalog at {args.catalog}): merge each into"
+             " the catalog's case by hand, or run again with --catalog <seed/catalog.json>")
           + (f"; {failed} failed" if failed else ""))
     return 1 if failed else 0
 
