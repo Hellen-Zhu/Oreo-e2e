@@ -213,9 +213,9 @@ double-click its `{Object ITradeable}` ("View"), Export > Save As..., "Cortex ob
    ```
 
    A list file has one trade ID per line (or comma-separated, `#` starts a comment; the case ID of a line
-   `<case ID>,<trade ID>`, for the old system's values below, is skipped); keep it outside the project, as the IDs
-   are real. Each trade becomes `<trade ID>.dat` in `--out` (`~/Downloads/seed-dats` by default, outside the project, with
-   `export-log.csv`). An exported file is reused unless `--force`. One trade's failure does not stop the others.
+   `<case ID>,<trade ID>`, for the old system's values below, is skipped); the IDs are real: keep it beside the
+   scripts (`scripts/trades.txt`), which `.gitignore` keeps out of a commit wherever it is. Each trade becomes
+   `<trade ID>.dat` in `--out` (`~/Downloads/seed-dats` by default, outside the project, with `export-log.csv`). An exported file is reused unless `--force`. One trade's failure does not stop the others.
 
    The Cortex controls in `LOCATORS` (top of the script) were read from a screen recording: run `--inspect` once (it writes each window's control tree to `<out>/inspect-<n>.txt`),
    with a trade's View window open, and adjust them to the names it prints. A cell without a name is clicked at an
@@ -231,7 +231,7 @@ MO compares each seed booking with its Sample Trade, the trade of the Excel book
 the same (exported from Cortex, above); the case's other values (portfolio, premium, flags, ...) come from that trade
 too, from the old system's trade query (the one its blotter calls).
 
-1. On the company machine, fetch the Sample Trades, with a list of trade IDs kept outside the project: the
+1. On the company machine, fetch the Sample Trades, with a list of trade IDs beside the scripts: the
    `trades.txt` of the dat export (one per line or several separated by commas, `#` starts a comment). A case ID
    first on a line (`<case ID>,<trade ID>`) names the seed case of the line's first trade, which step 2 needs:
 
@@ -245,8 +245,8 @@ too, from the old system's trade query (the one its blotter calls).
    `accesstoken` and `x-csrf-token` headers. They are credentials and an environment address: the script in the
    project keeps them empty, and an empty one is read from the environment variable of its name (in PowerShell,
    `$env:LEGACY_ACCESS_TOKEN = "..."`), the URL from `--url` first. The template is the JSON of the `tradesQuery`
-   form field of one query of the blotter (DevTools, Network, Payload), kept outside the project too: its
-   `userContext` names the user.
+   form field of one query of the blotter (DevTools, Network, Payload), beside the scripts too
+   (`scripts/tradesQuery.json`, git-ignored): its `userContext` names the user.
    The script sets its `tradeId`, and its `userContext.authToken.jwt` to the access token; the headers `user` and
    `authtype` are its `authToken`'s `userId` and `authenticationType`. A back-to-back trade, whose `packageId` is not
    its trade ID, is queried again by `packageId` (set in the template in the place of `tradeId`): the case takes the

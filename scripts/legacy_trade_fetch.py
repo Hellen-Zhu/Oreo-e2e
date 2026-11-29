@@ -26,10 +26,10 @@ system's blotter, its accesstoken and x-csrf-token headers), then:
 
 Never commit them: fill in a copy of the script kept outside the project (it needs nothing of the project). Left
 empty, each is read from the environment variable of its name (PowerShell: $env:LEGACY_ACCESS_TOKEN = "..."), the
-URL from --url first. The template is the JSON of the tradesQuery form field of one query
-of the blotter (DevTools, Network, Payload), kept outside the project: its userContext names the user. The script
-sets its tradeId (or packageId, where the template has either), and its userContext.authToken.jwt to the access
-token; the headers user and authtype are its authToken's userId and authenticationType.
+URL from --url first. The template is the JSON of the tradesQuery form field of one query of the blotter (DevTools,
+Network, Payload), kept beside this script (git-ignored): its userContext names the user. The script sets its tradeId
+(or packageId, where the template has either), and its userContext.authToken.jwt to the access token; the headers
+user and authtype are its authToken's userId and authenticationType.
 
 The trades file is the one of cortex_dat_export.py: trade IDs, one per line or several separated by commas or spaces;
 # starts a comment. A case ID first on a line (an argument <case ID>=<trade ID>) names the seed case of the line's
