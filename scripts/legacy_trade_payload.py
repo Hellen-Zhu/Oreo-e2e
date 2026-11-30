@@ -1,11 +1,12 @@
 """The seed cases' request values from the old system's trades (docs/sit-seed.md, "Values from the old system").
 
-legacy_trade_fetch.py writes a file per trade ID, <dir>/<trade ID>.json (seed-response/ beside the scripts): the old
-system's response for the trade and, for a back-to-back trade, for its package. This script turns each trade given
+legacy_trade_fetch.py writes a file per trade, <dir>/<case ID>_<trade ID>.json (<trade ID>.json with no case;
+seed-response/ beside the scripts): the old system's response for the trade and, for a back-to-back trade, for its package. This script turns each trade given
 into the fields a case's request sets over the setup body, offline, into <out> (seed-payloads/ beside the scripts):
 
-  <out>/<trade ID>.json  {"basic": {...}}: the request fields read from the trade, in the booking page's order,
-                         then basic.udf (the Advanced UDF tags matched by their label)
+  <out>/<case ID>_<trade ID>.json  (named as its response) {"basic": {...}}: the request fields read from the
+                         trade, in the booking page's order, then basic.udf (the Advanced UDF tags matched by
+                         their label)
   <out>/report.csv       a row per trade and field: the value sent, the old system's value as read, where it is read
                          from and a status (below); a row with no field is a trade left out
   <out>/cases.json       {"cases": ...}: the catalog's cases (seed/catalog.json, --catalog) with each case's request
@@ -43,7 +44,7 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from legacy_trade_fetch import OUT as RESPONSES, read_trades
+from legacy_trade_fetch import OUT as RESPONSES, file_name, read_trades, trade_files
 
 PAYLOADS = Path(__file__).resolve().parent / "seed-payloads"   # beside this script; git-ignored
 CATALOG = Path(__file__).resolve().parent.parent / "src" / "test" / "resources" / "seed" / "catalog.json"
@@ -568,10 +569,12 @@ def main() -> int:
             if fetched_with.get(trade_id) in given and fetched_with[trade_id] != trade_id:
                 print(f"skipped {trade_id}: the package of {fetched_with[trade_id]}, whose payload it is")
                 continue
-            fetched = read_json(args.dir / f"{trade_id}.json")
+            files = trade_files(args.dir, trade_id)
+            fetched = read_json(files[0]) if files else None
             try:
                 if not isinstance(fetched, dict):
-                    raise LookupError(f"not fetched: no {trade_id}.json in {args.dir} (legacy_trade_fetch.py first)")
+                    raise LookupError(f"not fetched: no {trade_id}.json or <case ID>_{trade_id}.json in {args.dir}"
+                                      " (legacy_trade_fetch.py first)")
                 legacy = Legacy(trade_id, fetched, packages)
                 payload, rows = rows_of(legacy)
             except LookupError as e:
@@ -587,8 +590,10 @@ def main() -> int:
                 counts[row[5]] = counts.get(row[5], 0) + 1
             if legacy.notes:
                 report.writerow([trade_id, case, legacy.package_id, "", "", "", "", "", "note", "; ".join(legacy.notes)])
-            (out / f"{trade_id}.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
-                                                  encoding="utf-8")
+            name = file_name(trade_id, case)
+            for other in trade_files(out, trade_id):     # the trade's payload under another case or an earlier name
+                other.unlink()
+            (out / name).write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             if case:
                 entry, request = dict(cases.get(case) or {}), payload
                 if case.startswith(STEP_IN) and "udf" in payload["basic"]:
@@ -599,7 +604,7 @@ def main() -> int:
                 cases[case] = entry
                 with_case += 1
             sent = sum(1 for r in rows if r[5] in SENT and r[2] is not None)
-            print(f"wrote   {trade_id}.json  {case or '(no case)':15} {sent} field(s) sent"
+            print(f"wrote   {name}  {sent} field(s) sent"
                   + (f", package {legacy.package_id} of {len(legacy.legs)} legs" if legacy.package_id else ""))
             for field, _, value, old, *_ in (r for r in rows if r[5] == "warning"):
                 print(f"warning {trade_id}: {field} sent {json.dumps(value)}, the old trade has {old}: match it?")

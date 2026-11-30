@@ -9,9 +9,10 @@ the old system's trade query for each trade ID, as its blotter does, and keeps t
      same query by that packageId (set in the template in place of its tradeId): the package's own trade is the one
      a case takes its values from. The response may hold several elements of one trade ID (its versions, its
      sub-trades, ...): they must agree on the packageId, and the note names the fields that tell them apart.
-  3. <out>/<trade ID>.json: {"case" (when given), "tradeId", "packageId" (when queried), "error" (when a response is
-     not as expected), "note" (several elements of one trade), "fetchedAt", "trade": <response>, "package":
-     <response> (when queried)}; fetch-log.csv beside it, a line per trade. --show prints each request and
+  3. <out>/<case ID>_<trade ID>.json (<trade ID>.json for a trade with no case; a file of an earlier run is renamed
+     so): {"case" (when given), "tradeId", "packageId" (when queried), "error" (when a response is not as expected),
+     "note" (several elements of one trade), "fetchedAt", "trade": <response>, "package": <response> (when
+     queried)}; fetch-log.csv beside it, a line per trade. --show prints each request and
      response, and writes them to <out>/api-log.txt.
 
 legacy_trade_payload.py then turns the responses into the cases' request fields, offline, into seed-payloads/. The
@@ -28,10 +29,10 @@ file with them empty), then:
 The file is git-ignored (*.local.properties) and the script holds no value: a new token is an edit of that file only,
 and a pull never meets it. --config names another file. A key left empty is read from the environment variable of its
 name (PowerShell: $env:LEGACY_ACCESS_TOKEN = "..."); --url wins over the URL of both. The template is the JSON of the
-tradesQuery form field of one query of the blotter (DevTools,
-Network, Payload), kept beside this script (git-ignored): its userContext names the user. The script sets its tradeId
-(or packageId, where the template has either), and its userContext.authToken.jwt to the access token; the headers
-user and authtype are its authToken's userId and authenticationType.
+tradesQuery form field of one query of the blotter (DevTools, Network, Payload), kept beside this script
+(git-ignored): its userContext names the user. The script sets its tradeId (or packageId, where the template has
+either), and its userContext.authToken.jwt to the access token; the headers user and authtype are its authToken's
+userId and authenticationType.
 
 The trades file is the one of cortex_dat_export.py: trade IDs, one per line or several separated by commas or spaces;
 # starts a comment. A case ID first on a line (an argument <case ID>=<trade ID>) names the seed case of the line's
@@ -199,8 +200,28 @@ def read_fetched(file: Path) -> dict | None:
     return fetched if isinstance(fetched, dict) else None
 
 
-def write(file: Path, fetched: dict) -> None:
+def file_name(trade_id: str, case: str) -> str:
+    """A trade's file: <case ID>_<trade ID>.json, sorting by case; <trade ID>.json with no case."""
+    return f"{case}_{trade_id}.json" if case else f"{trade_id}.json"
+
+
+def trade_files(folder: Path, trade_id: str) -> list[Path]:
+    """The files of trade_id in folder, under either name (file_name), the one with a case first."""
+    found = [f for f in folder.glob(f"*{trade_id}.json") if f.stem == trade_id
+             or (f.stem.endswith("_" + trade_id) and CASE.match(f.stem[:-len(trade_id) - 1]))]
+    return sorted(found, key=lambda f: (f.stem == trade_id, f.name))
+
+
+def save(out: Path, fetched: dict) -> Path:
+    """Writes fetched to its file in out, named by its case and trade ID; another file of the trade (its case
+    changed, or the name of an earlier run) goes."""
+    trade_id = str(fetched["tradeId"])
+    file = out / file_name(trade_id, fetched.get("case", ""))
     file.write_text(json.dumps(fetched, indent=2, ensure_ascii=False), encoding="utf-8")
+    for other in trade_files(out, trade_id):
+        if other != file:
+            other.unlink()
+    return file
 
 
 def move_cases(out: Path, trades: list[tuple[str, str]]) -> None:
@@ -209,8 +230,8 @@ def move_cases(out: Path, trades: list[tuple[str, str]]) -> None:
     for file in sorted(out.glob("*.json")):
         fetched = read_fetched(file)
         case = (fetched or {}).get("case")
-        if case in given and fetched.get("tradeId") != given[case]:
-            write(file, with_case(fetched, ""))
+        if case in given and fetched.get("tradeId") and str(fetched["tradeId"]) != given[case]:
+            save(out, with_case(fetched, ""))
             print(f"moved   {case} from {fetched.get('tradeId')} to {given[case]}")
 
 
@@ -313,7 +334,7 @@ def main() -> int:
                         " written with them empty when missing)")
     p.add_argument("--template", type=Path, required=True, help="the tradesQuery JSON of one query of the blotter")
     p.add_argument("--out", type=Path, default=OUT,
-                   help=f"where <trade ID>.json files are written (default {OUT}, git-ignored)")
+                   help=f"where the <case ID>_<trade ID>.json files are written (default {OUT}, git-ignored)")
     p.add_argument("--force", action="store_true", help="fetch again a trade already fetched")
     p.add_argument("--timeout", type=float, default=60, help="seconds to wait for a response")
     p.add_argument("--ca", type=Path, help="a PEM file of the CA certificates to trust, if not the system's")
@@ -360,18 +381,18 @@ def main() -> int:
         log = csv.writer(log_file)
         log.writerow(["tradeId", "case", "packageId", "status", "error", "note"])
         for trade_id, case in trades:
-            file = args.out / f"{trade_id}.json"
-            before = read_fetched(file) if file.is_file() else None
+            files = trade_files(args.out, trade_id)
+            before = read_fetched(files[0]) if files else None
             try:
                 if (before and not args.force and "error" not in before
                         and str(before.get("tradeId")) == trade_id):
-                    fetched, status = before, "reused"
-                    if case and before.get("case") != case:
-                        fetched = with_case(before, case)
-                        write(file, fetched)
+                    fetched, status = (with_case(before, case) if case else before), "reused"
+                    named = file_name(trade_id, fetched.get("case", ""))
+                    if fetched != before or len(files) > 1 or files[0].name != named:
+                        save(args.out, fetched)                 # a case given, or a name of an earlier run
                 else:
                     fetched = old.fetch(trade_id, case or (before or {}).get("case", ""))
-                    write(file, fetched)
+                    save(args.out, fetched)
                     status = "failed" if "error" in fetched else "fetched"
                 error = fetched.get("error", "")
             except KeyboardInterrupt:

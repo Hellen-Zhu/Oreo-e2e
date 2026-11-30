@@ -17,8 +17,8 @@ it (git-ignored), never into the script.
 
 - The trade IDs, or the trades file (`trades.txt`, `<case ID>,<trade ID>` per line), and the folder the fetch wrote
   (`seed-response/` beside the scripts by default; both scripts must be in one folder).
-- A trade with no `<trade ID>.json` there is not fetched: give the user the fetch command (`docs/sit-seed.md`, step
-  1) to run on the company machine, and stop for it.
+- A trade with no `<case ID>_<trade ID>.json` (or `<trade ID>.json`) there is not fetched: give the user the fetch
+  command (`docs/sit-seed.md`, step 1) to run on the company machine, and stop for it.
 
 ## 2. Generate
 

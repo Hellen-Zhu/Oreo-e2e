@@ -252,9 +252,11 @@ too, from the old system's trade query (the one its blotter calls).
    The script sets its `tradeId`, and its `userContext.authToken.jwt` to the access token; the headers `user` and
    `authtype` are its `authToken`'s `userId` and `authenticationType`. A back-to-back trade, whose `packageId` is not
    its trade ID, is queried again by `packageId` (set in the template in the place of `tradeId`): the case takes the
-   values of the package's own trade. `<out>/<trade ID>.json` (`seed-response/` beside the script by default) keeps the
-   trade's response and its package's as returned, with the case when one is given and an `error` when a response
-   has not the trade asked for (a dead trade's is empty). The template's `includeTradeHistory` and
+   values of the package's own trade. `<out>/<case ID>_<trade ID>.json` (`seed-response/` beside the script by
+   default; `<trade ID>.json` for a trade with no case), sorting by case, keeps the trade's response and its
+   package's as returned, with the case and an `error` when a response has not the trade asked for (a dead trade's
+   is empty). A file follows its case: a case given to another trade renames both files, and a run renames a file
+   of an earlier run (named by the trade only) without fetching it again. The template's `includeTradeHistory` and
    `includeAutobooked` are `false`, as the blotter queries by default: with `true`, an amended trade or one with
    auto-booked trades comes back as several elements of its trade ID. Several elements of one trade ID must agree on
    the `packageId`, and the file's `note` names the fields that tell them apart. `fetch-log.csv` has a line per trade; `--show` prints each request and
@@ -274,10 +276,10 @@ too, from the old system's trade query (the one its blotter calls).
    ```
 
    Keep it beside `legacy_trade_fetch.py`, the project's or a copy: it reads the trades file with it, and `<dir>`
-   (`--dir`) is that script's `seed-response/` by default, where the fetch wrote. It reads `<dir>/<trade ID>.json`
-   and writes into `<out>` (`--out`, `seed-payloads/` beside the script by default):
-   - `<trade ID>.json`, `{"basic": {...}}`: the fields the trade's case sets over the setup body, in the booking
-     page's order, then `basic.udf`;
+   (`--dir`) is that script's `seed-response/` by default, where the fetch wrote. It reads a trade's file there by
+   either name and writes into `<out>` (`--out`, `seed-payloads/` beside the script by default):
+   - `<case ID>_<trade ID>.json`, named as its response, `{"basic": {...}}`: the fields the trade's case sets over
+     the setup body, in the booking page's order, then `basic.udf`;
    - `report.csv`, a row per trade and field: the value sent, the old system's value as read, where from, a status
      and a note. It goes to MO with the seed report;
    - `cases.json`, the catalog's `cases` with the `request` of each case given merged with its trade's payload, as
