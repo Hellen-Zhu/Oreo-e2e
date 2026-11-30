@@ -457,7 +457,7 @@ python scripts/legacy_trade_payload.py --file scripts/trades.txt</code></pre>
         <tbody>
           <tr><td>真实 portfolio</td><td>仓库里是占位符，公司副本里按 Excel 填真实 SIT 值</td></tr>
           <tr><td>dat 文件</td><td>用导出脚本从 Cortex 导出后放回对应路径；<code>seed-dats</code> 列出还缺哪些</td></tr>
-          <tr><td>老系统字段对应</td><td>规则在 <code>legacy_trade_payload.py</code> 的 <code>RULES</code>（按 book 页面顺序，<code>--rules</code> 打印成表）：portfolio、方向、premium 金额、BTB Type、trader、CI、xvaSuppression 等已定；按标签对上的 UDF、CVA/FVA、BC、AR/NR、日期、marketer 等要和 MO 确认；counterparty 两个字段的来源、marketer ID 要不要 <code>ae_</code> 前缀、settlementMethod / manualConfo 的来源要确认（MARKETERS 是 <code>[[ID, 占比]]</code>，老页面 book 的一笔已看清；WM_DECISION_ID 的 tag 叫 DECISION_MAKER）；premium 收付、Logical Package ID、Contract / Accounting Typology 的请求字段还不知道，等页面 book 一笔看清请求后再补</td></tr>
+          <tr><td>老系统字段对应</td><td>规则在 <code>legacy_trade_payload.py</code> 的 <code>RULES</code>（按 book 页面顺序，<code>--rules</code> 打印成表）：portfolio、方向、premium 金额、BTB Type、trader、CI、xvaSuppression 等已定；按标签对上的 UDF、CVA/FVA、BC、AR/NR、日期、marketer 等要和 MO 确认；counterparty 两个字段的来源、marketer ID 要不要 <code>ae_</code> 前缀、settlementMethod / manualConfo 的来源要确认（MARKETERS 是 <code>[[ID, 占比]]</code>，老页面 book 的一笔已看清；WM_DECISION_ID 的 tag 叫 DECISION_MAKER）；cva / fva 直接取老单的 cva / fva，contractTypology 取老单的 strategy，shellId 不发；premium 收付、Logical Package ID 的请求字段还不知道，accountingTypology 从哪取（Excel 写的是 Typology）要确认</td></tr>
           <tr><td>Excel 第 39–41 行</td><td>FX_VOLOPTION、FX_AMER_OPT 等待确认 composition 和 taxonomy</td></tr>
           <tr><td>OptionEvent_knockout</td><td>需要能触发敲出的市场数据，暂不纳入</td></tr>
           <tr><td>RemainingParty 等事件的映射</td><td>待和业务确认对应的事件类型</td></tr>

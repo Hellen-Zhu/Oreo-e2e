@@ -309,7 +309,9 @@ too, from the old system's trade query (the one its blotter calls).
      in the `MARKETERS` tag, a JSON list of `[<ID>, <share>]` (as a trade booked on the old page has it); a value in
      another form is reported and the marketer's `percent` sent. The old system's IDs are `ae_<digits>`, OREO's
      digits: they are sent as they are, to confirm.
-   - `shellId` (`shellTicketId`) and `structureId` (`murexStructureId`): the old system's `"0"` is no ID, not sent.
+   - `cva` and `fva` are the trade's `cva` and `fva`; `contractTypology` (Contract Typology) is its `strategy`.
+   - `shellId` is never sent: a booking sends none. `structureId` (`murexStructureId`): the old system's `"0"` is no
+     ID, not sent.
    - `counterpartyFmId` is `customerAccount` and `counterpartyName` `customerCode`, both to confirm.
    - `breakClause` and `manualConfo` are booleans; `settlementMethod` and `manualConfo` are fields of `basic`, not
      UDFs. `xvaSuppression` is `false` and `notionalCurrency` `""`, whatever the trade has; a field or tag of the
@@ -351,14 +353,14 @@ rows whose field is to confirm or not known.
 
 ## Open
 
-- The mapping to the old system (`RULES` of `legacy_trade_payload.py`) is read from the field names of one
-  response, the Excel and the labels of both booking pages: its rows to confirm are to confirm with MO. Open: the
-  request field of the premium's Pay / Receive, of the Logical Package ID and of the Contract and Accounting
-  Typology; the counterparty's fields; the UDF keys and types (`DECISION_MAKER`, `INDEP_AMT` and
-  `Initial_Spot_Price` are Numeric tags); the marketers' IDs (`ae_` or not); the source of `settlementMethod` (the
-  tag `ta_physical`?) and of `manualConfo`; which of AR and NR is `vmc` (the trade booked on the old page proves
-  only their sum). Most of its fields were typed `123`: matched by name only, a booking with a different value in
-  each would prove them.
+- The mapping to the old system (`RULES` of `legacy_trade_payload.py`) is read from the field names of one response,
+  the Excel and the labels of both booking pages: its rows to confirm are to confirm with MO. Open: the request field
+  of the premium's Pay / Receive and of the Logical Package ID; the source of `accountingTypology` (the Excel:
+  Typology), which a booking sends with `accountingProductType`; the counterparty's fields; the UDF keys and types
+  (`DECISION_MAKER`, `INDEP_AMT` and `Initial_Spot_Price` are Numeric tags); the marketers' IDs (`ae_` or not); the
+  source of `settlementMethod` (a booking sends `GROSS`; the tag `ta_physical`?) and of `manualConfo`; which of AR and
+  NR is `vmc` (the trade booked on the old page proves only their sum). Most of its fields were typed `123`: matched
+  by name only, a booking with a different value in each would prove them.
 - The old system returns a trade's current version, an amended trade's latest, as Cortex exports its dat file: MO
   compares with that version.
 - The Excel's events and the catalog: Withdrawal is `withdrawal` (Cancellation), Amendment is `amendment` (`via:

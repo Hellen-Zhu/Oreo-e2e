@@ -380,9 +380,8 @@ RULES = [
      "the old page's INDEP AMTCCY, its tag IND_AMTCCY"),
     ("", "Logical Package ID", ["tag:STRUCT_ID"], text, "open",
      "the Excel: STRUCT_ID (\"0\" is none); the request field is not known"),
-    ("shellId", "Shell ID", ["shellTicketId"], text, "rule", "\"0\" is none"),
-    ("cva", "CVA", ["tag:CVA", "cva"], number, "to confirm", "by the label"),
-    ("fva", "FVA", ["tag:FVA", "fva"], number, "to confirm", "by the label (the Excel writes CVA)"),
+    ("cva", "CVA", ["cva", "tag:CVA"], number, "rule", "the old trade's cva (the user)"),
+    ("fva", "FVA", ["fva", "tag:FVA"], number, "rule", "the old trade's fva (the user)"),
     ("xvaSuppression", "", Default(False, ("XVA", "SUPPRESS")), None, "rule",
      "false (the user); a field or tag like it: a warning, to match"),
     ("breakClause", "Break Clause (BC)", ["tag:BREAK_CLSE"], boolean, "to confirm",
@@ -399,10 +398,10 @@ RULES = [
      "the Excel: the deal date; sent as the old system has it"),
     ("excludeFromCsa", "Exclude from CSA", ["csaExcluded", "tag:CSA_EXCLUD"], boolean, "rule", ""),
     ("notionalCurrency", "", Default(""), None, "rule", "\"\", as a booking sends it (the user)"),
-    ("", "Contract Typology", ["strategy", "tag:STRATEGY"], text, "open",
-     "the Excel: Strategy; the request field is not known"),
+    ("contractTypology", "Contract Typology", ["strategy", "tag:STRATEGY"], text, "rule",
+     "the old trade's strategy (the user, as the Excel)"),
     ("", "Accounting Typology", ["typology", "tag:TYPOLOGY"], text, "open",
-     "the Excel: Typology; the request field is not known"),
+     "the Excel: Typology; a booking sends accountingTypology (and accountingProductType): its source to confirm"),
     ("", "Broker", ["broker", "tag:BROKER"], text, "open", "no mapping (the Excel)"),
     ("actorId", "", None, None, "booking", "the booking's user"),
     ("structureId", "Structure ID", ["murexStructureId"], text, "to confirm",
@@ -449,7 +448,7 @@ def rows_of(t: Legacy) -> tuple[dict, list[list]]:
         if field == "productId":
             legacy = trade.get("productId")
             note = f"the case's own; the trade's tradeType {trade.get('tradeType') or '(none)'}"
-        if field in ("structureId", "shellId") and str(legacy) == "0":   # the old system's "no ID"
+        if field == "structureId" and str(legacy) == "0":   # the old system's "no ID"
             value, status = None, "missing"
         if status in SENT and field and value is not None:
             basic[field] = value
