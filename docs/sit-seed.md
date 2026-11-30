@@ -294,9 +294,11 @@ too, from the old system's trade query (the one its blotter calls).
      the client's leg, in a portfolio ending with `_BTB`. Every value is that trade's, but the portfolios.
    - `riskPortfolio`: the trade's `portfolioId` when it is in no package; for a package, the `portfolioId` of the
      legs that does not end with `_BTB` (when there are several, the Sample Trade's, to confirm). `portfolioId` is
-     the same, as the catalog's cases have it (to confirm for a package). `destPortfolio` (BTB Portfolio) is the
+     the same, as the catalog's cases have it (to confirm for a package). `btbPortfolio` (BTB Portfolio) is the
      package trade's `portfolioId`. `btbType` is its `packageType`, `BTB3` as `BTB-3`.
    - `direction`: the sign of the package trade's `quantity`, above 0 `Buy`, below 0 `Sell`.
+   - `ci` (CI) is `vmc` + `hardMargin` (AR + NR) as they are sent; with either not sent, it is not sent.
+   - `marketer` is the first of the `marketers`' IDs: a booking sends both.
    - `premiumAmount`: the package trade's, as an absolute value. Its sign is the side, below 0 Pay, above 0
      Receive; the side's request field is not known, so it is reported, not sent.
    - Advanced UDF: a tag whose name is a UDF label of the booking page, compared by letters and digits only

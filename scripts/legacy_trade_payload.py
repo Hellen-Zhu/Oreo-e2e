@@ -15,7 +15,8 @@ sets over the setup body, offline:
 
 A back-to-back trade is in a package of 3 legs; the package's own trade (its trade ID is the packageId) is the
 client's leg, in a portfolio ending with _BTB. Every value is that trade's, except riskPortfolio and portfolioId: the
-portfolio of the legs that does not end with _BTB. destPortfolio (BTB Portfolio) is the package trade's.
+portfolio of the legs that does not end with _BTB. btbPortfolio (BTB Portfolio) is the package trade's. Two fields
+are not read but derived: marketer, the first marketer's ID, and ci, vmc + hardMargin as they are sent.
 
 Statuses: rule (decided, sent), to confirm (sent, read from a label or a field name: to confirm with MO), missing
 (the trade has no value: not sent), invalid (not convertible: not sent, the note says why), open (no request field
@@ -217,7 +218,10 @@ def first(trade: dict, sources: list[str]):
     return " | ".join(sources), None
 
 
-def btb(t: Legacy):
+# A rule's function gets the trade and the fields sent so far (the rules above it), and returns where the value is,
+# the old system's value, the status and a note.
+
+def btb(t: Legacy, sent: dict):
     """`packageType` | `tag:ta_packageType`"""
     source, value = first(t.main, ["packageType", "tag:ta_packageType"])
     if not t.package_id:
@@ -225,7 +229,7 @@ def btb(t: Legacy):
     return source, value, "rule", "BTB3 is BTB-3"
 
 
-def risk_portfolio(t: Legacy):
+def risk_portfolio(t: Legacy, sent: dict):
     """`portfolioId`; a package's: of the legs, the one not ending with `_BTB`"""
     if not t.package_id:
         return "portfolioId", t.own.get("portfolioId"), "rule", ""
@@ -242,7 +246,7 @@ def risk_portfolio(t: Legacy):
     return source, None, "open", "several: " + ", ".join(others)
 
 
-def dest_portfolio(t: Legacy):
+def btb_portfolio(t: Legacy, sent: dict):
     """a package's: the package trade's `portfolioId`, ending with `_BTB`"""
     if not t.package_id:
         return "portfolioId of the package trade", None, "missing", "in no package"
@@ -252,16 +256,35 @@ def dest_portfolio(t: Legacy):
             "" if ok else f"does not end with {BTB}")
 
 
-def portfolio(t: Legacy):
+def portfolio(t: Legacy, sent: dict):
     """as `riskPortfolio`"""
-    source, value, status, note = risk_portfolio(t)
+    source, value, status, note = risk_portfolio(t, sent)
     if t.package_id and status == "rule":
         status, note = "to confirm", "as riskPortfolio, as the catalog's cases have it"
     return source, value, status, note
 
 
+def marketer(t: Legacy, sent: dict):
+    """the first of `marketers`' `marketerId`, as sent"""
+    found = sent.get("marketers") or []
+    if not found:
+        return "marketers[0].marketerId", None, "missing", "no marketers sent"
+    return ("marketers[0].marketerId", found[0]["marketerId"], "to confirm",
+            "as the marketers' IDs" + (f"; the first of {len(found)}" if len(found) > 1 else ""))
+
+
+def total_ci(t: Legacy, sent: dict):
+    """`vmc` + `hardMargin`, as sent"""
+    absent = [f for f in ("vmc", "hardMargin") if f not in sent]
+    if absent:
+        return "vmc + hardMargin", None, "missing", f"no {' or '.join(absent)} sent"
+    vmc, margin = sent["vmc"], sent["hardMargin"]
+    return ("vmc + hardMargin", Decimal(str(vmc)) + Decimal(str(margin)), "rule",
+            f"AR + NR: {vmc} + {margin}; to confirm as vmc and hardMargin are")
+
+
 # Each rule: the request field under basic ("" when none is known: report only), the booking page's label, where the
-# value is (field names or tag:<name>, the first with a value; or a function of the trade), the conversion, the
+# value is (field names or tag:<name>, the first with a value; or a function, above), the conversion, the
 # status when there is a value, a note. In the booking page's order, Trade Basic then Advanced UDF.
 RULES = [
     ("counterparty", "Counterparty", ["customerCode"], text, "to confirm",
@@ -271,7 +294,7 @@ RULES = [
     ("btbType", "BTB Type", btb, btb_type, None, "BTB3 is BTB-3; a trade in no package: none"),
     ("riskPortfolio", "Risk Portfolio", risk_portfolio, text, None,
      "several legs not ending with _BTB: the Sample Trade's, to confirm"),
-    ("destPortfolio", "BTB Portfolio", dest_portfolio, text, None, "a trade in no package: none"),
+    ("btbPortfolio", "BTB Portfolio", btb_portfolio, text, None, "a trade in no package: none"),
     ("trader", "Trader PSID", ["foId", "tag:FO"], text, "rule", ""),
     ("effectiveTimestamp", "Effective Timestamp", None, None, "booking", "the booking's time"),
     ("productId", "Product ID", None, None, "booking", "the case's own"),
@@ -285,11 +308,12 @@ RULES = [
     ("premiumDate", "Premium Date", ["premiumDate", "tag:ta_premiumDate"], day, "to confirm", "as the deal date"),
     ("marketers", "Coverage / Booking Marketer, %", ["marketers"], marketers, "to confirm",
      "the old system's marketer IDs, all COVERAGE: the IDs and the Booking Marketer's type to confirm"),
+    ("marketer", "", marketer, text, "to confirm", "a booking sends it beside marketers, the same ID"),
     ("", "Execution Marketer", None, None, "open", "no source (the Excel)"),
     ("hardMargin", "NR", ["tag:HARD_MARGIN", "hardMargin"], number, "to confirm",
      "the Excel: NR is HARD_MARGIN (marked ??); negative in the old system"),
     ("vmc", "AR", ["vmc", "tag:VMC"], number, "to confirm", "the Excel: AR is vmc; negative in the old system"),
-    ("ci", "CI", None, None, "booking", "the page's total (the Excel: default as total)"),
+    ("ci", "CI", total_ci, number, "rule", "the page's total: AR + NR"),
     ("ia", "IA", ["tag:INDEP AMT"], number, "to confirm", "the Excel: IA is INDEP AMT"),
     ("iaCcy", "IA CCY", ["tag:INDEP AMTCCY"], text, "to confirm", "by the label"),
     ("", "Logical Package ID", ["tag:STRUCT_ID"], text, "open", "the Excel: STRUCT_ID; the request field is not known"),
@@ -338,7 +362,7 @@ def rows_of(t: Legacy) -> tuple[dict, list[list]]:
         legacy, value, sources = None, None, ""
         try:
             if callable(source):
-                sources, legacy, status, note = source(t)
+                sources, legacy, status, note = source(t, basic)
             elif source:
                 sources, legacy = first(trade, source)
             if status not in ("booking", "missing") and legacy is not None:
