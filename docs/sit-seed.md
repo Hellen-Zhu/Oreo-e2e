@@ -240,11 +240,13 @@ too, from the old system's trade query (the one its blotter calls).
    python legacy_trade_fetch.py --template <tradesQuery.json> <trade ID> SEED-TRADE-001=<trade ID>
    ```
 
-   First fill `LEGACY_QUERY_URL`, `LEGACY_ACCESS_TOKEN` and `LEGACY_CSRF_TOKEN` at the top of a copy of the script
-   kept outside the project (it needs nothing of the project): the URL of one query of the old system's blotter, its
-   `accesstoken` and `x-csrf-token` headers. They are credentials and an environment address: the script in the
-   project keeps them empty, and an empty one is read from the environment variable of its name (in PowerShell,
-   `$env:LEGACY_ACCESS_TOKEN = "..."`), the URL from `--url` first. The template is the JSON of the `tradesQuery`
+   First fill `LEGACY_QUERY_URL`, `LEGACY_ACCESS_TOKEN` and `LEGACY_CSRF_TOKEN` in `legacy-fetch.local.properties`
+   beside the script (`--config` names another file), a `<key>=<value>` line each: the URL of one query of the old
+   system's blotter, its `accesstoken` and `x-csrf-token` headers. The first run writes the file with them empty.
+   They are credentials and an environment address: the file is git-ignored (`*.local.properties`) and the script
+   holds no value, so a new token is an edit of that file only and a pull never meets it. A key left empty is read
+   from the environment variable of its name (in PowerShell, `$env:LEGACY_ACCESS_TOKEN = "..."`); `--url` wins over
+   the URL of both. The template is the JSON of the `tradesQuery`
    form field of one query of the blotter (DevTools, Network, Payload), beside the scripts too
    (`scripts/tradesQuery.json`, git-ignored): its `userContext` names the user.
    The script sets its `tradeId`, and its `userContext.authToken.jwt` to the access token; the headers `user` and

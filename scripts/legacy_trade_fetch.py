@@ -18,15 +18,17 @@ legacy_trade_payload.py then turns the responses into the cases' request fields,
 responses go to seed-response/ beside this script (--out to change it): they hold real trades, and .gitignore keeps
 every seed-response/ folder out of a commit. Keep legacy_trade_payload.py beside this script: it reads that folder.
 
-Fill LEGACY_QUERY_URL, LEGACY_ACCESS_TOKEN and LEGACY_CSRF_TOKEN below the imports (the URL of one query of the old
-system's blotter, its accesstoken and x-csrf-token headers), then:
+Fill LEGACY_QUERY_URL, LEGACY_ACCESS_TOKEN and LEGACY_CSRF_TOKEN in legacy-fetch.local.properties beside this script
+(the URL of one query of the old system's blotter, its accesstoken and x-csrf-token headers; the first run writes the
+file with them empty), then:
 
     python legacy_trade_fetch.py --template <tradesQuery.json> --file <trades.txt>
     python legacy_trade_fetch.py --template <tradesQuery.json> <trade ID> ...
 
-Never commit them: fill in a copy of the script kept outside the project (it needs nothing of the project). Left
-empty, each is read from the environment variable of its name (PowerShell: $env:LEGACY_ACCESS_TOKEN = "..."), the
-URL from --url first. The template is the JSON of the tradesQuery form field of one query of the blotter (DevTools,
+The file is git-ignored (*.local.properties) and the script holds no value: a new token is an edit of that file only,
+and a pull never meets it. --config names another file. A key left empty is read from the environment variable of its
+name (PowerShell: $env:LEGACY_ACCESS_TOKEN = "..."); --url wins over the URL of both. The template is the JSON of the
+tradesQuery form field of one query of the blotter (DevTools,
 Network, Payload), kept beside this script (git-ignored): its userContext names the user. The script sets its tradeId
 (or packageId, where the template has either), and its userContext.authToken.jwt to the access token; the headers
 user and authtype are its authToken's userId and authenticationType.
@@ -55,14 +57,8 @@ import urllib.request
 from contextlib import nullcontext
 from pathlib import Path
 
-# ── Fill in on the company machine, from one query of the old system's blotter (DevTools, Network, Headers). ───────
-# Never commit the script with a value: they are credentials and an environment address. Left empty, each is read
-# from the environment variable of the same name (and the URL from --url first).
-LEGACY_QUERY_URL = ""        # the trade query's URL (the --url of the curl)
-LEGACY_ACCESS_TOKEN = ""     # the accesstoken header; the script also sends it as the body's jwt
-LEGACY_CSRF_TOKEN = ""       # the x-csrf-token header
-
 OUT = Path(__file__).resolve().parent / "seed-response"   # the responses, beside this script; git-ignored
+CONFIG = Path(__file__).resolve().parent / "legacy-fetch.local.properties"   # the URL and tokens; git-ignored
 CASE = re.compile(r"^SEED-[A-Z]+-[0-9]{3}$")
 TRADE_ID = re.compile(r"^[A-Za-z0-9_-]+$")
 SEPARATORS = re.compile(r"[\s,;]+")
@@ -71,6 +67,39 @@ QUERY_KEYS = ("tradeId", "packageId")
 TOKEN_ENV = "LEGACY_ACCESS_TOKEN"
 CSRF_ENV = "LEGACY_CSRF_TOKEN"
 URL_ENV = "LEGACY_QUERY_URL"
+SETTINGS = {URL_ENV: "the trade query's URL (the --url of the curl)",
+            TOKEN_ENV: "the accesstoken header; the script also sends it as the body's jwt",
+            CSRF_ENV: "the x-csrf-token header"}
+
+
+def read_config(file: Path) -> dict[str, str]:
+    """The settings of file, a KEY=value line each (# starts a comment line, quotes around a value are dropped);
+    none when it does not exist."""
+    if not file.is_file():
+        return {}
+    settings = {}
+    for n, line in enumerate(file.read_text(encoding="utf-8-sig").splitlines(), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        name, sep, value = line.partition("=")
+        if not sep or name.strip() not in SETTINGS:
+            raise ValueError(f"{file}, line {n}: not <key>=<value> with a key of {', '.join(SETTINGS)}")
+        value = value.strip()
+        if len(value) > 1 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        settings[name.strip()] = value.strip()
+    return settings
+
+
+def write_config(file: Path) -> None:
+    """file with every setting empty, to fill."""
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text("# legacy_trade_fetch.py's settings, from one query of the old system's blotter (DevTools,"
+                    " Network, Headers).\n# Credentials and an environment address: git-ignored (*.local.properties),"
+                    " never commit it. A key left\n# empty is read from the environment variable of its name; --url"
+                    " wins over the URL.\n"
+                    + "".join(f"\n# {about}\n{name}=\n" for name, about in SETTINGS.items()), encoding="utf-8")
 
 
 def read_trades(file: Path | None, args: list[str]) -> list[tuple[str, str]]:
@@ -278,8 +307,10 @@ def main() -> int:
     p.add_argument("trades", nargs="*", help="<trade ID>, or <case ID>=<trade ID>")
     p.add_argument("--file", type=Path, help="trade IDs, one per line or comma-separated, a case ID first for the"
                                              " line's first trade; # starts a comment. Package IDs are written in")
-    p.add_argument("--url", default=LEGACY_QUERY_URL.strip() or os.environ.get(URL_ENV),
-                   help=f"the trade query's URL (or {URL_ENV}, at the top of the script or in the environment)")
+    p.add_argument("--url", help=f"the trade query's URL (else {URL_ENV} of the settings or of the environment)")
+    p.add_argument("--config", type=Path, default=CONFIG,
+                   help=f"the URL and tokens, {', '.join(SETTINGS)}=<value> lines (default {CONFIG}, git-ignored;"
+                        " written with them empty when missing)")
     p.add_argument("--template", type=Path, required=True, help="the tradesQuery JSON of one query of the blotter")
     p.add_argument("--out", type=Path, default=OUT,
                    help=f"where <trade ID>.json files are written (default {OUT}, git-ignored)")
@@ -292,13 +323,18 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")                # a character the console cannot show is a ?
 
-    if not args.url:
-        p.error(f"give --url, or fill {URL_ENV} at the top of the script")
-    token = (LEGACY_ACCESS_TOKEN or os.environ.get(TOKEN_ENV, "")).strip()
-    csrf = (LEGACY_CSRF_TOKEN or os.environ.get(CSRF_ENV, "")).strip()
-    if not token or not csrf:
-        p.error(f"fill {TOKEN_ENV} and {CSRF_ENV} at the top of the script (the accesstoken and x-csrf-token"
-                " headers of the blotter), or set them in the environment")
+    try:
+        config = read_config(args.config)
+    except (OSError, ValueError) as e:
+        p.error(str(e))
+    setting = lambda name: (config.get(name) or os.environ.get(name, "")).strip()
+    url, token, csrf = (args.url or setting(URL_ENV)).strip(), setting(TOKEN_ENV), setting(CSRF_ENV)
+    empty = [name for name, value in ((URL_ENV, url), (TOKEN_ENV, token), (CSRF_ENV, csrf)) if not value]
+    if empty:
+        if not args.config.exists():
+            write_config(args.config)
+        p.error(f"fill {', '.join(empty)} in {args.config} (the blotter's query URL and its accesstoken and"
+                " x-csrf-token headers), or set them in the environment")
     try:
         trades = read_trades(args.file, args.trades)
     except ValueError as e:
@@ -306,7 +342,7 @@ def main() -> int:
     if not trades:
         p.error("give at least one trade ID, or --file")
     template = json.loads(args.template.read_text(encoding="utf-8-sig"))
-    old = OldSystem(args.url, template, token, csrf, args.timeout, args.ca)
+    old = OldSystem(url, template, token, csrf, args.timeout, args.ca)
     print(f"{len(trades)} trade(s) to fetch to {args.out}")
 
     args.out.mkdir(parents=True, exist_ok=True)

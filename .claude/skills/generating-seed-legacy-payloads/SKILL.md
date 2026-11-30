@@ -10,7 +10,8 @@ and in `RULES` of `scripts/legacy_trade_payload.py` (`--rules` prints them). Cha
 
 The responses, the trades file and the payloads hold real trades: they stay on the company machine, in the
 `seed-response/` and `seed-payloads/` folders beside the scripts, which `.gitignore` keeps out of a commit. Never
-copy one into a test, a document or a commit; never fill the fetch script's tokens in the project's copy.
+copy one into a test, a document or a commit; the fetch's URL and tokens go in `legacy-fetch.local.properties` beside
+it (git-ignored), never into the script.
 
 ## 1. Inputs
 
