@@ -347,8 +347,7 @@ class Default:
 # status when there is a value, a note. In the booking page's order, Trade Basic then Advanced UDF.
 RULES = [
     ("counterpartyFmId", "Counterparty", ["customerAccount"], text, "to confirm", "as it looks (the user)"),
-    ("counterpartyName", "Counterparty", ["customerCode"], text, "to confirm",
-     "the Excel's Counterparty; with counterpartyFmId from customerAccount, to confirm"),
+    ("counterpartyName", "Counterparty", ["customerCode"], text, "rule", "customerCode (the user)"),
     ("portfolioId", "Portfolio", portfolio, text, None, "a package's: to confirm, as the catalog's cases have it"),
     ("btbType", "BTB Type", btb, btb_type, None, "BTB3 is BTB-3; a trade in no package: none"),
     ("riskPortfolio", "Risk Portfolio", risk_portfolio, text, None,
@@ -400,8 +399,8 @@ RULES = [
     ("notionalCurrency", "", Default(""), None, "rule", "\"\", as a booking sends it (the user)"),
     ("contractTypology", "Contract Typology", ["strategy", "tag:STRATEGY"], text, "rule",
      "the old trade's strategy (the user, as the Excel)"),
-    ("", "Accounting Typology", ["typology", "tag:TYPOLOGY"], text, "open",
-     "the Excel: Typology; a booking sends accountingTypology (and accountingProductType): its source to confirm"),
+    ("accountingTypology", "Accounting Typology", ["typology", "tag:TYPOLOGY"], text, "rule",
+     "the old trade's typology (the user, as the Excel)"),
     ("", "Broker", ["broker", "tag:BROKER"], text, "open", "no mapping (the Excel)"),
     ("actorId", "", None, None, "booking", "the booking's user"),
     ("structureId", "Structure ID", ["murexStructureId"], text, "to confirm",
