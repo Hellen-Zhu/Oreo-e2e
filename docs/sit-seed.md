@@ -31,7 +31,7 @@ taxonomy of column A after the asset class (`ComplexExotic`, `SimpleExotic:Digit
 taxonomy labels the booking in the manifest and the report and can pick a catalog entry; it is never sent to the API.
 An event row is a seed case too (`SEED-EVENT-001`): the event on a new live trade of a composition and product ID.
 A step-in row is a seed case too (`SEED-STEPIN-001` full and `002` partial, FX_TRF), in the lifecycle events
-feature: a variant's body with the case's own dat file, portfolio and entity, reported among the events. Each row is one booking:
+feature: a variant's body with the case's own dat file and portfolio, reported among the events. Each row is one booking:
 
 ```gherkin
 Given seed case 'SEED-TRADE-024' books a live trade of composition 'FX_PSCRIPT_TRF' and product ID 'FX_PSCRIPT' with taxonomy 'ComplexExotic' via api
@@ -59,7 +59,7 @@ case sends of its own:
     { "composition": "FX_EXAMPLE", "productId": "FX_EXAMPLE_1", "taxonomy": "Metals:Precious:Exotic", "dat": "FX_EXAMPLE_1_METALS.dat" }
   ],
   "cases": {
-    "SEED-TRADE-001": { "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_B", "riskPortfolio": "EXAMPLE_PORTFOLIO_B", "scbEntity": "EXAMPLE_ENTITY_B" } } },
+    "SEED-TRADE-001": { "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_B", "riskPortfolio": "EXAMPLE_PORTFOLIO_B" } } },
     "SEED-TRADE-035": { "dat": "FX_TRF_METALS.dat", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_C" } } },
     "SEED-EVENT-004": { "dat": "termination.dat", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_D" } }, "eventRequest": { "<field of the event>": "<value>" } }
   },
@@ -86,9 +86,10 @@ case sends of its own:
   a pair with one taxonomy (`taxonomy`): an entry with the row's taxonomy wins over one without, so one pair books
   another dat file or body per taxonomy. A body is a setup file that `extends` `trade-create`.
 - **`cases`**: what one seed case sends of its own, by case ID, over `trades`. `request` is merged over the setup body
-  (objects deeply, arrays and values replaced, `null` deletes a field): the case's portfolio (`basic.portfolioId`),
-  risk portfolio (`basic.riskPortfolio`) and entity (`basic.scbEntity`). The UI fills the last two from the portfolio;
-  the API takes them as sent, so a case gives all three. `dat` and `setup` replace
+  (objects deeply, arrays and values replaced, `null` deletes a field): the case's portfolio (`basic.portfolioId`)
+  and risk portfolio (`basic.riskPortfolio`). The UI fills the risk portfolio from the portfolio; the API takes it as
+  sent, so a case gives both. No booking of the seed sends an entity (`basic.scbEntity`): neither the catalog nor
+  the setup body has one (`SeedDataTest`). `dat` and `setup` replace
   the pair's. An event case (`SEED-EVENT-...`) books its trade with them too, and its `eventRequest` is merged the
   same way over its event's request (the E2E case's): the fields one event booking needs of its own. Each event
   books its own dat file, named after the event: `SEED-EVENT-004` (termination on FX_TRF) books
@@ -97,20 +98,19 @@ case sends of its own:
   new-trade file. Placeholders until exported from Cortex. Every case
   listed must be a row of the features (`SeedDataTest`), and a value starting with `TODO`
   stops the catalog from loading. The catalog has a case per row of the Excel with placeholders,
-  `EXAMPLE_PORTFOLIO_<X>` and `EXAMPLE_ENTITY_<X>`, one letter per distinct portfolio and entity, so cases that share
-  one share the placeholder. An event case books its new trade with its own placeholders, `EXAMPLE_PORTFOLIO_E<nnn>`
-  and `EXAMPLE_ENTITY_E<nnn>`: its `request` overrides only the portfolio, risk portfolio and entity, and its event
-  sends its E2E case's request. The company copy replaces them with the real SIT values (`scbEntity` is the payload's
-  entity code, not the Excel's entity name); a git-ignored `seed/cases.local.json` (`*.local.json`) can hold them
-  meanwhile. The manifest and the report carry the
-  portfolio, risk portfolio and entity each booking sent.
+  `EXAMPLE_PORTFOLIO_<X>`, one letter per distinct portfolio, so cases that share one share the placeholder. An
+  event case books its new trade with its own placeholder, `EXAMPLE_PORTFOLIO_E<nnn>`: its `request` overrides only
+  the portfolio and risk portfolio, and its event sends its E2E case's request. The company copy replaces them with
+  the real SIT values; a git-ignored `seed/cases.local.json` (`*.local.json`) can hold them meanwhile. A company copy
+  that still sets `scbEntity` (the catalog, `cases.local.json`, the setup's `byProduct`) still sends it: delete it
+  there too. The manifest and the report carry the portfolio and risk portfolio each booking sent.
 - **Times**: every booking sends `basic.effectiveTimestamp` as the booking's time (`2026-11-20T11:42:59Z`) and
   `basic.mifidExeTime` as the same instant (`2026-11-20T11:42:59.000Z`), as the trade ticket does. A case's `request`
   that gives either keeps it; `mifidExeTime` follows a given `effectiveTimestamp`.
 - **`variants`**: another body for any pair, by name (StepIn Full, StepIn Partial), the `variant` column. A step-in
   case (`SEED-STEPIN-001`) is booked with it and its own entry in `cases`: its dat file (`"dat": "stepin-full.dat"`,
-  a file of `seed/dat/<C>/`, required as for an event case) and its portfolio, risk portfolio and entity
-  (`EXAMPLE_PORTFOLIO_S<nnn>`, `EXAMPLE_ENTITY_S<nnn>`).
+  a file of `seed/dat/<C>/`, required as for an event case) and its portfolio and risk portfolio
+  (`EXAMPLE_PORTFOLIO_S<nnn>`).
 - **`events`**: sent on a new live trade of the pair with the request of an E2E positive case (`case`, the Outline's
   ID), the seed case's `eventRequest` over it, its shares of the notional (`[50%, 50%]`) sent as amounts of the live
   trade's notional as the E2E step sends them, and the checker approves the task when the event creates one. `via` is how it is sent: `trigger-event` (the
@@ -175,11 +175,11 @@ runs merged; `seed-report <run ID>..` that run and every later one (a first run 
 run. Merged, the latest run's line of each booking wins (a rerun's result over the first run's failure), the page shows
 each row's run, and the files are named after the runs (`seed-report-<run>+<run>`, `seed-report-<run>-on`). It keeps the latest line of each booking
 (environment, case, composition, product ID, taxonomy, variant, event) and writes it twice: a CSV, one row per booking
-(run, trade ID, then case, Itradeable Type, portfolio, risk portfolio, entity, child trade IDs for allocation,
+(run, trade ID, then case, Itradeable Type, portfolio, risk portfolio, child trade IDs for allocation,
 status, error), and an HTML page beside it, `seed-report-<runs>.html`, for UAT: counts, then the new trades and the
 lifecycle events (step-ins included), each a table with the Itradeable Type to search, filter by status and sort, each
 failure's error under its row, a copy button by each trade ID and child trade ID and by each field of the Excel (Itradeable Type in full,
-composition, product ID, taxonomy, portfolio, risk portfolio, entity, event), and a button that copies the case,
+composition, product ID, taxonomy, portfolio, risk portfolio, event), and a button that copies the case,
 trade ID and child trade IDs of the rows shown. Each row folds out (▸, or "Show payloads" for the rows shown) what the
 booking sent, as the manifest keeps it: the dat file, the trade part of the create request (its product ID set) and,
 for an event, the event's body (its trade ID and amounts set), each with a copy button; a line of a run before the
@@ -305,7 +305,7 @@ too, from the old system's trade query (the one its blotter calls).
    - `breakClause` and `manualConfo` are booleans; `settlementMethod` and `manualConfo` are fields of `basic`, not
      UDFs. `xvaSuppression` is `false` and `notionalCurrency` `""`, whatever the trade has; a field or tag of the
      trade named like `XVA` or `SUPPRESS` makes the `xvaSuppression` row a warning, to match by hand.
-   - SCB Entity is not read: the catalog's `scbEntity` is sent.
+   - SCB Entity is not read, and the seed sends none: `cases.json` leaves out a catalog case's `scbEntity`.
    - `premiumAmount`: the package trade's, as an absolute value. Its sign is the side, below 0 Pay, above 0
      Receive; the side's request field is not known, so it is reported, not sent.
    - Advanced UDF: a tag whose name is a UDF label of the booking page, compared by letters and digits only
@@ -333,8 +333,8 @@ rows whose field is to confirm or not known.
 - **Data goes stale.** Trades are dated `T+N` and other people change them in SIT. Rebook on a schedule (each sprint,
   after an SIT refresh), for example from a manual pipeline job with `OREO_SEED_ENV` and a `--tags` filter as
   parameters. Keep each run's CSV with the release it supported.
-- **Never commit** manifests, reports, real trade IDs, entities or portfolios. Real values for SIT (portfolio, entity)
-  go into `cases` (or setup files) on the company copy only.
+- **Never commit** manifests, reports, real trade IDs, entities or portfolios. Real values for SIT (portfolios) go
+  into `cases` (or setup files) on the company copy only.
 - **A failing seed is a signal.** A product that no longer books in SIT is worth raising, like a failing case.
 
 ## Open
@@ -343,8 +343,6 @@ rows whose field is to confirm or not known.
   response, the Excel and the labels of both booking pages: its rows to confirm are to confirm with MO. Open: the
   request field of the premium's Pay / Receive, of the Logical Package ID and of the Contract and Accounting
   Typology; the counterparty's fields; the `MARKETERS` tag's format; the UDF keys and types; the marketers' IDs.
-  SCB Entity is to go (the user): the script no longer reads it, but the catalog's cases set `scbEntity`, the seed
-  steps write it into the manifest and `SeedDataTest` checks it, so a booking still sends it.
 - The old system returns a trade's current version, an amended trade's latest, as Cortex exports its dat file: MO
   compares with that version.
 - The Excel's events and the catalog: Withdrawal is `withdrawal` (Cancellation), Amendment is `amendment` (`via:
@@ -355,7 +353,7 @@ rows whose field is to confirm or not known.
   lifecycle rows book it so).
 - The new-trade sheet: `SEED-TRADE-001` to `038` are its first 38 rows; rows 39 to 41 (FX_VOLOPTION, FX_AMER_OPT
   twice) wait for their composition and taxonomy. Each dat file in `seed/dat/<C>/` is a
-  placeholder here: the real template, and the entity and portfolio of each row in `cases`, are on the company copy.
+  placeholder here: the real template, and the portfolio of each row in `cases`, are on the company copy.
 - `008` and `009` (FXBO + FX_BO_MULTIDIGI) book different dat files: `008` names `FX_BO_MULTIDIGI_Precious.dat`
   (the name it is exported under from Cortex) in its `cases` entry, `009` takes the pair's default
   `FX_BO_MULTIDIGI.dat`; both are placeholders here.

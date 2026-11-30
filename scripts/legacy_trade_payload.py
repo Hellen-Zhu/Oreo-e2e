@@ -552,6 +552,16 @@ def main() -> int:
     given = {trade for trade, _ in trades}
     catalog = read_json(args.catalog) if args.catalog.is_file() else None
     cases = dict((catalog or {}).get("cases") or {})
+    dropped = 0
+    for entry in cases.values():   # the seed sends no scbEntity: a company copy's catalog may still set it
+        request = entry.get("request") if isinstance(entry, dict) else None
+        basic = request.get("basic") if isinstance(request, dict) else None
+        if isinstance(basic, dict) and "scbEntity" in basic:
+            del basic["scbEntity"]
+            dropped += 1
+    if dropped:
+        print(f"note    {dropped} case(s) of {args.catalog} set scbEntity: left out of cases.json"
+              " (the seed sends none)")
     failed, counts, with_case = 0, {}, 0
     with open(out / "report.csv", "w", newline="", encoding="utf-8-sig") as f:
         report = csv.writer(f)

@@ -185,7 +185,7 @@ body.script-only .pipe, body.script-only .stats, body.script-only .mock { displa
     <header class="cover">
       <div class="eyebrow">汇报 DEMO · 演讲稿</div>
       <h1>SIT 造数：一条命令为 UAT 准备整套真实交易</h1>
-      <p class="lede">UAT 每一轮都需要 SIT 上有覆盖所有产品、所有生命周期事件的交易，按指定的 portfolio 和 entity 下单，还要有 Cortex 导出的 dat 文件。这套工具把造单、审批、记录、出报告和导出 dat 串成一条流水线，放在 oreo-e2e 项目里，和 E2E 用例共用同一套请求。</p>
+      <p class="lede">UAT 每一轮都需要 SIT 上有覆盖所有产品、所有生命周期事件的交易，按指定的 portfolio 下单，还要有 Cortex 导出的 dat 文件。这套工具把造单、审批、记录、出报告和导出 dat 串成一条流水线，放在 oreo-e2e 项目里，和 E2E 用例共用同一套请求。</p>
       <div class="facts">
         <span>种子用例 <b>60</b></span>
         <span>新交易 <b>38</b></span>
@@ -241,11 +241,10 @@ body.script-only .pipe, body.script-only .stats, body.script-only .mock { displa
 | SEED-TRADE-024 | FX_PSCRIPT_TRF | FX_PSCRIPT | ComplexExotic |</code></pre>
       <pre class="code"><code>"SEED-TRADE-024": { "request": { "basic": {
     "portfolioId":   "EXAMPLE_PORTFOLIO_E",
-    "riskPortfolio": "EXAMPLE_PORTFOLIO_E",
-    "scbEntity":     "EXAMPLE_ENTITY_B" } } }</code></pre>
+    "riskPortfolio": "EXAMPLE_PORTFOLIO_E" } } }</code></pre>
       <div class="say">
         <p>Excel 清单的每一行，在这里就是 feature 里的一行，有一个固定的<strong>用例编号</strong>，比如 SEED-TRADE-024。UAT 认的就是这个编号，所以编号只往后加，不重排。</p>
-        <p>这一行要用什么 portfolio、什么 entity、哪个 dat 文件，写在 catalog 里同名的条目下。没写的部分，就用和 E2E 一样的默认请求体。</p>
+        <p>这一行要用什么 portfolio、哪个 dat 文件，写在 catalog 里同名的条目下；entity 不发送。没写的部分，就用和 E2E 一样的默认请求体。</p>
         <p>仓库里放的都是占位符，<code>EXAMPLE_PORTFOLIO_*</code> 这样的值；真实的 SIT 值只在公司副本里，不进 git。</p>
       </div>
       <div class="tbl"><table class="t">
@@ -264,7 +263,7 @@ body.script-only .pipe, body.script-only .stats, body.script-only .mock { displa
       <div class="say">
         <p>事件用例覆盖 <strong>10 类事件</strong>，在 FX_TRF 和 FX_PSCRIPT_TRF 两个产品上各做一遍，一共 20 个。每个用例都会先下一笔新的 live 交易，再在这笔交易上发事件；事件产生审批任务的，由 checker 自动审批，生成的子交易（比如 Allocation 拆出来的两笔）也一起记下来。</p>
         <p>事件的请求直接复用 <strong>E2E 正向用例的数据</strong>，不再维护第二份。比如 Allocation 在 E2E 里写的是“按名义本金 50% / 50% 拆分”，造数时会先读这笔交易的实际名义本金，换算成金额再发，和 E2E 的做法完全一致。</p>
-        <p>每个事件用例在 catalog 里都<strong>点名自己的 dat 文件</strong>，用自己的 portfolio 和 entity；Step-in full / partial 也一样，放在事件这一组里一起跑、一起出报告。</p>
+        <p>每个事件用例在 catalog 里都<strong>点名自己的 dat 文件</strong>，用自己的 portfolio；Step-in full / partial 也一样，放在事件这一组里一起跑、一起出报告。</p>
       </div>
       <div class="tbl"><table class="t">
         <thead><tr><th>事件</th><th>发送方式</th></tr></thead>
@@ -293,7 +292,7 @@ body.script-only .pipe, body.script-only .stats, body.script-only .mock { displa
         <thead><tr><th>什么时候写进这一行</th><th>写了什么</th></tr></thead>
         <tbody>
           <tr><td>开始下单时</td><td>运行编号、用例编号、产品、Itradeable Type、taxonomy / variant</td></tr>
-          <tr><td>请求发出去<strong>之前</strong></td><td>portfolio、entity、实际发送的下单请求、dat 路径</td></tr>
+          <tr><td>请求发出去<strong>之前</strong></td><td>portfolio、实际发送的下单请求、dat 路径</td></tr>
           <tr><td>交易提交后、审批<strong>之前</strong></td><td>trade ID、审批任务，马上写一行 <code>submitted</code></td></tr>
           <tr><td>事件发出后</td><td>事件名、实际发送的事件请求、子交易 ID、事件任务</td></tr>
           <tr><td>最后</td><td>成功记 <code>booked</code>；出错记 <code>failed</code> 和错误原因</td></tr>
@@ -368,7 +367,6 @@ mvn -Ptest-data process-test-classes "-Dexec.args=seed-report 20261120-153000.."
     "productId": "FX_PSCRIPT",
     "portfolioId": "EXAMPLE_PORTFOLIO_E",
     "riskPortfolio": "EXAMPLE_PORTFOLIO_E",
-    "scbEntity": "EXAMPLE_ENTITY_B",
     "effectiveTimestamp": "2026-11-20T11:42:59Z",
     …
   },
@@ -389,7 +387,7 @@ mvn -Ptest-data process-test-classes "-Dexec.args=seed-report 20261120-153000.."
                 <div class="hd">Dat file · seed/dat/FX_TRF/allocation-full.dat</div>
                 <div class="hd">Trade request <span class="cp">⧉ copy</span></div>
 <pre>{ "basic": { "productId": "FX_TRF", "portfolioId": "EXAMPLE_PORTFOLIO_E001",
-             "scbEntity": "EXAMPLE_ENTITY_E001", … }, … }</pre>
+             "riskPortfolio": "EXAMPLE_PORTFOLIO_E001", … }, … }</pre>
                 <div class="hd">Event request <span class="cp">⧉ copy</span></div>
 <pre>{
   "eventType": "Allocation",
@@ -408,7 +406,7 @@ mvn -Ptest-data process-test-classes "-Dexec.args=seed-report 20261120-153000.."
       </div>
       <div class="say">
         <p>报告是一个单文件网页，<strong>不需要服务器，双击就能打开</strong>，同时还有一份 CSV。</p>
-        <p>上面是新交易，下面是生命周期事件和 Step-in，各自可以搜索、按成功 / 失败筛选、排序。每个 trade ID、子交易 ID，以及 Excel 里也有的字段（Itradeable Type 全名、composition、product ID、taxonomy、portfolio、entity、事件）旁边都有复制按钮，“Copy trade IDs” 能把当前看到的用例编号、trade ID、子交易 ID 一次复制出来，贴进 Excel 就是整齐的几列。失败的那一行下面直接显示原因。</p>
+        <p>上面是新交易，下面是生命周期事件和 Step-in，各自可以搜索、按成功 / 失败筛选、排序。每个 trade ID、子交易 ID，以及 Excel 里也有的字段（Itradeable Type 全名、composition、product ID、taxonomy、portfolio、事件）旁边都有复制按钮，“Copy trade IDs” 能把当前看到的用例编号、trade ID、子交易 ID 一次复制出来，贴进 Excel 就是整齐的几列。失败的那一行下面直接显示原因。</p>
         <p>每一行前面还有一个 <strong>▸</strong>，平时收起，点开就是这笔<strong>实际发出去的请求</strong>：用的哪个 dat 文件、下单的 JSON、事件的 JSON，各自带复制按钮；“Show payloads” 一次展开当前看到的所有行。比如这笔 Allocation，能直接看到 50% / 50% 已经按名义本金换算成了 35000 / 35000。业务问“这笔是用什么数据造的”，打开报告就能回答，失败的单也一样能看到它当时想发什么。</p>
       </div>
     </section>
@@ -435,7 +433,7 @@ python scripts/legacy_trade_payload.py --file scripts/trades.txt</code></pre>
     <section id="s8">
       <div class="sec-head"><span class="sec-no">08</span><h2 class="sec">数据安全与质量</h2><span class="dur">1 分钟</span></div>
       <div class="say">
-        <p><strong>真实数据不进代码库。</strong>portfolio、entity、trade ID、dat 文件，在仓库里都是占位符；真实值只在公司副本或本地被 git 忽略的文件里。</p>
+        <p><strong>真实数据不进代码库。</strong>portfolio、trade ID、dat 文件，在仓库里都是占位符；真实值只在公司副本或本地被 git 忽略的文件里。</p>
         <p><strong>错了就早点停。</strong>清单里还写着 TODO 的值、没点名 dat 文件的事件用例、编号重复、找不到的产品，都会在下单前就报错，而不是造出一笔错误的单。</p>
         <p><strong>离线就能检查。</strong>清单、catalog、报告和 dat 规则一共有 184 项离线检查，不连 SIT 就能跑，改动之后先过这一关。</p>
       </div>
@@ -456,7 +454,7 @@ python scripts/legacy_trade_payload.py --file scripts/trades.txt</code></pre>
       <div class="tbl"><table class="t">
         <thead><tr><th>事项</th><th>现状</th></tr></thead>
         <tbody>
-          <tr><td>真实 portfolio / entity</td><td>仓库里是占位符，公司副本里按 Excel 填真实 SIT 值</td></tr>
+          <tr><td>真实 portfolio</td><td>仓库里是占位符，公司副本里按 Excel 填真实 SIT 值</td></tr>
           <tr><td>dat 文件</td><td>用导出脚本从 Cortex 导出后放回对应路径；<code>seed-dats</code> 列出还缺哪些</td></tr>
           <tr><td>老系统字段对应</td><td>规则在 <code>legacy_trade_payload.py</code> 的 <code>RULES</code>（按 book 页面顺序，<code>--rules</code> 打印成表）：portfolio、方向、premium 金额、BTB Type、trader、CI、xvaSuppression 等已定；按标签对上的 UDF、CVA/FVA、BC、AR/NR、日期、marketer 等要和 MO 确认；counterparty 两个字段的来源、MARKETERS 的格式要确认；premium 收付、Logical Package ID、Contract / Accounting Typology 的请求字段还不知道，等页面 book 一笔看清请求后再补</td></tr>
           <tr><td>Excel 第 39–41 行</td><td>FX_VOLOPTION、FX_AMER_OPT 等待确认 composition 和 taxonomy</td></tr>
@@ -467,7 +465,7 @@ python scripts/legacy_trade_payload.py --file scripts/trades.txt</code></pre>
       <div class="say">
         <p><strong>下一步</strong>可以把它接到流水线上做成手动或定时任务，参数选环境和要跑的范围，每次的报告按版本留存。</p>
       </div>
-      <div class="qa"><p><strong>Q&amp;A</strong></p><p>为什么放在 E2E 项目里？—— 因为请求、数据、API 客户端都和 E2E 用例共用，API 一变两边一起修，不会出现两套数据慢慢对不上的问题。</p><p>报告里的 payload 会不会泄露真实数据？—— 报告和 manifest 只生成在公司机器的 target 目录，从不提交；对外发送前要注意里面有真实的 portfolio 和 entity。</p><p>数据过期了怎么办？—— 交易的日期是相对下单当天算的（T+N），SIT 上别人也会改动这些交易，所以造好的数据会慢慢过期。办法是重新跑一遍：每个 sprint 或每次 SIT 刷新后整套重建，新的一轮按当天时间下单；也可以按标签或用例编号只重建一部分。每一轮的报告和对应的版本一起留存，过期的旧单不用去修。</p><p>怎么新增一个产品的造数？—— 不用写代码，改三处数据：在 catalog 里登记这个 composition 对应的 Itradeable Type；在新交易的 feature 里加一行，用例编号接着往后排（SEED-TRADE-039），写上 composition、product ID 和 taxonomy；在 catalog 的 cases 里给这个编号写 portfolio、entity，需要的话再点名 dat 文件。dat 用导出脚本从 Cortex 导出来放到对应路径，离线检查通过后按用例编号单独跑一次。要给这个产品也造生命周期事件，前提是它已经接入 E2E 用例，因为事件的请求复用 E2E 的数据。</p><p>会不会重复造单？—— 补跑只跑指定的用例；报告合并时同一用例只保留最新结果。</p></div>
+      <div class="qa"><p><strong>Q&amp;A</strong></p><p>为什么放在 E2E 项目里？—— 因为请求、数据、API 客户端都和 E2E 用例共用，API 一变两边一起修，不会出现两套数据慢慢对不上的问题。</p><p>报告里的 payload 会不会泄露真实数据？—— 报告和 manifest 只生成在公司机器的 target 目录，从不提交；对外发送前要注意里面有真实的 portfolio。</p><p>数据过期了怎么办？—— 交易的日期是相对下单当天算的（T+N），SIT 上别人也会改动这些交易，所以造好的数据会慢慢过期。办法是重新跑一遍：每个 sprint 或每次 SIT 刷新后整套重建，新的一轮按当天时间下单；也可以按标签或用例编号只重建一部分。每一轮的报告和对应的版本一起留存，过期的旧单不用去修。</p><p>怎么新增一个产品的造数？—— 不用写代码，改三处数据：在 catalog 里登记这个 composition 对应的 Itradeable Type；在新交易的 feature 里加一行，用例编号接着往后排（SEED-TRADE-039），写上 composition、product ID 和 taxonomy；在 catalog 的 cases 里给这个编号写 portfolio，需要的话再点名 dat 文件。dat 用导出脚本从 Cortex 导出来放到对应路径，离线检查通过后按用例编号单独跑一次。要给这个产品也造生命周期事件，前提是它已经接入 E2E 用例，因为事件的请求复用 E2E 的数据。</p><p>会不会重复造单？—— 补跑只跑指定的用例；报告合并时同一用例只保留最新结果。</p></div>
     </section>
   </main>
 </div>

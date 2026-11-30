@@ -46,8 +46,8 @@ import java.util.regex.Pattern;
  *       by default.</li>
  *   <li>{@code cases}, by seed case ID: {@code {"request"?, "eventRequest"?, "dat"?, "setup"?}} for that case
  *       alone. {@code request} is merged over the setup body (objects deeply, {@code null} deletes): the case's
- *       portfolio ({@code basic.portfolioId}), risk portfolio ({@code basic.riskPortfolio}) and entity
- *       ({@code basic.scbEntity}). An event case ({@code SEED-EVENT-001}) books its trade with them too, and its
+ *       portfolio ({@code basic.portfolioId}) and risk portfolio ({@code basic.riskPortfolio}); the seed sends no
+ *       {@code basic.scbEntity}. An event case ({@code SEED-EVENT-001}) books its trade with them too, and its
  *       {@code eventRequest} is merged the same way over the event's request. Its {@code dat}
  *       ({@code seed/dat/<C>/<dat>}) and {@code setup} win over {@code trades}.</li>
  *   <li>A variant ({@code variants}, by name: {@code {"setup": ...}}) books a pair with another body: StepIn Full,

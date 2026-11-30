@@ -257,7 +257,7 @@ public class SeedDataTest {
     }
 
     @Test
-    public void everyEventCaseOverridesOnlyItsTradesPortfolioAndEntity() {
+    public void everyEventCaseOverridesOnlyItsTradesPortfolios() {
         SeedData catalog = SeedData.catalog();
         for (String caseId : List.of("SEED-EVENT-001", "SEED-EVENT-011")) {
             String composition = caseId.equals("SEED-EVENT-001") ? "FX_TRF" : "FX_PSCRIPT_TRF";
@@ -265,25 +265,27 @@ public class SeedDataTest {
                     composition.equals("FX_TRF") ? "FX_TRF" : "FX_PSCRIPT");
             assertEquals("seed/dat/" + composition + "/allocation-full.dat", trade.dat());
             JsonNode basic = Json.parse(SeedData.request(trade)).path("basic");
-            for (String field : List.of("portfolioId", "riskPortfolio", "scbEntity")) {
+            for (String field : List.of("portfolioId", "riskPortfolio")) {
                 assertTrue(caseId + " " + field + ": " + basic.path(field),
                         basic.path(field).asText().endsWith("_E" + caseId.substring(11)));
             }
+            assertTrue(caseId + ": the seed sends no scbEntity", basic.path("scbEntity").isMissingNode());
             assertEquals(caseId + ": the event sends its E2E case's request", 0, trade.caseEventRequest().size());
         }
     }
 
     @Test
-    public void aStepInCaseBooksItsVariantsBodyWithItsOwnDatPortfolioAndEntity() {
+    public void aStepInCaseBooksItsVariantsBodyWithItsOwnDatAndPortfolios() {
         SeedData catalog = SeedData.catalog();
         SeedData.Trade full = catalog.forVariant("SEED-STEPIN-001", "stepin-full", "FX_TRF", "FX_TRF");
         assertEquals("trade-create-stepin-full", full.setup());
         assertEquals("seed/dat/FX_TRF/stepin-full.dat", full.dat());
         assertEquals("stepin-full", full.variant());
         JsonNode basic = Json.parse(SeedData.request(full)).path("basic");
-        for (String field : List.of("portfolioId", "riskPortfolio", "scbEntity")) {
+        for (String field : List.of("portfolioId", "riskPortfolio")) {
             assertTrue(field + ": " + basic.path(field), basic.path(field).asText().endsWith("_S001"));
         }
+        assertTrue("the seed sends no scbEntity", basic.path("scbEntity").isMissingNode());
         assertEquals("seed/dat/FX_TRF/stepin-partial.dat",
                 catalog.forVariant("SEED-STEPIN-002", "stepin-partial", "FX_TRF", "FX_TRF").dat());
         try {
@@ -375,8 +377,7 @@ public class SeedDataTest {
                  "trades": [{"composition": "FX_TRF", "productId": "FX_TRF", "dat": "FX_TRF_PAIR.dat"}],
                  "cases": {"_comment": "skipped",
                            "SEED-TRADE-001": {"request": {"basic": {"portfolioId": "PORTFOLIO_1",
-                                                                    "riskPortfolio": "PORTFOLIO_1R",
-                                                                    "scbEntity": "ENTITY_1"}}},
+                                                                    "riskPortfolio": "PORTFOLIO_1R"}}},
                            "SEED-TRADE-002": {"dat": "FX_TRF_CASE.dat", "setup": "trade-create-stepin-full",
                                               "request": {"basic": {"counterpartyName": null}}}}}"""));
         assertEquals(Set.of("SEED-TRADE-001", "SEED-TRADE-002"), catalog.caseIds());
@@ -386,7 +387,6 @@ public class SeedDataTest {
         JsonNode basic = Json.parse(SeedData.request(one)).path("basic");
         assertEquals("PORTFOLIO_1", basic.path("portfolioId").asText());
         assertEquals("PORTFOLIO_1R", basic.path("riskPortfolio").asText());
-        assertEquals("ENTITY_1", basic.path("scbEntity").asText());
         JsonNode setupBasic = Json.parse(TestData.setup(SeedData.DEFAULT_SETUP).request()).path("basic");
         assertEquals(setupBasic.path("direction"), basic.path("direction"));
         SeedData.Trade two = catalog.forCase("SEED-TRADE-002", "FX_TRF", "FX_TRF", "ComplexExotic");
@@ -397,6 +397,8 @@ public class SeedDataTest {
         SeedData.Trade three = catalog.forCase("SEED-TRADE-003", "FX_TRF", "FX_TRF", "ComplexExotic");
         // a case without fields of its own sends the setup body of its composition (the setup's byProduct included)
         assertEquals(TestData.setup(SeedData.DEFAULT_SETUP).forProduct("FX_TRF").request(), SeedData.request(three));
+        assertTrue("the setup body sends no scbEntity",
+                Json.parse(SeedData.request(three)).path("basic").path("scbEntity").isMissingNode());
         bad("""
                 {"cases": {"TC-TRADE-001": {}}}""", "cases.TC-TRADE-001");
         bad("""
@@ -404,8 +406,8 @@ public class SeedDataTest {
         bad("""
                 {"cases": {"SEED-TRADE-001": {"dat": "a/b.dat"}}}""", "cases.SEED-TRADE-001");
         bad("""
-                {"cases": {"SEED-TRADE-007": {"request": {"basic": {"scbEntity": "TODO scbEntity of FT2 SHA"}}}}}""",
-                "cases.SEED-TRADE-007: request.basic.scbEntity is still TODO");
+                {"cases": {"SEED-TRADE-007": {"request": {"basic": {"portfolioId": "TODO portfolio of FT2 SHA"}}}}}""",
+                "cases.SEED-TRADE-007: request.basic.portfolioId is still TODO");
     }
 
     @Test

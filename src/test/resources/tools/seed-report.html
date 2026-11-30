@@ -120,7 +120,6 @@ tbody tr:last-child td { border-bottom: 0; }
   const common = [
     { key: 'portfolioId', title: 'Portfolio' },
     { key: 'riskPortfolio', title: 'Risk portfolio' },
-    { key: 'scbEntity', title: 'Entity' },
     { key: 'at', title: 'At' }
   ];
   // the run of each line, when the report merges several (all, a rerun over its first run)
@@ -271,8 +270,7 @@ tbody tr:last-child td { border-bottom: 0; }
   // a copy button: by the trade IDs, by the fields of the seed's Excel the table shows and by what a booking sent (dat
   // path, request JSON); not by the report's own fields (case, run, status, at, E2E case)
   const copyBtn = v => '<button class="copy" data-copy="' + esc(v) + '" title="Copy ' + esc(v) + '">⧉</button>';
-  const EXCEL = ['itradeableType', 'composition', 'productId', 'taxonomy', 'portfolioId', 'riskPortfolio', 'scbEntity',
-    'event'];
+  const EXCEL = ['itradeableType', 'composition', 'productId', 'taxonomy', 'portfolioId', 'riskPortfolio', 'event'];
 
   function cell(b, c) {
     const v = value(b, c);

@@ -3,7 +3,7 @@ Feature: SIT seed - lifecycle events
   checker when it makes a task, for UAT (docs/sit-seed.md). Each row is a seed case: its trade is booked with the
   case's fields (catalog "cases"), its event with its E2E case's request (the catalog's event "case") and the seed
   case's eventRequest over it. A step-in row books a new live trade with the catalog variant's body (stepin-full,
-  stepin-partial) and the case's own dat file, portfolio and entity. Not a test: each booking, or its failure, is a
+  stepin-partial) and the case's own dat file and portfolio. Not a test: each booking, or its failure, is a
   line of target/seed/manifest-<run ID>.jsonl.
 
   @api @seed-event

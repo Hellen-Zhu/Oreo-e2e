@@ -189,8 +189,8 @@ a `request` only, merged over the whole chain's request for that product (`Setup
 `byProduct` over its parents' product by product. The trade preconditions (`a live '<product_type>' trade is created
 via api`, the UI provisioning steps), `set multi-part form parameter ... for product ...`, a case's
 `use: ["setup/<name>"]` (the case's product) and the SIT seed (the booking's composition) take it; a step that names
-no product sends the request as it is. `trade-create` gives each composition of the seed the portfolio, risk
-portfolio and entity of one of its seed cases (placeholders, as the catalog's).
+no product sends the request as it is. `trade-create` gives each composition of the seed the portfolio and risk
+portfolio of one of its seed cases (placeholders, as the catalog's; no entity: the seed sends none).
 A changed `byProduct` value that the response echoes (`_shared/basic/<C>`) is recorded again.
 The setup trade
 and the API case blocks hold the same values but are kept apart on purpose: what an API case sends must not change
@@ -484,7 +484,7 @@ or with `-U`.
 - `seed-report [<run ID>|all]`: the summary of a run of the SIT seed for UAT (the latest by default, `all` for every
   run), `target/seed/seed-report-<run ID or all>.csv` and the same as a page (`.html`, from the template
   `src/test/resources/tools/seed-report.html`), from the seed's manifests ([sit-seed.md](sit-seed.md)), a row per
-  booking with its trade ID, Itradeable Type, portfolio, risk portfolio and entity; never fails on a failed booking, it
+  booking with its trade ID, Itradeable Type, portfolio and risk portfolio; never fails on a failed booking, it
   lists it.
 - `seed-dats`: each seed case's dat path and its state (to export, real, the E2E default, shared with an earlier
   case), `target/seed/seed-dats.csv`, read by `scripts/cortex_dat_export.py` ([sit-seed.md](sit-seed.md), "Dat

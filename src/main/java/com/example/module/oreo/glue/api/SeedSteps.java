@@ -43,8 +43,8 @@ public class SeedSteps {
 
     /**
      * Seed case {@code caseId}: a live trade of {@code composition} under {@code productId}, as {@link #bookCase},
-     * with the body of the catalog's variant {@code variant} (stepin-full, ...) and the case's dat file, portfolio
-     * and entity.
+     * with the body of the catalog's variant {@code variant} (stepin-full, ...) and the case's dat file and
+     * portfolios.
      */
     @Given("^seed case '([^']*)' books a live '([^']*)' trade of composition '([^']*)' and product ID '([^']*)' via api$")
     public void bookVariant(String caseId, String variant, String composition, String productId) throws Exception {
@@ -126,14 +126,14 @@ public class SeedSteps {
 
     /**
      * A live trade of {@code trade}: its body ({@link SeedData#request}, its effective and MiFID execution time the
-     * booking's, {@link SeedData#withTimes}) and dat file. The body's portfolio, risk portfolio
-     * and entity go to {@code entry}, and so do the body as sent and the dat path; its trade and task IDs as soon as
+     * booking's, {@link SeedData#withTimes}) and dat file. The body's portfolio and risk portfolio
+     * go to {@code entry}, and so do the body as sent and the dat path; its trade and task IDs as soon as
      * it is submitted, when {@code entry} goes to the manifest as {@code submitted} ({@link #submitted}).
      */
     private CreatedTrade live(SeedData.Trade trade, ObjectNode entry) throws Exception {
         String request = SeedData.withTimes(SeedData.request(trade), DateUtil.now());
         JsonNode basic = Json.parse(request).path("basic");
-        for (String field : List.of("portfolioId", "riskPortfolio", "scbEntity")) {
+        for (String field : List.of("portfolioId", "riskPortfolio")) {
             if (basic.hasNonNull(field)) entry.put(field, basic.get(field).asText());
         }
         // what is sent, for the report: the trade part of the request (its product ID set) and the dat file

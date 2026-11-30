@@ -25,14 +25,14 @@ import java.util.TreeMap;
  * runs from one on, or every run, {@link #runs}), keeps the latest line of each booking
  * (environment, case, composition, product ID, taxonomy, variant, event) and writes
  * {@code target/seed/seed-report-<run ID or all>.csv}, one row per booking with its Itradeable Type (from the catalog's
- * {@code itradeableTypes} when the line has none), portfolio, risk portfolio and entity; prints the counts, by kind and by Itradeable
+ * {@code itradeableTypes} when the line has none), portfolio and risk portfolio; prints the counts, by kind and by Itradeable
  * Type, and the bookings that failed, a booking whose latest line is {@code submitted} among them. Checks the catalog
  * first. Never fails on a failed booking: the report lists it.
  */
 final class SeedReport {
 
     static final List<String> COLUMNS = List.of("run", "tradeId", "env", "kind", "case", "itradeableType",
-            "composition", "productId", "taxonomy", "portfolioId", "riskPortfolio", "scbEntity", "variant", "event",
+            "composition", "productId", "taxonomy", "portfolioId", "riskPortfolio", "variant", "event",
             "setup", "dat", "childTradeIds", "status", "at", "error");
 
     /** The error of a booking whose latest line is {@code submitted}: {@link #unfinishedAsFailed}. */
