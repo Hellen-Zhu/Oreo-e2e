@@ -481,7 +481,9 @@ public class SeedDataTest {
                 "SEED-TRADE-002", Json.parse("""
                         {"request": {"basic": {"portfolioId": "P2", "riskPortfolio": " "}}}"""),
                 "SEED-TRADE-003", Json.parse("""
-                        {"sampleTrade": "T3"}"""));
+                        {"sampleTrade": "T3"}"""),
+                "SEED-TRADE-005", Json.parse("""
+                        {"request": {"basic": {"portfolioId": null, "riskPortfolio": null}}}"""));
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"cases": {"SEED-TRADE-004": {"request": {"basic": {"portfolioId": "C4", "riskPortfolio": "C4"}}}}}"""),
                 files::get);
@@ -489,7 +491,9 @@ public class SeedDataTest {
         for (String[] refused : new String[][] {
                 {"SEED-TRADE-002", "seed/cases/SEED-TRADE-002.json gives no request.basic.riskPortfolio"},
                 {"SEED-TRADE-003", "seed/cases/SEED-TRADE-003.json gives no request.basic.portfolioId"},
-                {"SEED-TRADE-004", "SEED-TRADE-004: no seed/cases/SEED-TRADE-004.json"}}) {
+                {"SEED-TRADE-004", "SEED-TRADE-004: no seed/cases/SEED-TRADE-004.json"},
+                // as legacy_trade_payload.py writes a portfolio its map does not give
+                {"SEED-TRADE-005", "seed/cases/SEED-TRADE-005.json gives no request.basic.portfolioId"}}) {
             try {
                 catalog.requireOwnValues(refused[0]);
                 fail(refused[0] + " is refused (the catalog's values do not count)");

@@ -25,18 +25,25 @@ portfolio of the legs that does not end with _BTB. btbPortfolio (BTB Portfolio) 
 are not read but derived: marketer, the first marketer's ID, and ci, vmc + hardMargin as they are sent. Two are
 defaults: xvaSuppression false (a warning when the old trade has a field or tag named like it) and notionalCurrency "".
 
+Every portfolio a case file gets (portfolioId, riskPortfolio, btbPortfolio) is OREO's: --portfolios <the seed
+Excel> maps each of the old system's to it, by the sheet with an "Oreo port" column (the old system's portfolio is
+the column before it; an .xlsx, or that sheet saved as CSV). A portfolio the map does not give, or gives several of,
+is invalid: not sent, and null in the case's file, whose booking is then refused until the map or the file gives it.
+A portfolio that is already an OREO one of the map stays as it is. --from-cases maps its portfolios the same way.
+
 Statuses: rule (decided, sent), to confirm (sent, read from a label or a field name: to confirm with MO), warning
 (the default sent, but the old trade has a value like it: match it?), missing (the trade has no value: not sent),
 invalid (not convertible: not sent, the note says why), open (no request field or no source yet: not sent, the old
 value shown for MO), booking (the booking's own value: not read). --rules prints the rules as a Markdown table.
 
-    python legacy_trade_payload.py --file <trades.txt>
-    python legacy_trade_payload.py <trade ID> ...
+    python legacy_trade_payload.py --portfolios <the seed Excel> --file <trades.txt>
+    python legacy_trade_payload.py --portfolios <the seed Excel> <trade ID> ...
 
 The trades file is legacy_trade_fetch.py's: a trade given as the package of another trade given (the package ID the
 fetch writes after a trade ID) is skipped, its payload is that trade's. Python 3.9 or later, nothing to install.
 Keep it beside legacy_trade_fetch.py: it reads the trades file with it, and <dir> is that script's seed-response/ by
-default. The files hold real trades: .gitignore keeps every seed-response/ and seed-payloads/ folder out of a commit.
+default. The files hold real trades: .gitignore keeps every seed-response/ and seed-payloads/ folder out of a commit,
+and every .xlsx and the CSV files beside the scripts (the seed Excel names real portfolios).
 """
 from __future__ import annotations
 
@@ -46,6 +53,8 @@ import json
 import re
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
+import zipfile
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -59,6 +68,10 @@ COLUMNS = ["tradeId", "case", "packageId", "field", "label", "value", "legacy", 
 BTB = "_BTB"
 SENT = ("rule", "to confirm", "warning")
 STEP_IN = "SEED-STEPIN-"    # booked with a variant's body, whose udf a case's would replace (arrays replace)
+PORTFOLIO_FIELDS = ("portfolioId", "riskPortfolio", "btbPortfolio")
+OREO_PORT = "OREOPORT"      # key() of the header of OREO's portfolios in the seed Excel
+# The portfolio map (--portfolios): by the old system's portfolio in upper case, OREO's as the sheet gives them
+PORTFOLIOS: dict[str, list[str]] = {}
 
 
 class Unconvertible(ValueError):
@@ -151,6 +164,19 @@ def marketers(raw):
 
 def text(raw):
     return str(raw).strip() if not isinstance(raw, (dict, list, bool, int, float)) else raw
+
+
+def oreo_portfolio(raw):
+    """The old system's portfolio as OREO's, by the portfolio map; an OREO portfolio of the map as it is."""
+    old = str(raw).strip()
+    if old.upper() not in PORTFOLIOS:
+        if any(old in found for found in PORTFOLIOS.values()):
+            return old
+        raise Unconvertible(f"{old} is not in the portfolio map (--portfolios): add it")
+    found = list(dict.fromkeys(p for p in PORTFOLIOS[old.upper()] if p))
+    if len(found) != 1:
+        raise Unconvertible(f"the portfolio map gives {old} " + (" and ".join(found) if found else "no OREO portfolio"))
+    return found[0]
 
 
 # ── The trade, its package and where a value is ─────────────────────────────────────────────────────────────────────
@@ -355,11 +381,13 @@ class Default:
 RULES = [
     ("counterpartyFmId", "Counterparty", ["customerAccount"], text, "to confirm", "as it looks (the user)"),
     ("counterpartyName", "Counterparty", ["customerCode"], text, "rule", "customerCode (the user)"),
-    ("portfolioId", "Portfolio", portfolio, text, None, "a package's: to confirm, one for both"),
+    ("portfolioId", "Portfolio", portfolio, oreo_portfolio, None,
+     "a package's: to confirm, one for both; OREO's by the portfolio map"),
     ("btbType", "BTB Type", btb, btb_type, None, "BTB3 is BTB-3; a trade in no package: none"),
-    ("riskPortfolio", "Risk Portfolio", risk_portfolio, text, None,
-     "several legs not ending with _BTB: the Sample Trade's, to confirm"),
-    ("btbPortfolio", "BTB Portfolio", btb_portfolio, text, None, "a trade in no package: none"),
+    ("riskPortfolio", "Risk Portfolio", risk_portfolio, oreo_portfolio, None,
+     "several legs not ending with _BTB: the Sample Trade's, to confirm; OREO's by the portfolio map"),
+    ("btbPortfolio", "BTB Portfolio", btb_portfolio, oreo_portfolio, None,
+     "a trade in no package: none; OREO's by the portfolio map"),
     ("trader", "Trader PSID", ["foId", "tag:FO"], text, "rule", ""),
     ("effectiveTimestamp", "Effective Timestamp", None, None, "booking", "the booking's time"),
     ("productId", "Product ID", None, None, "booking", "the case's own"),
@@ -493,6 +521,90 @@ def read_json(file: Path):
         return None
 
 
+XLSX = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+RELATIONSHIP = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+
+
+def column(ref: str) -> int:
+    """The column of a cell reference, A1 0, AB7 27."""
+    n = 0
+    for letter in re.match(r"[A-Z]*", ref.upper())[0]:
+        n = n * 26 + ord(letter) - ord("A") + 1
+    return n - 1
+
+
+def sheets(file: Path) -> dict[str, list[list[str]]]:
+    """The sheets of file by name, an .xlsx's (read as saved: nothing to install) or a CSV as one: each row's cells
+    as text, stripped, each in its column ("" between)."""
+    if file.suffix.lower() == ".csv":
+        with open(file, newline="", encoding="utf-8-sig") as f:
+            return {file.stem: [[cell.strip() for cell in row] for row in csv.reader(f)]}
+    with zipfile.ZipFile(file) as book:
+        def xml(path: str):
+            return ET.fromstring(book.read(path))
+        shared = [] if "xl/sharedStrings.xml" not in book.namelist() else [
+            "".join(t.text or "" for t in si.findall(XLSX + "t") + si.findall(f"{XLSX}r/{XLSX}t"))
+            for si in xml("xl/sharedStrings.xml").iter(XLSX + "si")]
+        targets = {rel.get("Id"): rel.get("Target") for rel in xml("xl/_rels/workbook.xml.rels")}
+        out = {}
+        for sheet in xml("xl/workbook.xml").iter(XLSX + "sheet"):
+            target = targets[sheet.get(RELATIONSHIP)].lstrip("/")
+            rows = []
+            for row in xml(target if target.startswith("xl/") else "xl/" + target).iter(XLSX + "row"):
+                cells = {}
+                for c in row.iter(XLSX + "c"):
+                    v = c.find(XLSX + "v")
+                    if c.get("t") == "inlineStr":
+                        value = "".join(t.text or "" for t in c.iter(XLSX + "t"))
+                    elif v is None or v.text is None:
+                        value = ""
+                    else:
+                        value = shared[int(v.text)] if c.get("t") == "s" else v.text
+                    cells[column(c.get("r")) if c.get("r") else len(cells)] = value.strip()
+                rows.append([cells.get(i, "") for i in range(max(cells, default=-1) + 1)])
+            out[sheet.get("name")] = rows
+        return out
+
+
+def portfolio_map(file: Path) -> tuple[str, dict[str, list[str]]]:
+    """The portfolio map of the seed Excel file, its sheet whose header row has "Oreo port" (OREO's portfolios, the
+    old system's the column before): the sheet's name, and by the old portfolio in upper case OREO's of its rows."""
+    found = []
+    for name, rows in sheets(file).items():
+        for i, cells in enumerate(rows):
+            at = [c for c, cell in enumerate(cells) if key(cell) == OREO_PORT]
+            if at:
+                found.append((name, at[0], rows[i + 1:]))
+                break
+    if len(found) != 1:
+        raise ValueError(f"{len(found)} sheets with an \"Oreo port\" column, not one"
+                         + (": " + ", ".join(f[0] for f in found) if found else ""))
+    name, new, rows = found[0]
+    if new == 0:
+        raise ValueError(f"sheet {name}: no column before \"Oreo port\" (the old system's portfolios)")
+    mapping: dict[str, list[str]] = {}
+    for cells in rows:
+        if len(cells) >= new and cells[new - 1]:
+            mapping.setdefault(cells[new - 1].upper(), []).append(cells[new] if len(cells) > new else "")
+    return name, mapping
+
+
+def with_oreo_portfolios(request, case: str):
+    """request with each portfolio of its basic OREO's (oreo_portfolio), null when the map gives none (printed)."""
+    basic = request.get("basic") if isinstance(request, dict) else None
+    if not isinstance(basic, dict):
+        return request
+    basic = dict(basic)
+    for field in PORTFOLIO_FIELDS:
+        if isinstance(basic.get(field), str):
+            try:
+                basic[field] = oreo_portfolio(basic[field])
+            except Unconvertible as e:
+                basic[field] = None
+                print(f"invalid {case}: {field}: {e}; null in its case file: give it in the map or the file")
+    return {**request, "basic": basic}
+
+
 def fetched_packages(folder: Path) -> tuple[dict[str, list[dict]], dict[str, str]]:
     """Of the fetched files: each package's legs by package ID, and the trade fetched with each package."""
     legs, of = {}, {}
@@ -576,7 +688,8 @@ def unknown_part(value, known: list):
 
 def import_cases(source: Path, folder: Path) -> int:
     """Writes a case file per case of the "cases" of source (a catalog, cases.local.json, an earlier cases.json):
-    its request and eventRequest unless a committed catalog had them (placeholders); the number written."""
+    its request and eventRequest unless a committed catalog had them (placeholders), their portfolios OREO's
+    (with_oreo_portfolios); the number written."""
     data = read_json(source)
     cases = data.get("cases") if isinstance(data, dict) else None
     if not isinstance(cases, dict):
@@ -594,7 +707,8 @@ def import_cases(source: Path, folder: Path) -> int:
         for key in ("dat", "setup"):
             if entry.get(key) != latest.get(key):
                 print(f"note    {case}: its {key} {entry.get(key)!r} stays in the catalog (a case file holds none)")
-        request, event_request = (unknown_part(entry[k], [placeholder[k] for placeholder in known if k in placeholder])
+        request, event_request = (with_oreo_portfolios(unknown_part(entry[k], [placeholder[k] for placeholder in known
+                                                                               if k in placeholder]), case)
                                   if k in entry else None for k in ("request", "eventRequest"))
         if request or event_request:
             print(f"wrote   {write_case(folder, case, None, request, event_request).name}")
@@ -623,12 +737,29 @@ def main() -> int:
                    help=f"where each case's <case ID>.json goes (default {CASES}, when the project is there)")
     p.add_argument("--from-cases", type=Path, help="write the case files from the \"cases\" of this file (a catalog,"
                                                    " cases.local.json, an earlier cases.json) and stop")
+    p.add_argument("--portfolios", type=Path, help="the seed Excel (.xlsx, or its sheet as CSV): its sheet with an"
+                                                   " \"Oreo port\" column maps each old system's portfolio (the column"
+                                                   " before) to OREO's")
     p.add_argument("--rules", action="store_true", help="print the rules as a Markdown table and stop")
     args = p.parse_args()
     sys.stdout.reconfigure(errors="replace")
     if args.rules:
         print(rules_table())
         return 0
+    if not args.portfolios:
+        p.error("no portfolio map: give --portfolios <the seed Excel>; a case file gets OREO's portfolios only")
+    try:
+        sheet, mapping = portfolio_map(args.portfolios)
+    except (OSError, KeyError, ValueError, zipfile.BadZipFile, ET.ParseError) as e:
+        p.error(f"{args.portfolios}: {e}" + (" (an .xlsx its label encrypts cannot be read: save the sheet as CSV)"
+                                             if isinstance(e, zipfile.BadZipFile) else ""))
+    PORTFOLIOS.update(mapping)
+    print(f"read    {len(mapping)} portfolio(s) of sheet {sheet} of {args.portfolios.name}")
+    for old, found in mapping.items():
+        given = list(dict.fromkeys(port for port in found if port))
+        if len(given) != 1:
+            print(f"warning the portfolio map gives {old} {' and '.join(given) or 'no OREO portfolio'}: not sent"
+                  " while it does")
     if args.from_cases:
         if not args.cases:
             p.error("no seed/cases folder of the project beside this script: give --cases <folder>")
@@ -686,6 +817,11 @@ def main() -> int:
                     request = {"basic": {k: v for k, v in payload["basic"].items() if k != "udf"}}
                     print(f"note    {case}: a step-in case, its udf left out of its case file (it would replace"
                           " its variant's)")
+                unmapped = [r[0] for r in rows if r[0] in PORTFOLIO_FIELDS and r[5] == "invalid"]
+                if unmapped:     # null: the file's earlier value is no OREO portfolio of this trade
+                    request = merged(request, {"basic": dict.fromkeys(unmapped)})
+                    print(f"invalid {case}: {', '.join(unmapped)} not mapped (report.csv): null in its case file:"
+                          " give it in the map or the file")
                 print(f"wrote   {write_case(args.cases, case, trade_id, request).name}")
                 with_case += 1
             sent = sum(1 for r in rows if r[5] in SENT and r[2] is not None)

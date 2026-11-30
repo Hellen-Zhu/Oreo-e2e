@@ -39,3 +39,9 @@ src/test/resources/seed/cases/
 **/tradesQuery.json
 **/api-log.txt
 **/fetch-log.csv
+# The seed Excel (its portfolio map, --portfolios of legacy_trade_payload.py) and any sheet saved as CSV beside
+# the scripts: real portfolios
+*.xlsx
+*.xlsm
+*.xls
+scripts/*.csv
