@@ -14,9 +14,9 @@ the old system's trade query for each trade ID, as its blotter does, and keeps t
      <response> (when queried)}; fetch-log.csv beside it, a line per trade. --show prints each request and
      response, and writes them to <out>/api-log.txt.
 
-legacy_trade_payload.py then turns the responses into the cases' request fields, offline. The files go to
-seed-legacy/ beside this script (--out to change it): they hold real trades, and .gitignore keeps every seed-legacy/
-folder out of a commit. Keep legacy_trade_payload.py beside this script: it reads that folder too.
+legacy_trade_payload.py then turns the responses into the cases' request fields, offline, into seed-payloads/. The
+responses go to seed-response/ beside this script (--out to change it): they hold real trades, and .gitignore keeps
+every seed-response/ folder out of a commit. Keep legacy_trade_payload.py beside this script: it reads that folder.
 
 Fill LEGACY_QUERY_URL, LEGACY_ACCESS_TOKEN and LEGACY_CSRF_TOKEN below the imports (the URL of one query of the old
 system's blotter, its accesstoken and x-csrf-token headers), then:
@@ -62,7 +62,7 @@ LEGACY_QUERY_URL = ""        # the trade query's URL (the --url of the curl)
 LEGACY_ACCESS_TOKEN = ""     # the accesstoken header; the script also sends it as the body's jwt
 LEGACY_CSRF_TOKEN = ""       # the x-csrf-token header
 
-OUT = Path(__file__).resolve().parent / "seed-legacy"   # the responses, beside this script; git-ignored
+OUT = Path(__file__).resolve().parent / "seed-response"   # the responses, beside this script; git-ignored
 CASE = re.compile(r"^SEED-[A-Z]+-[0-9]{3}$")
 TRADE_ID = re.compile(r"^[A-Za-z0-9_-]+$")
 SEPARATORS = re.compile(r"[\s,;]+")

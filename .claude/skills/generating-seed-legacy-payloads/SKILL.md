@@ -9,13 +9,13 @@ The procedure only. The rules, statuses and file formats live in `docs/sit-seed.
 and in `RULES` of `scripts/legacy_trade_payload.py` (`--rules` prints them). Change a rule there, never here.
 
 The responses, the trades file and the payloads hold real trades: they stay on the company machine, in the
-`seed-legacy/` folder beside the scripts, which `.gitignore` keeps out of a commit. Never copy one into a test, a
-document or a commit; never fill the fetch script's tokens in the project's copy.
+`seed-response/` and `seed-payloads/` folders beside the scripts, which `.gitignore` keeps out of a commit. Never
+copy one into a test, a document or a commit; never fill the fetch script's tokens in the project's copy.
 
 ## 1. Inputs
 
 - The trade IDs, or the trades file (`trades.txt`, `<case ID>,<trade ID>` per line), and the folder the fetch wrote
-  (`seed-legacy/` beside the scripts by default; both scripts must be in one folder).
+  (`seed-response/` beside the scripts by default; both scripts must be in one folder).
 - A trade with no `<trade ID>.json` there is not fetched: give the user the fetch command (`docs/sit-seed.md`, step
   1) to run on the company machine, and stop for it.
 
@@ -26,11 +26,12 @@ python scripts/legacy_trade_payload.py --file <trades.txt>
 python scripts/legacy_trade_payload.py <trade ID> SEED-TRADE-001=<trade ID>
 ```
 
-`--dir <folder>` only when the fetch wrote somewhere else (its `--out`).
+`--dir <folder>` only when the fetch wrote somewhere else (its `--out`); `--out <folder>` only for payloads
+elsewhere than `seed-payloads/`.
 
 Where the folder is not on this machine, give the command instead of running it.
 
-## 3. Review `payloads/report.csv`
+## 3. Review `seed-payloads/report.csv`
 
 Report in the user's language, per trade:
 
@@ -39,7 +40,9 @@ Report in the user's language, per trade:
 2. `invalid` rows and `missing` rows of a `rule` field: the value the case keeps is the catalog's.
 3. The `productId` row: the trade's `tradeType` against the case's composition (the trades file's comment); a
    mismatch means the Excel's Sample Trade or the case is wrong. Stop and ask.
-4. `to confirm` rows, grouped by field, for MO; `open` rows with a value: the old value has no request field yet.
+4. `warning` rows (printed too): a default was sent, but the old trade has a field or tag like it; show both and
+   let the user match it.
+5. `to confirm` rows, grouped by field, for MO; `open` rows with a value: the old value has no request field yet.
 
 Never turn a `to confirm` or `open` row into a rule on a guess (CLAUDE.md §5): a request field comes from a booking on
 the page with DevTools open, a mapping from the user or MO.
@@ -53,6 +56,7 @@ the page with DevTools open, a mapping from the user or MO.
 
 ## 5. Output
 
-The payload files written, the counts by status, the rows that need MO and, when cases were given, `payloads/cases.json`:
-on the company copy it replaces the `cases` of `seed/catalog.json` before booking, unless the run found no catalog
-(its last line says so): then it holds only the cases given, to merge by hand (`docs/sit-seed.md`).
+The payload files written, the counts by status, the rows that need MO and, when cases were given,
+`seed-payloads/cases.json`: on the company copy it replaces the `cases` of `seed/catalog.json` before booking, unless
+the run found no catalog (its last line says so): then it holds only the cases given, to merge by hand
+(`docs/sit-seed.md`).

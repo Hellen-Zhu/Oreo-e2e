@@ -250,7 +250,7 @@ too, from the old system's trade query (the one its blotter calls).
    The script sets its `tradeId`, and its `userContext.authToken.jwt` to the access token; the headers `user` and
    `authtype` are its `authToken`'s `userId` and `authenticationType`. A back-to-back trade, whose `packageId` is not
    its trade ID, is queried again by `packageId` (set in the template in the place of `tradeId`): the case takes the
-   values of the package's own trade. `<out>/<trade ID>.json` (`seed-legacy/` beside the script by default) keeps the
+   values of the package's own trade. `<out>/<trade ID>.json` (`seed-response/` beside the script by default) keeps the
    trade's response and its package's as returned, with the case when one is given and an `error` when a response
    has not the trade asked for (a dead trade's is empty). The template's `includeTradeHistory` and
    `includeAutobooked` are `false`, as the blotter queries by default: with `true`, an amended trade or one with
@@ -261,8 +261,8 @@ too, from the old system's trade query (the one its blotter calls).
    again, and one trade's failure does not stop the others. After the run, each back-to-back trade's package ID is
    written into the trades file after its trade ID (`SEED-TRADE-001,<trade ID>,<package ID>`, the comments aligned
    again): the next fetch takes it as one more trade, and the dat export exports the package's dat too.
-   `.gitignore` keeps every `seed-legacy/` folder, `trades.txt` and `tradesQuery.json` out of a commit wherever they
-   are in the project.
+   `.gitignore` keeps every `seed-response/` and `seed-payloads/` folder, `trades.txt` and `tradesQuery.json` out of a
+   commit wherever they are in the project.
 
 2. Turn the responses into the cases' request values, offline (Python, nothing to install):
 
@@ -272,8 +272,8 @@ too, from the old system's trade query (the one its blotter calls).
    ```
 
    Keep it beside `legacy_trade_fetch.py`, the project's or a copy: it reads the trades file with it, and `<dir>`
-   (`--dir`) is that script's `seed-legacy/` by default, where the fetch wrote. It reads `<dir>/<trade ID>.json`
-   and writes, under `<dir>/payloads/`:
+   (`--dir`) is that script's `seed-response/` by default, where the fetch wrote. It reads `<dir>/<trade ID>.json`
+   and writes into `<out>` (`--out`, `seed-payloads/` beside the script by default):
    - `<trade ID>.json`, `{"basic": {...}}`: the fields the trade's case sets over the setup body, in the booking
      page's order, then `basic.udf`;
    - `report.csv`, a row per trade and field: the value sent, the old system's value as read, where from, a status
@@ -298,7 +298,14 @@ too, from the old system's trade query (the one its blotter calls).
      package trade's `portfolioId`. `btbType` is its `packageType`, `BTB3` as `BTB-3`.
    - `direction`: the sign of the package trade's `quantity`, above 0 `Buy`, below 0 `Sell`.
    - `ci` (CI) is `vmc` + `hardMargin` (AR + NR) as they are sent; with either not sent, it is not sent.
-   - `marketer` is the first of the `marketers`' IDs: a booking sends both.
+   - `marketer` is the first of the `marketers`' IDs: a booking sends both. A marketer's `revenueShare` is the
+     `MARKETERS` tag's value (a share for the one marketer, `<ID>:<share>` pairs or a JSON list; its format to
+     confirm), else its `percent`.
+   - `counterpartyFmId` is `customerAccount` and `counterpartyName` `customerCode`, both to confirm.
+   - `breakClause` and `manualConfo` are booleans; `settlementMethod` and `manualConfo` are fields of `basic`, not
+     UDFs. `xvaSuppression` is `false` and `notionalCurrency` `""`, whatever the trade has; a field or tag of the
+     trade named like `XVA` or `SUPPRESS` makes the `xvaSuppression` row a warning, to match by hand.
+   - SCB Entity is not read: the catalog's `scbEntity` is sent.
    - `premiumAmount`: the package trade's, as an absolute value. Its sign is the side, below 0 Pay, above 0
      Receive; the side's request field is not known, so it is reported, not sent.
    - Advanced UDF: a tag whose name is a UDF label of the booking page, compared by letters and digits only
@@ -308,6 +315,7 @@ too, from the old system's trade query (the one its blotter calls).
    Statuses:
    - `rule`: decided, sent.
    - `to confirm`: sent, read from a label or a field name; to confirm with MO.
+   - `warning`: the default sent, but the old trade has a value like it (printed too): match it to the field?
    - `missing`: the trade has no value; not sent, so the catalog's stays.
    - `invalid`: the value cannot be converted; not sent, and the note says why.
    - `open`: there is no request field or no source yet; not sent, the old value is shown for MO.
@@ -334,7 +342,9 @@ rows whose field is to confirm or not known.
 - The mapping to the old system (`RULES` of `legacy_trade_payload.py`) is read from the field names of one
   response, the Excel and the labels of both booking pages: its rows to confirm are to confirm with MO. Open: the
   request field of the premium's Pay / Receive, of the Logical Package ID and of the Contract and Accounting
-  Typology; the counterparty's field; the SCB Entity of a place; the UDF keys and types; the marketers' IDs.
+  Typology; the counterparty's fields; the `MARKETERS` tag's format; the UDF keys and types; the marketers' IDs.
+  SCB Entity is to go (the user): the script no longer reads it, but the catalog's cases set `scbEntity`, the seed
+  steps write it into the manifest and `SeedDataTest` checks it, so a booking still sends it.
 - The old system returns a trade's current version, an amended trade's latest, as Cortex exports its dat file: MO
   compares with that version.
 - The Excel's events and the catalog: Withdrawal is `withdrawal` (Cancellation), Amendment is `amendment` (`via:
