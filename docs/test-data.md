@@ -190,7 +190,8 @@ a `request` only, merged over the whole chain's request for that product (`Setup
 via api`, the UI provisioning steps), `set multi-part form parameter ... for product ...`, a case's
 `use: ["setup/<name>"]` (the case's product) and the SIT seed (the booking's composition) take it; a step that names
 no product sends the request as it is. `trade-create` gives each composition of the seed the portfolio and risk
-portfolio of one of its seed cases (placeholders, as the catalog's; no entity: the seed sends none).
+portfolio of one of its seed cases (placeholders here, the case's own file on the company copy; no entity: the seed
+sends none).
 A changed `byProduct` value that the response echoes (`_shared/basic/<C>`) is recorded again.
 The setup trade
 and the API case blocks hold the same values but are kept apart on purpose: what an API case sends must not change

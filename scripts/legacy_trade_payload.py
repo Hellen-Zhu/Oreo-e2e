@@ -17,7 +17,7 @@ package. This script turns each trade given into the fields a case's request set
                          the project writes none: copy each payload's basic into its case's file by hand
 
 --from-cases <file> instead writes the case files from the "cases" of a catalog, cases.local.json or an earlier
-cases.json, once: each case's request and eventRequest that are not the committed catalog's placeholders.
+cases.json, once: each case's request and eventRequest that no committed catalog had (its placeholders).
 
 A back-to-back trade is in a package of 3 legs; the package's own trade (its trade ID is the packageId) is the
 client's leg, in a portfolio ending with _BTB. Every value is that trade's, except riskPortfolio and portfolioId: the
@@ -274,7 +274,7 @@ def portfolio(t: Legacy, sent: dict):
     """as `riskPortfolio`"""
     source, value, status, note = risk_portfolio(t, sent)
     if t.package_id and status == "rule":
-        status, note = "to confirm", "as riskPortfolio, as the catalog's cases have it"
+        status, note = "to confirm", "as riskPortfolio: one portfolio for both, as the Excel's rows give one"
     return source, value, status, note
 
 
@@ -355,7 +355,7 @@ class Default:
 RULES = [
     ("counterpartyFmId", "Counterparty", ["customerAccount"], text, "to confirm", "as it looks (the user)"),
     ("counterpartyName", "Counterparty", ["customerCode"], text, "rule", "customerCode (the user)"),
-    ("portfolioId", "Portfolio", portfolio, text, None, "a package's: to confirm, as the catalog's cases have it"),
+    ("portfolioId", "Portfolio", portfolio, text, None, "a package's: to confirm, one for both"),
     ("btbType", "BTB Type", btb, btb_type, None, "BTB3 is BTB-3; a trade in no package: none"),
     ("riskPortfolio", "Risk Portfolio", risk_portfolio, text, None,
      "several legs not ending with _BTB: the Sample Trade's, to confirm"),
@@ -535,24 +535,48 @@ def write_case(folder: Path, case: str, trade_id: str | None, request: dict | No
     return file
 
 
-def committed_cases(source: Path) -> dict:
-    """The "cases" of the catalog as committed (git HEAD: its placeholders), else of the project's catalog when it is
-    not source; none when neither is there."""
+def committed_cases(source: Path) -> list:
+    """The "cases" of every committed version of the catalog, newest first (git: placeholders only, as a commit holds
+    no SIT value; the latest holds none), else of the project's catalog when it is not source; none when neither."""
+    folder = str(CATALOG.parent)
+    run = lambda *args: subprocess.run(["git", "-C", folder, *args], capture_output=True, text=True,
+                                       encoding="utf-8", timeout=30)
     try:
-        shown = subprocess.run(["git", "-C", str(CATALOG.parent), "show", f"HEAD:./{CATALOG.name}"],
-                               capture_output=True, text=True, encoding="utf-8", timeout=30)
-        if shown.returncode == 0:
-            return (json.loads(shown.stdout) or {}).get("cases") or {}
-    except (OSError, ValueError, subprocess.SubprocessError):
+        log = run("log", "--format=%H", "--", CATALOG.name)
+        if log.returncode == 0 and log.stdout.split():
+            versions = []
+            for rev in log.stdout.split():
+                shown = run("show", f"{rev}:./{CATALOG.name}")
+                try:
+                    versions.append((json.loads(shown.stdout) or {}).get("cases") or {})
+                except ValueError:
+                    pass                                  # not there at that path, or not JSON then
+            return versions
+    except (OSError, subprocess.SubprocessError):
         pass
     if CATALOG.is_file() and CATALOG.resolve() != source.resolve():
-        return (read_json(CATALOG) or {}).get("cases") or {}
-    return {}
+        return [(read_json(CATALOG) or {}).get("cases") or {}]
+    return []
+
+
+def unknown_part(value, known: list):
+    """value without what any of known has in the same place, objects compared key by key: a committed catalog's
+    placeholder never becomes a SIT value; None when nothing is left."""
+    if any(value == other for other in known):
+        return None
+    if isinstance(value, dict):
+        kept = {}
+        for key, part in value.items():
+            part = unknown_part(part, [other[key] for other in known if isinstance(other, dict) and key in other])
+            if part is not None or value[key] is None:
+                kept[key] = part
+        return kept or None
+    return value
 
 
 def import_cases(source: Path, folder: Path) -> int:
     """Writes a case file per case of the "cases" of source (a catalog, cases.local.json, an earlier cases.json):
-    its request and eventRequest unless they are the committed catalog's placeholders; the number written."""
+    its request and eventRequest unless a committed catalog had them (placeholders); the number written."""
     data = read_json(source)
     cases = data.get("cases") if isinstance(data, dict) else None
     if not isinstance(cases, dict):
@@ -565,12 +589,13 @@ def import_cases(source: Path, folder: Path) -> int:
         if not CASE.match(case):
             print(f"skipped {case}: not a seed case ID")
             continue
-        placeholder = committed.get(case) or {}
+        known = [version.get(case) or {} for version in committed]
+        latest = known[0] if known else {}
         for key in ("dat", "setup"):
-            if entry.get(key) != placeholder.get(key):
+            if entry.get(key) != latest.get(key):
                 print(f"note    {case}: its {key} {entry.get(key)!r} stays in the catalog (a case file holds none)")
-        request, event_request = (entry.get(k) if entry.get(k) != placeholder.get(k) else None
-                                  for k in ("request", "eventRequest"))
+        request, event_request = (unknown_part(entry[k], [placeholder[k] for placeholder in known if k in placeholder])
+                                  if k in entry else None for k in ("request", "eventRequest"))
         if request or event_request:
             print(f"wrote   {write_case(folder, case, None, request, event_request).name}")
             written += 1

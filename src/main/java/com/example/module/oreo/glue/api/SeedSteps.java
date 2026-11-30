@@ -128,9 +128,11 @@ public class SeedSteps {
      * A live trade of {@code trade}: its body ({@link SeedData#request}, its effective and MiFID execution time the
      * booking's, {@link SeedData#withTimes}) and dat file. The body's portfolio and risk portfolio
      * go to {@code entry}, and so do the body as sent and the dat path; its trade and task IDs as soon as
-     * it is submitted, when {@code entry} goes to the manifest as {@code submitted} ({@link #submitted}).
+     * it is submitted, when {@code entry} goes to the manifest as {@code submitted} ({@link #submitted}). Nothing is
+     * sent when the case's own file is missing or lacks its portfolios ({@link SeedData#requireOwnValues}).
      */
     private CreatedTrade live(SeedData.Trade trade, ObjectNode entry) throws Exception {
+        SeedData.catalog().requireOwnValues(trade.caseId());
         String request = SeedData.withTimes(SeedData.request(trade), DateUtil.now());
         JsonNode basic = Json.parse(request).path("basic");
         for (String field : List.of("portfolioId", "riskPortfolio")) {

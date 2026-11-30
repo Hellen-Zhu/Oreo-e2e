@@ -38,7 +38,8 @@ Report in the user's language, per trade:
 
 1. `error` rows: the trade is left out; say why and what to do (fetch again, give the Sample Trade instead of its
    package's own trade).
-2. `invalid` rows and `missing` rows of a `rule` field: the value the case keeps is the catalog's.
+2. `invalid` rows and `missing` rows of a `rule` field: the case's file keeps its own value, else the setup body's
+   is sent; a portfolio it lacks refuses the booking.
 3. The `productId` row: the trade's `tradeType` against the case's composition (the trades file's comment); a
    mismatch means the Excel's Sample Trade or the case is wrong. Stop and ask.
 4. `warning` rows (printed too): a default was sent, but the old trade has a field or tag like it; show both and

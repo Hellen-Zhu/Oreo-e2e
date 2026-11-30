@@ -271,34 +271,30 @@ public class SeedDataTest {
     }
 
     @Test
-    public void everyEventCaseOverridesOnlyItsTradesPortfolios() {
-        SeedData catalog = SeedData.load(SeedData.CATALOG);    // the catalog's placeholders, no local file
+    public void anEventCaseBooksItsOwnDatFileAndItsE2eCasesRequest() {
+        SeedData catalog = SeedData.load(SeedData.CATALOG);    // the catalog alone, no local file
         for (String caseId : List.of("SEED-EVENT-001", "SEED-EVENT-011")) {
             String composition = caseId.equals("SEED-EVENT-001") ? "FX_TRF" : "FX_PSCRIPT_TRF";
             SeedData.Trade trade = catalog.forEvent(caseId, "allocation-full", composition,
                     composition.equals("FX_TRF") ? "FX_TRF" : "FX_PSCRIPT");
             assertEquals("seed/dat/" + composition + "/allocation-full.dat", trade.dat());
             JsonNode basic = Json.parse(SeedData.request(trade)).path("basic");
-            for (String field : List.of("portfolioId", "riskPortfolio")) {
-                assertTrue(caseId + " " + field + ": " + basic.path(field),
-                        basic.path(field).asText().endsWith("_E" + caseId.substring(11)));
-            }
             assertTrue(caseId + ": the seed sends no scbEntity", basic.path("scbEntity").isMissingNode());
             assertEquals(caseId + ": the event sends its E2E case's request", 0, trade.caseEventRequest().size());
         }
     }
 
     @Test
-    public void aStepInCaseBooksItsVariantsBodyWithItsOwnDatAndPortfolios() {
+    public void aStepInCaseBooksItsVariantsBodyWithItsOwnDat() {
         SeedData catalog = SeedData.load(SeedData.CATALOG);
         SeedData.Trade full = catalog.forVariant("SEED-STEPIN-001", "stepin-full", "FX_TRF", "FX_TRF");
         assertEquals("trade-create-stepin-full", full.setup());
         assertEquals("seed/dat/FX_TRF/stepin-full.dat", full.dat());
         assertEquals("stepin-full", full.variant());
+        assertEquals("the variant's body, the catalog giving no field",
+                Json.parse(TestData.setup("trade-create-stepin-full").forProduct("FX_TRF").request()),
+                Json.parse(SeedData.request(full)));
         JsonNode basic = Json.parse(SeedData.request(full)).path("basic");
-        for (String field : List.of("portfolioId", "riskPortfolio")) {
-            assertTrue(field + ": " + basic.path(field), basic.path(field).asText().endsWith("_S001"));
-        }
         assertTrue("the seed sends no scbEntity", basic.path("scbEntity").isMissingNode());
         assertEquals("seed/dat/FX_TRF/stepin-partial.dat",
                 catalog.forVariant("SEED-STEPIN-002", "stepin-partial", "FX_TRF", "FX_TRF").dat());
@@ -474,6 +470,41 @@ public class SeedDataTest {
             } catch (IllegalStateException e) {
                 assertTrue(e.getMessage(), e.getMessage().contains(bad[1]));
             }
+        }
+    }
+
+    @Test
+    public void aBookingNeedsItsCasesOwnPortfolios() throws Exception {
+        Map<String, JsonNode> files = Map.of(
+                "SEED-TRADE-001", Json.parse("""
+                        {"sampleTrade": "T1", "request": {"basic": {"portfolioId": "P1", "riskPortfolio": "P1"}}}"""),
+                "SEED-TRADE-002", Json.parse("""
+                        {"request": {"basic": {"portfolioId": "P2", "riskPortfolio": " "}}}"""),
+                "SEED-TRADE-003", Json.parse("""
+                        {"sampleTrade": "T3"}"""));
+        SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
+                {"cases": {"SEED-TRADE-004": {"request": {"basic": {"portfolioId": "C4", "riskPortfolio": "C4"}}}}}"""),
+                files::get);
+        catalog.requireOwnValues("SEED-TRADE-001");
+        for (String[] refused : new String[][] {
+                {"SEED-TRADE-002", "seed/cases/SEED-TRADE-002.local.json gives no request.basic.riskPortfolio"},
+                {"SEED-TRADE-003", "seed/cases/SEED-TRADE-003.local.json gives no request.basic.portfolioId"},
+                {"SEED-TRADE-004", "SEED-TRADE-004: no seed/cases/SEED-TRADE-004.local.json"}}) {
+            try {
+                catalog.requireOwnValues(refused[0]);
+                fail(refused[0] + " is refused (the catalog's values do not count)");
+            } catch (IllegalStateException e) {
+                assertTrue(e.getMessage(), e.getMessage().contains(refused[1]));
+            }
+        }
+        try (var in = getClass().getClassLoader().getResourceAsStream(SeedData.CATALOG)) {
+            Json.MAPPER.readTree(in).path("cases").properties().forEach(e -> {
+                for (String field : List.of("portfolioId", "riskPortfolio")) {
+                    assertTrue(SeedData.CATALOG + " cases." + e.getKey() + " gives " + field
+                                    + ": a SIT value goes in the case's own file",
+                            e.getValue().path("request").path("basic").path(field).isMissingNode());
+                }
+            });
         }
     }
 

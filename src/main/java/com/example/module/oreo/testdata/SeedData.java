@@ -47,14 +47,14 @@ import java.util.regex.Pattern;
  *       for a pair, or for a pair with one taxonomy; the body is {@code data/setup/<name>.json}, {@code trade-create}
  *       by default.</li>
  *   <li>{@code cases}, by seed case ID: {@code {"request"?, "eventRequest"?, "dat"?, "setup"?}} for that case
- *       alone. {@code request} is merged over the setup body (objects deeply, {@code null} deletes): the case's
- *       portfolio ({@code basic.portfolioId}) and risk portfolio ({@code basic.riskPortfolio}); the seed sends no
- *       {@code basic.scbEntity}. An event case ({@code SEED-EVENT-001}) books its trade with them too, and its
- *       {@code eventRequest} is merged the same way over the event's request. Its {@code dat}
- *       ({@code seed/dat/<C>/<dat>}) and {@code setup} win over {@code trades}. The catalog holds placeholders: a
- *       case's real SIT values are its own file, {@code seed/cases/<case ID>.local.json} (git-ignored), {@code
+ *       alone, what every copy shares. {@code request} is merged over the setup body (objects deeply, {@code null}
+ *       deletes); the seed sends no {@code basic.scbEntity}. An event case ({@code SEED-EVENT-001}) books its trade
+ *       with it too, and its {@code eventRequest} is merged the same way over the event's request. Its {@code dat}
+ *       ({@code seed/dat/<C>/<dat>}) and {@code setup} win over {@code trades}. The catalog holds no SIT value: a
+ *       case's are its own file, {@code seed/cases/<case ID>.local.json} (git-ignored), {@code
  *       {"sampleTrade"?, "request"?, "eventRequest"?}}, whose {@code request} and {@code eventRequest} go over the
- *       entry's ({@link #catalog()} only; {@link #load} reads the catalog alone).</li>
+ *       entry's ({@link #catalog()} only; {@link #load} reads the catalog alone). A booking needs that file, with
+ *       the case's portfolio and risk portfolio ({@link #requireOwnValues}).</li>
  *   <li>A variant ({@code variants}, by name: {@code {"setup": ...}}) books a pair with another body: StepIn Full,
  *       StepIn Partial.</li>
  *   <li>An event row is a seed case too ({@code SEED-EVENT-001}): its event is booked with the request of an E2E
@@ -270,6 +270,31 @@ public final class SeedData {
             JsonNode node = localFiles.apply(id);
             return node == null ? NO_LOCAL : localEntry(LOCAL_CASES + id + LOCAL, node);
         });
+    }
+
+    /**
+     * Refuses booking seed case {@code caseId} unless its own file ({@link #LOCAL_CASES}) gives its portfolio and risk
+     * portfolio ({@code request.basic}): the catalog holds no SIT value, so without them the booking would send the
+     * setup body's. Called before a booking (the seed steps), never by {@link #forCase}: the offline checks resolve
+     * every case where none has a file (the public copy).
+     *
+     * @throws IllegalStateException naming the file and what it lacks
+     */
+    public void requireOwnValues(String caseId) {
+        String file = LOCAL_CASES + caseId + LOCAL;
+        CaseEntry own = local(caseId);
+        if (own == NO_LOCAL) {
+            throw new IllegalStateException("[Seed] " + caseId + ": no " + file + " on the classpath, so no SIT values"
+                    + " (" + CATALOG + " holds none): write it, {\"request\": {\"basic\": {\"portfolioId\": ...,"
+                    + " \"riskPortfolio\": ...}}} at least, before booking (docs/sit-seed.md)");
+        }
+        JsonNode basic = own.request().path("basic");
+        for (String field : List.of("portfolioId", "riskPortfolio")) {
+            if (!basic.hasNonNull(field) || basic.get(field).asText().isBlank()) {
+                throw new IllegalStateException("[Seed] " + file + " gives no request.basic." + field
+                        + ": the booking would send the setup body's; give it before booking");
+            }
+        }
     }
 
     private static CaseEntry localEntry(String file, JsonNode node) {

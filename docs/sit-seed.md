@@ -19,7 +19,7 @@ data). When the API changes, one fix serves both.
 | Each seed case's dat file and whether it is still to export | `TestDataTool seed-dats` → `target/seed/seed-dats.csv`, new trades then events and step-ins |
 | Export dat files from Cortex by trade ID (Windows, pywinauto) | `scripts/cortex_dat_export.py` |
 | Fetch the Sample Trades by trade ID from the old system's trade query, a back-to-back trade's package too (Python, nothing to install) | `scripts/legacy_trade_fetch.py` |
-| The fetched trades as the cases' request values, a payload per trade, a report for MO and the catalog's cases merged; its `RULES` map each request field to the old system's (Python, offline) | `scripts/legacy_trade_payload.py` → `<dir>/payloads/` |
+| The fetched trades as the cases' request values, a payload per trade, a report for MO and each case's own file; its `RULES` map each request field to the old system's (Python, offline) | `scripts/legacy_trade_payload.py` → `<dir>/payloads/` |
 
 The seed features are outside `features/`: `OreoTest`, `check` and `sync-examples` do not see them.
 
@@ -59,9 +59,8 @@ case sends of its own:
     { "composition": "FX_EXAMPLE", "productId": "FX_EXAMPLE_1", "taxonomy": "Metals:Precious:Exotic", "dat": "FX_EXAMPLE_1_METALS.dat" }
   ],
   "cases": {
-    "SEED-TRADE-001": { "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_B", "riskPortfolio": "EXAMPLE_PORTFOLIO_B" } } },
-    "SEED-TRADE-035": { "dat": "FX_TRF_METALS.dat", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_C" } } },
-    "SEED-EVENT-004": { "dat": "termination.dat", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_D" } }, "eventRequest": { "<field of the event>": "<value>" } }
+    "SEED-TRADE-035": { "dat": "FX_TRF_METALS.dat" },
+    "SEED-EVENT-004": { "dat": "termination.dat", "eventRequest": { "<field every copy sends>": "<value>" } }
   },
   "variants": {
     "stepin-full": { "setup": "trade-create-stepin-full" }
@@ -85,40 +84,42 @@ case sends of its own:
 - **`trades`**: a pair whose dat file name (`dat`) or body (`setup`, default `trade-create`) is not the default, or
   a pair with one taxonomy (`taxonomy`): an entry with the row's taxonomy wins over one without, so one pair books
   another dat file or body per taxonomy. A body is a setup file that `extends` `trade-create`.
-- **`cases`**: what one seed case sends of its own, by case ID, over `trades`. `request` is merged over the setup body
-  (objects deeply, arrays and values replaced, `null` deletes a field): the case's portfolio (`basic.portfolioId`)
-  and risk portfolio (`basic.riskPortfolio`). The UI fills the risk portfolio from the portfolio; the API takes it as
-  sent, so a case gives both. No booking of the seed sends an entity (`basic.scbEntity`): neither the catalog nor
-  the setup body has one (`SeedDataTest`). `dat` and `setup` replace
-  the pair's. An event case (`SEED-EVENT-...`) books its trade with them too, and its `eventRequest` is merged the
-  same way over its event's request (the E2E case's): the fields one event booking needs of its own. Each event
-  books its own dat file, named after the event: `SEED-EVENT-004` (termination on FX_TRF) books
+- **`cases`**: what one seed case books of its own that every copy shares, by case ID, over `trades`; a case with
+  none has no entry. `request` is merged over the setup body (objects deeply, arrays and values replaced, `null`
+  deletes a field). The catalog holds no SIT value: a case's portfolio (`basic.portfolioId`) and risk portfolio
+  (`basic.riskPortfolio`) are in its own file (next item), never here (`SeedDataTest`). No booking of the seed sends
+  an entity (`basic.scbEntity`): neither the catalog nor the setup body has one (`SeedDataTest`). `dat` and `setup`
+  replace the pair's. An event case (`SEED-EVENT-...`) books its trade with them too, and its `eventRequest` is
+  merged the same way over its event's request (the E2E case's): the fields one event booking needs of its own. Each
+  event books its own dat file, named after the event: `SEED-EVENT-004` (termination on FX_TRF) books
   `seed/dat/FX_TRF/termination.dat`. Every event case names its file in its entry (`"dat": "termination.dat"`, a
   file of `seed/dat/<C>/`); one that names none is refused (`SeedData.forEvent`) rather than booked with the pair's
   new-trade file. Placeholders until exported from Cortex. Every case
   listed must be a row of the features (`SeedDataTest`), and a value starting with `TODO`
-  stops the catalog from loading. The catalog has a case per row of the Excel with placeholders,
-  `EXAMPLE_PORTFOLIO_<X>`, one letter per distinct portfolio, so cases that share one share the placeholder. An
-  event case books its new trade with its own placeholder, `EXAMPLE_PORTFOLIO_E<nnn>`: its `request` overrides only
-  the portfolio and risk portfolio, and its event sends its E2E case's request. The manifest and the report carry the
-  portfolio and risk portfolio each booking sent.
+  stops the catalog from loading. An event case books its new trade with the portfolios of its own file, and its
+  event sends its E2E case's request. The manifest and the report carry the portfolio and risk portfolio each booking
+  sent.
 - **A case's real values: `seed/cases/<case ID>.local.json`**, one file per case, git-ignored (`*.local.json`), never
   in the catalog: `{"sampleTrade": "<the old system's trade ID>", "request": {...}, "eventRequest": {...}}`. The seed
   (`SeedData.catalog()`) merges its `request` and `eventRequest` over the catalog entry's, as the entry goes over the
   setup body (objects deeply, `null` deletes); its dat file and body stay in the catalog. The catalog keeps the
-  structure and the placeholders, small and committed, and the company copy never changes it: a pull meets no local
-  change, and one case is one file to read. `legacy_trade_payload.py` writes these files (step 2 below), and its
+  structure, small and committed, and the company copy never changes it: a pull meets no local change, and one case
+  is one file to read. **A booking needs its case's file, giving `request.basic.portfolioId` and
+  `request.basic.riskPortfolio`** (the UI fills the risk portfolio from the portfolio; the API takes it as sent):
+  without them nothing is sent and the manifest has the booking as `failed`, saying what is missing
+  (`SeedData.requireOwnValues`); the setup body's portfolio is never booked. The offline checks do not ask for the
+  files, which the public copy has none of. `legacy_trade_payload.py` writes these files (step 2 below), and its
   `--from-cases <file>` writes them once from the `cases` of a catalog holding real values, a `cases.local.json` or
-  an earlier `cases.json`. Each file must be `<case ID>.local.json` of a row of the features, and a value starting
-  with `TODO` refuses its booking (`SeedDataTest`). A case file or setup `byProduct` that still sets `scbEntity`
-  sends it: delete it there.
+  an earlier `cases.json`, leaving out any value a committed catalog had (a placeholder). A case the script writes
+  no file for (not in the trades file) gets it by hand. Each file must be `<case ID>.local.json` of a row of the
+  features, and a value starting with `TODO` refuses its booking (`SeedDataTest`). A case file or setup `byProduct`
+  that still sets `scbEntity` sends it: delete it there.
 - **Times**: every booking sends `basic.effectiveTimestamp` as the booking's time (`2026-11-20T11:42:59Z`) and
   `basic.mifidExeTime` as the same instant (`2026-11-20T11:42:59.000Z`), as the trade ticket does. A case's `request`
   that gives either keeps it; `mifidExeTime` follows a given `effectiveTimestamp`.
 - **`variants`**: another body for any pair, by name (StepIn Full, StepIn Partial), the `variant` column. A step-in
   case (`SEED-STEPIN-001`) is booked with it and its own entry in `cases`: its dat file (`"dat": "stepin-full.dat"`,
-  a file of `seed/dat/<C>/`, required as for an event case) and its portfolio and risk portfolio
-  (`EXAMPLE_PORTFOLIO_S<nnn>`).
+  a file of `seed/dat/<C>/`, required as for an event case), and the portfolio and risk portfolio of its own file.
 - **`events`**: sent on a new live trade of the pair with the request of an E2E positive case (`case`, the Outline's
   ID), the seed case's `eventRequest` over it, its shares of the notional (`[50%, 50%]`) sent as amounts of the live
   trade's notional as the E2E step sends them, and the checker approves the task when the event creates one. `via` is how it is sent: `trigger-event` (the
@@ -153,7 +154,9 @@ mvn -Ptest-data process-test-classes -DskipTests "-Dexec.args=seed-report"
 
 Pick the cases of a run with `--name` (one case, `^\[SEED-TRADE-001\].*$`, or several, `^\[SEED-TRADE-(001|007)\].*$`)
 or `--tags`, not by editing the features. A row commented out (`# | SEED-TRADE-002 | ...`) is left out of the run and
-still counts as the row of its `cases` entry. `seed-report` reports what a run booked, however few cases it ran.
+still counts as the row of its `cases` entry. A case books only with its own file, `seed/cases/<case ID>.local.json`,
+giving its portfolio and risk portfolio: one without fails before anything is sent. `seed-report` reports what a run
+booked, however few cases it ran.
 `-Ptest-data` runs the test data's unit tests before the tool; `-DskipTests` skips them when only the report is
 wanted.
 
@@ -307,8 +310,8 @@ too, from the old system's trade query (the one its blotter calls).
      the client's leg, in a portfolio ending with `_BTB`. Every value is that trade's, but the portfolios.
    - `riskPortfolio`: the trade's `portfolioId` when it is in no package; for a package, the `portfolioId` of the
      legs that does not end with `_BTB` (when there are several, the Sample Trade's, to confirm). `portfolioId` is
-     the same, as the catalog's cases have it (to confirm for a package). `btbPortfolio` (BTB Portfolio) is the
-     package trade's `portfolioId`. `btbType` is its `packageType`, `BTB3` as `BTB-3`.
+     the same, one portfolio for both as the Excel's rows give one (to confirm for a package). `btbPortfolio` (BTB
+     Portfolio) is the package trade's `portfolioId`. `btbType` is its `packageType`, `BTB3` as `BTB-3`.
    - `direction`: the sign of the package trade's `quantity`, above 0 `Buy`, below 0 `Sell`.
    - `ci` (CI) is `vmc` + `hardMargin` (AR + NR) as they are sent; with either not sent, it is not sent. The old
      trade's own `ci` is a check: when it is not the sum, the row is to confirm. A trade booked on the old page with
@@ -339,7 +342,8 @@ too, from the old system's trade query (the one its blotter calls).
    - `rule`: decided, sent.
    - `to confirm`: sent, read from a label or a field name; to confirm with MO.
    - `warning`: the default sent, but the old trade has a value like it (printed too): match it to the field?
-   - `missing`: the trade has no value; not sent, so the catalog's stays.
+   - `missing`: the trade has no value; not written, so the case's file keeps its own, else the setup body's is
+     sent (a portfolio missing from the file refuses the booking).
    - `invalid`: the value cannot be converted; not sent, and the note says why.
    - `open`: there is no request field or no source yet; not sent, the old value is shown for MO.
    - `booking`: the booking's own value.
@@ -379,7 +383,7 @@ rows whose field is to confirm or not known.
   lifecycle rows book it so).
 - The new-trade sheet: `SEED-TRADE-001` to `038` are its first 38 rows; rows 39 to 41 (FX_VOLOPTION, FX_AMER_OPT
   twice) wait for their composition and taxonomy. Each dat file in `seed/dat/<C>/` is a
-  placeholder here: the real template, and the portfolio of each row in `cases`, are on the company copy.
+  placeholder here: the real template is on the company copy, and so is each case's portfolio (its own file).
 - `008` and `009` (FXBO + FX_BO_MULTIDIGI) book different dat files: `008` names `FX_BO_MULTIDIGI_Precious.dat`
   (the name it is exported under from Cortex) in its `cases` entry, `009` takes the pair's default
   `FX_BO_MULTIDIGI.dat`; both are placeholders here.
