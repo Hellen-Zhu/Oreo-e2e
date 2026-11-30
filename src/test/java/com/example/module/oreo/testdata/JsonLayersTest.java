@@ -47,6 +47,19 @@ public class JsonLayersTest {
     }
 
     @Test
+    public void aComposedPatchDoesBothInTurn() {
+        ObjectNode base = object("{\"basic\":{\"a\":1,\"b\":2,\"c\":3,\"m\":[1]},\"x\":{\"y\":1}}");
+        ObjectNode first = object("{\"basic\":{\"a\":10,\"b\":null,\"m\":[2]},\"x\":{\"z\":2}}");
+        ObjectNode then = object("{\"basic\":{\"a\":11,\"c\":null,\"m\":[3]},\"x\":{\"y\":null}}");
+        JsonNode firstBefore = first.deepCopy();
+        ObjectNode composed = JsonLayers.compose(first, then);
+        assertEquals("its nulls kept, to delete from the base", Json.parse(
+                "{\"basic\":{\"a\":11,\"b\":null,\"m\":[3],\"c\":null},\"x\":{\"z\":2,\"y\":null}}"), composed);
+        assertEquals(JsonLayers.merge(JsonLayers.merge(base, first), then), JsonLayers.merge(base, composed));
+        assertEquals(firstBefore, first);
+    }
+
+    @Test
     public void dropsCommentsAtEveryDepth() {
         JsonNode cleaned = JsonLayers.withoutComments(
                 Json.parse("{\"_comment\":\"x\",\"a\":{\"_comment\":\"y\",\"b\":[{\"_comment\":\"z\",\"c\":1}]}}"));

@@ -8,12 +8,14 @@ import org.junit.rules.TemporaryFolder;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -55,7 +57,7 @@ public class SeedDataTest {
      */
     @Test
     public void everyRowOfTheSeedFeaturesResolvesOnce() throws IOException, URISyntaxException {
-        SeedData catalog = SeedData.load(SeedData.CATALOG);
+        SeedData catalog = SeedData.catalog();          // with the cases' local files, where there are any
         Path features = Paths.get(getClass().getClassLoader().getResource("seed/features").toURI());
         Pattern row = Pattern.compile("^\\s*(#\\s*)?\\|(.*)\\|\\s*$");
         Set<String> seen = new HashSet<>();
@@ -127,6 +129,18 @@ public class SeedDataTest {
         for (String caseId : catalog.caseIds()) {
             assertTrue(SeedData.CATALOG + " cases." + caseId + ": no such row in the seed features",
                     cases.contains(caseId) || commentedOut.contains(caseId));
+        }
+        URL local = getClass().getClassLoader().getResource(SeedData.LOCAL_CASES);
+        if (local == null) return;                      // no case has a local file (the public copy)
+        try (var files = Files.list(Paths.get(local.toURI()))) {
+            for (Path file : files.sorted().toList()) {
+                String name = file.getFileName().toString();
+                String caseId = name.endsWith(SeedData.LOCAL)
+                        ? name.substring(0, name.length() - SeedData.LOCAL.length()) : name;
+                assertTrue(SeedData.LOCAL_CASES + name + ": a case's file is <seed case ID>" + SeedData.LOCAL
+                        + " of a row of the seed features", name.endsWith(SeedData.LOCAL)
+                        && (cases.contains(caseId) || commentedOut.contains(caseId)));
+            }
         }
     }
 
@@ -258,7 +272,7 @@ public class SeedDataTest {
 
     @Test
     public void everyEventCaseOverridesOnlyItsTradesPortfolios() {
-        SeedData catalog = SeedData.catalog();
+        SeedData catalog = SeedData.load(SeedData.CATALOG);    // the catalog's placeholders, no local file
         for (String caseId : List.of("SEED-EVENT-001", "SEED-EVENT-011")) {
             String composition = caseId.equals("SEED-EVENT-001") ? "FX_TRF" : "FX_PSCRIPT_TRF";
             SeedData.Trade trade = catalog.forEvent(caseId, "allocation-full", composition,
@@ -276,7 +290,7 @@ public class SeedDataTest {
 
     @Test
     public void aStepInCaseBooksItsVariantsBodyWithItsOwnDatAndPortfolios() {
-        SeedData catalog = SeedData.catalog();
+        SeedData catalog = SeedData.load(SeedData.CATALOG);
         SeedData.Trade full = catalog.forVariant("SEED-STEPIN-001", "stepin-full", "FX_TRF", "FX_TRF");
         assertEquals("trade-create-stepin-full", full.setup());
         assertEquals("seed/dat/FX_TRF/stepin-full.dat", full.dat());
@@ -408,6 +422,59 @@ public class SeedDataTest {
         bad("""
                 {"cases": {"SEED-TRADE-007": {"request": {"basic": {"portfolioId": "TODO portfolio of FT2 SHA"}}}}}""",
                 "cases.SEED-TRADE-007: request.basic.portfolioId is still TODO");
+    }
+
+    @Test
+    public void aCasesLocalFileGoesOverItsCatalogEntry() {
+        String catalogJson = """
+                {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
+                 "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001"}},
+                 "cases": {"SEED-TRADE-001": {"request": {"basic": {"portfolioId": "EXAMPLE_A",
+                                                                  "riskPortfolio": "EXAMPLE_A"}}},
+                           "SEED-EVENT-004": {"dat": "termination.dat", "eventRequest": {"keep": "E", "x": 1}}}}""";
+        Map<String, JsonNode> files = Map.of(
+                "SEED-TRADE-001", Json.parse("""
+                        {"_comment": "real values", "sampleTrade": "T1",
+                         "request": {"basic": {"riskPortfolio": "REAL_R", "counterpartyName": null,
+                                               "marketers": [{"marketerId": "M1", "revenueShare": 100}]}}}"""),
+                "SEED-TRADE-002", Json.parse("""
+                        {"request": {"basic": {"portfolioId": "REAL_2"}}}"""),
+                "SEED-EVENT-004", Json.parse("""
+                        {"eventRequest": {"x": 2}}"""));
+        SeedData catalog = SeedData.fromJson("t.json", Json.parse(catalogJson), files::get);
+        JsonNode one = Json.parse(SeedData.request(catalog.forCase("SEED-TRADE-001", "FX_TRF", "FX_TRF", null)))
+                .path("basic");
+        assertEquals("the catalog's value where the file gives none", "EXAMPLE_A", one.path("portfolioId").asText());
+        assertEquals("the file's over the catalog's", "REAL_R", one.path("riskPortfolio").asText());
+        assertTrue("a null of the file deletes the body's field", one.path("counterpartyName").isMissingNode());
+        assertEquals("M1", one.path("marketers").path(0).path("marketerId").asText());
+        SeedData.Trade two = catalog.forCase("SEED-TRADE-002", "FX_TRF", "FX_TRF", null);
+        assertEquals("a case with a file and no catalog entry", "REAL_2",
+                Json.parse(SeedData.request(two)).path("basic").path("portfolioId").asText());
+        SeedData.Trade event = catalog.forEvent("SEED-EVENT-004", "termination", "FX_TRF", "FX_TRF");
+        assertEquals("the dat file stays the catalog's", "seed/dat/FX_TRF/termination.dat", event.dat());
+        assertEquals(Json.parse("""
+                {"keep": "E", "x": 2}"""), event.caseEventRequest());
+        assertEquals("load reads the catalog alone", "EXAMPLE_A", Json.parse(SeedData.request(
+                SeedData.fromJson("t.json", Json.parse(catalogJson)).forCase("SEED-TRADE-001", "FX_TRF", "FX_TRF",
+                        null))).path("basic").path("riskPortfolio").asText());
+        for (String[] bad : new String[][] {
+                {"""
+                 {"dat": "x.dat"}""", "seed/cases/SEED-TRADE-003.local.json: no key 'dat'"},
+                {"""
+                 {"request": []}""", "seed/cases/SEED-TRADE-003.local.json: {\"sampleTrade\""},
+                {"""
+                 {"request": {"basic": {"portfolioId": "TODO the portfolio"}}}""",
+                 "SEED-TRADE-003.local.json: request.basic.portfolioId is still TODO"}}) {
+            SeedData withBad = SeedData.fromJson("t.json", Json.parse(catalogJson),
+                    id -> id.equals("SEED-TRADE-003") ? Json.parse(bad[0]) : null);
+            try {
+                withBad.forCase("SEED-TRADE-003", "FX_TRF", "FX_TRF", null);
+                fail("refused: " + bad[0]);
+            } catch (IllegalStateException e) {
+                assertTrue(e.getMessage(), e.getMessage().contains(bad[1]));
+            }
+        }
     }
 
     @Test

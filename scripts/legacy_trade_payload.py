@@ -1,18 +1,23 @@
 """The seed cases' request values from the old system's trades (docs/sit-seed.md, "Values from the old system").
 
 legacy_trade_fetch.py writes a file per trade, <dir>/<case ID>_<trade ID>.json (<trade ID>.json with no case;
-seed-response/ beside the scripts): the old system's response for the trade and, for a back-to-back trade, for its package. This script turns each trade given
-into the fields a case's request sets over the setup body, offline, into <out> (seed-payloads/ beside the scripts):
+seed-response/ beside the scripts): the old system's response for the trade and, for a back-to-back trade, for its
+package. This script turns each trade given into the fields a case's request sets over the setup body, offline, into
+<out> (seed-payloads/ beside the scripts) and into each case's own file:
 
   <out>/<case ID>_<trade ID>.json  (named as its response) {"basic": {...}}: the request fields read from the
                          trade, in the booking page's order, then basic.udf (the Advanced UDF tags matched by
                          their label)
   <out>/report.csv       a row per trade and field: the value sent, the old system's value as read, where it is read
                          from and a status (below); a row with no field is a trade left out
-  <out>/cases.json       {"cases": ...}: the catalog's cases (seed/catalog.json, --catalog) with each case's request
-                         merged with its trade's payload, for the trades with a case (a step-in case's without udf:
-                         it would replace its variant's). With no catalog (a copy of the script outside the
-                         project, no --catalog), only those cases: merge them by hand
+  <cases>/<case ID>.local.json  {"sampleTrade": <trade ID>, "request": {...}}: the case's real SIT values, which
+                         the seed merges over its catalog entry (seed/cases/ of the project, git-ignored; --cases):
+                         the payload merged over the file's own request (objects merge, anything else replaces), a
+                         step-in case's without udf (it would replace its variant's). A copy of the script outside
+                         the project writes none: copy each payload's basic into its case's file by hand
+
+--from-cases <file> instead writes the case files from the "cases" of a catalog, cases.local.json or an earlier
+cases.json, once: each case's request and eventRequest that are not the committed catalog's placeholders.
 
 A back-to-back trade is in a package of 3 legs; the package's own trade (its trade ID is the packageId) is the
 client's leg, in a portfolio ending with _BTB. Every value is that trade's, except riskPortfolio and portfolioId: the
@@ -39,15 +44,17 @@ import argparse
 import csv
 import json
 import re
+import subprocess
 import sys
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from legacy_trade_fetch import OUT as RESPONSES, file_name, read_trades, trade_files
+from legacy_trade_fetch import CASE, OUT as RESPONSES, file_name, read_trades, trade_files
 
 PAYLOADS = Path(__file__).resolve().parent / "seed-payloads"   # beside this script; git-ignored
 CATALOG = Path(__file__).resolve().parent.parent / "src" / "test" / "resources" / "seed" / "catalog.json"
+CASES = CATALOG.parent / "cases"    # <case ID>.local.json, each case's real SIT values (SeedData); git-ignored
 COLUMNS = ["tradeId", "case", "packageId", "field", "label", "value", "legacy", "from", "status", "note"]
 BTB = "_BTB"
 SENT = ("rule", "to confirm", "warning")
@@ -507,10 +514,67 @@ def merged(base, patch):
     return out
 
 
-def cases_block(cases: dict) -> str:
-    """{"cases": ...} with a case per line, as the catalog has them."""
-    lines = [f"    {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in cases.items()]
-    return '{\n  "cases": {\n' + ",\n".join(lines) + "\n  }\n}\n"
+def write_case(folder: Path, case: str, trade_id: str | None, request: dict | None,
+               event_request: dict | None = None) -> Path:
+    """Case's own file, <folder>/<case ID>.local.json: request and event_request merged over the file's own (objects
+    merge, anything else replaces), the Sample Trade's ID first; the seed sends no scbEntity."""
+    file = folder / f"{case}.local.json"
+    old = read_json(file) if file.is_file() else None
+    old = old if isinstance(old, dict) else {}
+    new = {k: v for k, v in old.items() if k == "_comment"}
+    if trade_id or old.get("sampleTrade"):
+        new["sampleTrade"] = trade_id or old["sampleTrade"]
+    for key, patch in (("request", request), ("eventRequest", event_request)):
+        value = merged(old.get(key) or {}, patch) if patch else old.get(key)
+        if isinstance(value, dict) and isinstance(value.get("basic"), dict):
+            value["basic"].pop("scbEntity", None)
+        if value:
+            new[key] = value
+    folder.mkdir(parents=True, exist_ok=True)
+    file.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return file
+
+
+def committed_cases(source: Path) -> dict:
+    """The "cases" of the catalog as committed (git HEAD: its placeholders), else of the project's catalog when it is
+    not source; none when neither is there."""
+    try:
+        shown = subprocess.run(["git", "-C", str(CATALOG.parent), "show", f"HEAD:./{CATALOG.name}"],
+                               capture_output=True, text=True, encoding="utf-8", timeout=30)
+        if shown.returncode == 0:
+            return (json.loads(shown.stdout) or {}).get("cases") or {}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    if CATALOG.is_file() and CATALOG.resolve() != source.resolve():
+        return (read_json(CATALOG) or {}).get("cases") or {}
+    return {}
+
+
+def import_cases(source: Path, folder: Path) -> int:
+    """Writes a case file per case of the "cases" of source (a catalog, cases.local.json, an earlier cases.json):
+    its request and eventRequest unless they are the committed catalog's placeholders; the number written."""
+    data = read_json(source)
+    cases = data.get("cases") if isinstance(data, dict) else None
+    if not isinstance(cases, dict):
+        raise ValueError(f"{source}: no \"cases\" object")
+    committed = committed_cases(source)
+    written = 0
+    for case, entry in cases.items():
+        if case.startswith("_") or not isinstance(entry, dict):
+            continue
+        if not CASE.match(case):
+            print(f"skipped {case}: not a seed case ID")
+            continue
+        placeholder = committed.get(case) or {}
+        for key in ("dat", "setup"):
+            if entry.get(key) != placeholder.get(key):
+                print(f"note    {case}: its {key} {entry.get(key)!r} stays in the catalog (a case file holds none)")
+        request, event_request = (entry.get(k) if entry.get(k) != placeholder.get(k) else None
+                                  for k in ("request", "eventRequest"))
+        if request or event_request:
+            print(f"wrote   {write_case(folder, case, None, request, event_request).name}")
+            written += 1
+    return written
 
 
 def rules_table() -> str:
@@ -530,12 +594,23 @@ def main() -> int:
     p.add_argument("--file", type=Path, help="the trades file of legacy_trade_fetch.py")
     p.add_argument("--dir", type=Path, default=RESPONSES, help=f"where the fetch wrote (default {RESPONSES})")
     p.add_argument("--out", type=Path, default=PAYLOADS, help=f"where the payloads go (default {PAYLOADS})")
-    p.add_argument("--catalog", type=Path, default=CATALOG, help="the seed catalog whose cases cases.json merges")
+    p.add_argument("--cases", type=Path, default=CASES if CASES.parent.is_dir() else None,
+                   help=f"where each case's <case ID>.local.json goes (default {CASES}, when the project is there)")
+    p.add_argument("--from-cases", type=Path, help="write the case files from the \"cases\" of this file (a catalog,"
+                                                   " cases.local.json, an earlier cases.json) and stop")
     p.add_argument("--rules", action="store_true", help="print the rules as a Markdown table and stop")
     args = p.parse_args()
     sys.stdout.reconfigure(errors="replace")
     if args.rules:
         print(rules_table())
+        return 0
+    if args.from_cases:
+        if not args.cases:
+            p.error("no seed/cases folder of the project beside this script: give --cases <folder>")
+        try:
+            print(f"{args.cases}: {import_cases(args.from_cases, args.cases)} case file(s) written")
+        except (OSError, ValueError) as e:
+            p.error(str(e))
         return 0
     try:
         trades = read_trades(args.file, args.trades)
@@ -547,18 +622,6 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     packages, fetched_with = fetched_packages(args.dir)
     given = {trade for trade, _ in trades}
-    catalog = read_json(args.catalog) if args.catalog.is_file() else None
-    cases = dict((catalog or {}).get("cases") or {})
-    dropped = 0
-    for entry in cases.values():   # the seed sends no scbEntity: a company copy's catalog may still set it
-        request = entry.get("request") if isinstance(entry, dict) else None
-        basic = request.get("basic") if isinstance(request, dict) else None
-        if isinstance(basic, dict) and "scbEntity" in basic:
-            del basic["scbEntity"]
-            dropped += 1
-    if dropped:
-        print(f"note    {dropped} case(s) of {args.catalog} set scbEntity: left out of cases.json"
-              " (the seed sends none)")
     failed, counts, with_case = 0, {}, 0
     with open(out / "report.csv", "w", newline="", encoding="utf-8-sig") as f:
         report = csv.writer(f)
@@ -592,28 +655,23 @@ def main() -> int:
             for other in trade_files(out, trade_id):     # the trade's payload under another case or an earlier name
                 other.unlink()
             (out / name).write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            if case:
-                entry, request = dict(cases.get(case) or {}), payload
+            if case and args.cases:
+                request = payload
                 if case.startswith(STEP_IN) and "udf" in payload["basic"]:
                     request = {"basic": {k: v for k, v in payload["basic"].items() if k != "udf"}}
-                    print(f"note    {case}: a step-in case, its udf left out of cases.json (it would replace"
+                    print(f"note    {case}: a step-in case, its udf left out of its case file (it would replace"
                           " its variant's)")
-                entry["request"] = merged(entry.get("request") or {}, request)
-                cases[case] = entry
+                print(f"wrote   {write_case(args.cases, case, trade_id, request).name}")
                 with_case += 1
             sent = sum(1 for r in rows if r[5] in SENT and r[2] is not None)
             print(f"wrote   {name}  {sent} field(s) sent"
                   + (f", package {legacy.package_id} of {len(legacy.legs)} legs" if legacy.package_id else ""))
             for field, _, value, old, *_ in (r for r in rows if r[5] == "warning"):
                 print(f"warning {trade_id}: {field} sent {json.dumps(value)}, the old trade has {old}: match it?")
-    if with_case:
-        (out / "cases.json").write_text(cases_block(cases), encoding="utf-8")
     print(f"\n{out}: report.csv " + ", ".join(f"{n} {s}" for s, n in sorted(counts.items()))
-          + ("" if not with_case else
-             f"; cases.json, the cases of {args.catalog} with the payloads merged: on the company copy, replace"
-             " the catalog's cases with them" if catalog else
-             f"; cases.json, the {with_case} case(s) given only (no catalog at {args.catalog}): merge each into"
-             " the catalog's case by hand, or run again with --catalog <seed/catalog.json>")
+          + (f"; {with_case} case file(s) in {args.cases}" if with_case else "" if args.cases else
+             "; no seed/cases folder of the project (--cases): copy each payload's basic into"
+             " seed/cases/<case ID>.local.json as its request")
           + (f"; {failed} failed" if failed else ""))
     return 1 if failed else 0
 

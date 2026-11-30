@@ -100,10 +100,18 @@ case sends of its own:
   stops the catalog from loading. The catalog has a case per row of the Excel with placeholders,
   `EXAMPLE_PORTFOLIO_<X>`, one letter per distinct portfolio, so cases that share one share the placeholder. An
   event case books its new trade with its own placeholder, `EXAMPLE_PORTFOLIO_E<nnn>`: its `request` overrides only
-  the portfolio and risk portfolio, and its event sends its E2E case's request. The company copy replaces them with
-  the real SIT values; a git-ignored `seed/cases.local.json` (`*.local.json`) can hold them meanwhile. A company copy
-  that still sets `scbEntity` (the catalog, `cases.local.json`, the setup's `byProduct`) still sends it: delete it
-  there too. The manifest and the report carry the portfolio and risk portfolio each booking sent.
+  the portfolio and risk portfolio, and its event sends its E2E case's request. The manifest and the report carry the
+  portfolio and risk portfolio each booking sent.
+- **A case's real values: `seed/cases/<case ID>.local.json`**, one file per case, git-ignored (`*.local.json`), never
+  in the catalog: `{"sampleTrade": "<the old system's trade ID>", "request": {...}, "eventRequest": {...}}`. The seed
+  (`SeedData.catalog()`) merges its `request` and `eventRequest` over the catalog entry's, as the entry goes over the
+  setup body (objects deeply, `null` deletes); its dat file and body stay in the catalog. The catalog keeps the
+  structure and the placeholders, small and committed, and the company copy never changes it: a pull meets no local
+  change, and one case is one file to read. `legacy_trade_payload.py` writes these files (step 2 below), and its
+  `--from-cases <file>` writes them once from the `cases` of a catalog holding real values, a `cases.local.json` or
+  an earlier `cases.json`. Each file must be `<case ID>.local.json` of a row of the features, and a value starting
+  with `TODO` refuses its booking (`SeedDataTest`). A case file or setup `byProduct` that still sets `scbEntity`
+  sends it: delete it there.
 - **Times**: every booking sends `basic.effectiveTimestamp` as the booking's time (`2026-11-20T11:42:59Z`) and
   `basic.mifidExeTime` as the same instant (`2026-11-20T11:42:59.000Z`), as the trade ticket does. A case's `request`
   that gives either keeps it; `mifidExeTime` follows a given `effectiveTimestamp`.
@@ -283,11 +291,11 @@ too, from the old system's trade query (the one its blotter calls).
      the setup body, in the booking page's order, then `basic.udf`;
    - `report.csv`, a row per trade and field: the value sent, the old system's value as read, where from, a status
      and a note. It goes to MO with the seed report;
-   - `cases.json`, the catalog's `cases` with the `request` of each case given merged with its trade's payload, as
-     the booking merges them (objects merge, anything else replaces): on the company copy, replace the `cases` of
-     `seed/catalog.json` with it, then book. A step-in case's payload goes in without its `udf`, which would replace
-     its variant's. A copy of the script outside the project finds no catalog (`--catalog` names one): its
-     `cases.json` has only the cases given, to merge into the catalog's by hand, never to replace them.
+   - for each trade with a case, its case file `seed/cases/<case ID>.local.json` (`--cases` names another folder):
+     the payload merged over the file's own `request` (objects merge, anything else replaces; a field set by hand
+     and not in the payload stays), with the trade's ID as `sampleTrade`. Book with it as it is: nothing to copy
+     into the catalog. A step-in case's payload goes in without its `udf`, which would replace its variant's. A copy
+     of the script outside the project writes none: copy each payload's `basic` into its case's file by hand.
 
    A trade given as the package of another trade given (the package ID the fetch wrote into the trades file) is
    skipped: its payload is that trade's. The script does not check a trade's `tradeType` against its case's
@@ -317,7 +325,7 @@ too, from the old system's trade query (the one its blotter calls).
    - `breakClause` and `manualConfo` are booleans; `settlementMethod` and `manualConfo` are fields of `basic`, not
      UDFs. `xvaSuppression` is `false` and `notionalCurrency` `""`, whatever the trade has; a field or tag of the
      trade named like `XVA` or `SUPPRESS` makes the `xvaSuppression` row a warning, to match by hand.
-   - SCB Entity is not read, and the seed sends none: `cases.json` leaves out a catalog case's `scbEntity`.
+   - SCB Entity is not read, and the seed sends none: a case file loses its `scbEntity` when the script writes it.
    - `premiumAmount`: the package trade's, as an absolute value. Its sign is the side, below 0 Pay, above 0
      Receive; the side's request field is not known, so it is reported, not sent.
    - Advanced UDF: a tag whose name is a UDF label of the booking page, compared by letters and digits only
@@ -348,8 +356,8 @@ rows whose field is to confirm or not known.
 - **Data goes stale.** Trades are dated `T+N` and other people change them in SIT. Rebook on a schedule (each sprint,
   after an SIT refresh), for example from a manual pipeline job with `OREO_SEED_ENV` and a `--tags` filter as
   parameters. Keep each run's CSV with the release it supported.
-- **Never commit** manifests, reports, real trade IDs, entities or portfolios. Real values for SIT (portfolios) go
-  into `cases` (or setup files) on the company copy only.
+- **Never commit** manifests, reports, real trade IDs, entities or portfolios. Real values for SIT go into
+  `seed/cases/<case ID>.local.json` (git-ignored; or a setup's `byProduct`) on the company copy only.
 - **A failing seed is a signal.** A product that no longer books in SIT is worth raising, like a failing case.
 
 ## Open

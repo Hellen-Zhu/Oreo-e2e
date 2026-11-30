@@ -22,6 +22,25 @@ public final class JsonLayers {
         return result;
     }
 
+    /**
+     * One patch doing {@code first} then {@code then}, both patches as {@link #merge} applies them: their objects
+     * merge deeply, any other value of {@code then} ({@code null} included) replaces. A {@code null} of {@code first}
+     * followed by an object of {@code then} becomes that object, merged into the base rather than replacing it.
+     * Neither input is changed.
+     */
+    public static ObjectNode compose(ObjectNode first, ObjectNode then) {
+        ObjectNode result = first.deepCopy();
+        for (Map.Entry<String, JsonNode> field : then.properties()) {
+            JsonNode existing = result.get(field.getKey());
+            if (field.getValue().isObject() && existing instanceof ObjectNode object) {
+                result.set(field.getKey(), compose(object, (ObjectNode) field.getValue()));
+            } else {
+                result.set(field.getKey(), field.getValue().deepCopy());
+            }
+        }
+        return result;
+    }
+
     /** A copy of {@code node} without {@code _comment} fields, at every depth. */
     public static JsonNode withoutComments(JsonNode node) {
         if (node.isObject()) {

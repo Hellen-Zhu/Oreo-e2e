@@ -25,6 +25,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
@@ -49,7 +51,10 @@ import java.util.regex.Pattern;
  *       portfolio ({@code basic.portfolioId}) and risk portfolio ({@code basic.riskPortfolio}); the seed sends no
  *       {@code basic.scbEntity}. An event case ({@code SEED-EVENT-001}) books its trade with them too, and its
  *       {@code eventRequest} is merged the same way over the event's request. Its {@code dat}
- *       ({@code seed/dat/<C>/<dat>}) and {@code setup} win over {@code trades}.</li>
+ *       ({@code seed/dat/<C>/<dat>}) and {@code setup} win over {@code trades}. The catalog holds placeholders: a
+ *       case's real SIT values are its own file, {@code seed/cases/<case ID>.local.json} (git-ignored), {@code
+ *       {"sampleTrade"?, "request"?, "eventRequest"?}}, whose {@code request} and {@code eventRequest} go over the
+ *       entry's ({@link #catalog()} only; {@link #load} reads the catalog alone).</li>
  *   <li>A variant ({@code variants}, by name: {@code {"setup": ...}}) books a pair with another body: StepIn Full,
  *       StepIn Partial.</li>
  *   <li>An event row is a seed case too ({@code SEED-EVENT-001}): its event is booked with the request of an E2E
@@ -65,6 +70,10 @@ public final class SeedData {
     public static final String DEFAULT_SETUP = "trade-create";
     /** Where the seed's dat files are, {@code seed/dat/<C>/}, registered composition or not. */
     public static final String SEED_DAT_DIR = "seed/dat/";
+    /** Where a case's real SIT values are, git-ignored: {@code seed/cases/<case ID>.local.json}. */
+    public static final String LOCAL_CASES = "seed/cases/";
+    public static final String LOCAL = ".local.json";
+    private static final Set<String> LOCAL_KEYS = Set.of(JsonLayers.COMMENT, "sampleTrade", "request", "eventRequest");
     private static final String PRODUCT = "<product_type>";
     private static final Pattern NAME = Pattern.compile("[a-z0-9][a-z0-9-]*");
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_]*");
@@ -100,30 +109,38 @@ public final class SeedData {
     /** A case's own fields over the setup body and over its event's request, and its own dat file and body. */
     private record CaseEntry(ObjectNode request, ObjectNode eventRequest, String dat, String setup) {}
 
+    private static final CaseEntry NO_LOCAL = new CaseEntry(Json.MAPPER.createObjectNode(),
+            Json.MAPPER.createObjectNode(), null, null);
+
     /** Composition -> Itradeable Type, one to one. */
     private final Map<String, String> itradeableTypes;
     private final Map<String, Override> overrides;
     private final Map<String, CaseEntry> cases;
     private final Map<String, String> variants;
     private final Map<String, Event> events;
+    /** A case's local file ({@link #LOCAL_CASES}), by case ID: its JSON, or {@code null} for none. */
+    private final Function<String, JsonNode> localFiles;
+    private final Map<String, CaseEntry> locals = new ConcurrentHashMap<>();
 
     private SeedData(Map<String, String> itradeableTypes, Map<String, Override> overrides,
-                     Map<String, CaseEntry> cases, Map<String, String> variants, Map<String, Event> events) {
+                     Map<String, CaseEntry> cases, Map<String, String> variants, Map<String, Event> events,
+                     Function<String, JsonNode> localFiles) {
         this.itradeableTypes = itradeableTypes;
         this.cases = cases;
         this.overrides = overrides;
         this.variants = variants;
         this.events = events;
+        this.localFiles = localFiles;
     }
 
     private static volatile SeedData catalog;
 
-    /** The catalog {@link #CATALOG}, read once. */
+    /** The catalog {@link #CATALOG} with each case's local file ({@link #LOCAL_CASES}) over its entry, read once. */
     public static SeedData catalog() {
         SeedData c = catalog;
         if (c == null) {
             synchronized (SeedData.class) {
-                if (catalog == null) catalog = load(CATALOG);
+                if (catalog == null) catalog = fromJson(CATALOG, read(CATALOG), SeedData::localFile);
                 c = catalog;
             }
         }
@@ -131,23 +148,37 @@ public final class SeedData {
     }
 
     /**
-     * The catalog at classpath {@code resource}.
+     * The catalog at classpath {@code resource}, alone: no case's local file.
      *
      * @throws IllegalStateException naming the entry, when it is missing or an entry is not as described above
      */
     public static SeedData load(String resource) {
-        JsonNode root;
+        return fromJson(resource, read(resource));
+    }
+
+    private static JsonNode read(String resource) {
         try (InputStream in = SeedData.class.getClassLoader().getResourceAsStream(resource)) {
             if (in == null) throw new IllegalStateException("[Seed] " + resource + " not found on the classpath");
-            root = Json.MAPPER.readTree(in);
+            return Json.MAPPER.readTree(in);
         } catch (IOException e) {
             throw new IllegalStateException("[Seed] " + resource + " is not JSON: " + e.getMessage(), e);
         }
-        return fromJson(resource, root);
     }
 
-    /** The catalog {@code root}, read from {@code resource} (named in the errors). */
+    /** Case {@code caseId}'s local file on the classpath, {@code seed/cases/<case ID>.local.json}, or {@code null}. */
+    private static JsonNode localFile(String caseId) {
+        String resource = LOCAL_CASES + caseId + LOCAL;
+        if (SeedData.class.getClassLoader().getResource(resource) == null) return null;
+        return read(resource);
+    }
+
+    /** The catalog {@code root}, read from {@code resource} (named in the errors), alone. */
     static SeedData fromJson(String resource, JsonNode root) {
+        return fromJson(resource, root, caseId -> null);
+    }
+
+    /** The catalog {@code root} with each case's local file, {@code localFiles} by case ID ({@code null}: none). */
+    static SeedData fromJson(String resource, JsonNode root, Function<String, JsonNode> localFiles) {
         Map<String, String> itradeableTypes = new LinkedHashMap<>();
         Map<String, String> compositionOfType = new LinkedHashMap<>();
         JsonNode types = root.path("itradeableTypes");
@@ -230,7 +261,32 @@ public final class SeedData {
         root.path("events").properties().forEach(e -> events.put(e.getKey(), event(resource, e.getKey(), e.getValue())));
         return new SeedData(Collections.unmodifiableMap(itradeableTypes), Collections.unmodifiableMap(overrides),
                 Collections.unmodifiableMap(cases), Collections.unmodifiableMap(variants),
-                Collections.unmodifiableMap(events));
+                Collections.unmodifiableMap(events), localFiles);
+    }
+
+    /** Case {@code caseId}'s local file, read once: its request and event request ({@link #NO_LOCAL} for none). */
+    private CaseEntry local(String caseId) {
+        return locals.computeIfAbsent(caseId, id -> {
+            JsonNode node = localFiles.apply(id);
+            return node == null ? NO_LOCAL : localEntry(LOCAL_CASES + id + LOCAL, node);
+        });
+    }
+
+    private static CaseEntry localEntry(String file, JsonNode node) {
+        String at = "[Seed] " + file;
+        String shape = ": {\"sampleTrade\": \"<the old system's trade ID>\", \"request\": {fields over the catalog"
+                + " entry's}, \"eventRequest\": {...}}; its dat file and body stay in " + CATALOG;
+        if (!node.isObject()) throw new IllegalStateException(at + shape);
+        for (String key : (Iterable<String>) node::fieldNames) {
+            if (!LOCAL_KEYS.contains(key)) throw new IllegalStateException(at + ": no key '" + key + "'" + shape);
+        }
+        JsonNode request = node.path("request");
+        JsonNode eventRequest = node.path("eventRequest");
+        if ((!request.isMissingNode() && !request.isObject())
+                || (!eventRequest.isMissingNode() && !eventRequest.isObject())) {
+            throw new IllegalStateException(at + shape);
+        }
+        return new CaseEntry(fields(at, request, "request"), fields(at, eventRequest, "eventRequest"), null, null);
     }
 
     /** A case's fields ({@code node}, missing for none) without comments; refused while a value is TODO. */
@@ -363,8 +419,10 @@ public final class SeedData {
         ProductDatFiles registered = registered(composition);
         if (entry != null && entry.dat() != null) dat = entry.dat();
         String path = SEED_DAT_DIR + composition + "/" + (dat == null ? productId + ".dat" : dat);  // never data/dat
-        ObjectNode caseRequest = entry == null ? Json.MAPPER.createObjectNode() : entry.request().deepCopy();
-        ObjectNode caseEventRequest = entry == null ? Json.MAPPER.createObjectNode() : entry.eventRequest().deepCopy();
+        if (entry == null) entry = NO_LOCAL;
+        CaseEntry own = caseId == null ? NO_LOCAL : local(caseId);           // the real SIT values, over the entry
+        ObjectNode caseRequest = JsonLayers.compose(entry.request(), own.request());
+        ObjectNode caseEventRequest = JsonLayers.compose(entry.eventRequest(), own.eventRequest());
         return new Trade(caseId, composition, itradeableType, productId, taxonomy, variant, path, setup, caseRequest,
                 caseEventRequest, registered != null);
     }
