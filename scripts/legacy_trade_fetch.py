@@ -39,7 +39,8 @@ The trades file is the one of cortex_dat_export.py: trade IDs, one per line or s
 first trade, which legacy_trade_payload.py needs. Each trade is fetched once; one already fetched is reused unless
 --force or its file has an error, and a case given moves to that trade's file from any other. After the run, each
 back-to-back trade's package ID is written into the trades file after the trade ID (SEED-TRADE-001,<trade ID>,
-<package ID>): the next run and the dat export take it as one more trade. Python 3.9 or later, nothing to install.
+<package ID>): the dat export takes it as one more trade, and the next fetch skips it (a package ID given without a
+case, whose response is in the file of a trade given). Python 3.9 or later, nothing to install.
 """
 from __future__ import annotations
 
@@ -224,6 +225,19 @@ def save(out: Path, fetched: dict) -> Path:
     return file
 
 
+def packages_of(out: Path, trades: list[tuple[str, str]]) -> dict[str, str]:
+    """By package ID, the trade given whose file in out holds that package's response: the trades file lists the
+    package ID too (for the dat export), and it needs no file of its own."""
+    of: dict[str, str] = {}
+    for trade_id, _ in trades:
+        files = trade_files(out, trade_id)
+        fetched = read_fetched(files[0]) if files else None
+        package = str((fetched or {}).get("packageId") or "")
+        if package and package != trade_id and "package" in fetched:
+            of.setdefault(package, trade_id)
+    return of
+
+
 def move_cases(out: Path, trades: list[tuple[str, str]]) -> None:
     """Take from the files of out a case the trades given name for another trade: a case is in one file."""
     given = {case: trade for trade, case in trades if case}
@@ -369,8 +383,9 @@ def main() -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     move_cases(args.out, trades)
     log_path = args.out / "fetch-log.csv"
-    done = failed = 0
+    done = failed = skipped = 0
     packages: dict[str, str] = {}                               # by trade ID, for the trades file
+    package_of = packages_of(args.out, trades)                  # by package ID, the trade whose file holds it
     with log_path.open("w", newline="", encoding="utf-8") as log_file, \
             (args.out / "api-log.txt").open("w", encoding="utf-8") if args.show else nullcontext() as api_log:
         if api_log:
@@ -381,6 +396,12 @@ def main() -> int:
         log = csv.writer(log_file)
         log.writerow(["tradeId", "case", "packageId", "status", "error", "note"])
         for trade_id, case in trades:
+            if not case and trade_id in package_of:
+                skipped += 1
+                old_file = args.out / file_name(trade_id, "")
+                print(f"skipped {trade_id}: the package of {package_of[trade_id]}, its response in that trade's file"
+                      + (f" ({old_file.name} of an earlier run can go)" if old_file.is_file() else ""))
+                continue
             files = trade_files(args.out, trade_id)
             before = read_fetched(files[0]) if files else None
             try:
@@ -407,7 +428,10 @@ def main() -> int:
             log.writerow([trade_id, case, package, status, error[:300], note])
             if package:
                 packages[trade_id] = package
-    print(f"{done - failed} fetched or reused, {failed} failed of {len(trades)}; log {log_path}")
+                if "package" in fetched:
+                    package_of.setdefault(package, trade_id)
+    print(f"{done - failed} fetched or reused, {failed} failed"
+          + (f", {skipped} package(s) skipped" if skipped else "") + f" of {len(trades)}; log {log_path}")
     if args.file and packages:
         added = add_packages(args.file, packages)
         print(f"{args.file}: {added} package ID(s) written after their trade" if added

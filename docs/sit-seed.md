@@ -264,7 +264,8 @@ too, from the old system's trade query (the one its blotter calls).
    reused unless `--force` or its file has an error, a case given later is written into its file without fetching it
    again, and one trade's failure does not stop the others. After the run, each back-to-back trade's package ID is
    written into the trades file after its trade ID (`SEED-TRADE-001,<trade ID>,<package ID>`, the comments aligned
-   again): the next fetch takes it as one more trade, and the dat export exports the package's dat too.
+   again): the dat export exports the package's dat too. The next fetch skips it: its response is in its trade's
+   file already (a package ID given a case of its own is fetched as any trade).
    `.gitignore` keeps every `seed-response/` and `seed-payloads/` folder, `trades.txt` and `tradesQuery.json` out of a
    commit wherever they are in the project.
 
