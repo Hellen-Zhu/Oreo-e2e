@@ -20,7 +20,8 @@ URL and tokens go in `legacy-fetch.local.properties` beside it (git-ignored), ne
 - A trade with no `<case ID>_<trade ID>.json` (or `<trade ID>.json`) there is not fetched: give the user the fetch
   command (`docs/sit-seed.md`, step 1) to run on the company machine, and stop for it.
 - The seed Excel (`--portfolios`), whose sheet with an `Oreo port` column maps the old system's portfolios to
-  OREO's; the script stops without it. Never type its rows into a file from a photo: ask for the file.
+  OREO's when it writes a case file (the payload and the report keep the old system's); it stops without it then.
+  Never type its rows into a file from a photo: ask for the file.
 
 ## 2. Generate
 
@@ -41,8 +42,8 @@ Report in the user's language, per trade:
 1. `error` rows: the trade is left out; say why and what to do (fetch again, give the Sample Trade instead of its
    package's own trade).
 2. `invalid` rows and `missing` rows of a `rule` field: the case's file keeps its own value, else the setup body's
-   is sent; a portfolio it lacks refuses the booking. An `invalid` portfolio (not in the map, or two of them, also
-   printed) is `null` in the case's file: the user adds its row to the Excel, or OREO's to the file, and reruns.
+   is sent; a portfolio it lacks refuses the booking. A portfolio printed `invalid <case>` (not in the map, or two
+   of them) is `null` in the case's file: the user adds its row to the Excel, or OREO's to the file, and reruns.
 3. The `productId` row: the trade's `tradeType` against the case's composition (the trades file's comment); a
    mismatch means the Excel's Sample Trade or the case is wrong. Stop and ask.
 4. `warning` rows (printed too): a default was sent, but the old trade has a field or tag like it; show both and

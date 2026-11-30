@@ -313,12 +313,13 @@ too, from the old system's trade query (the one its blotter calls).
      legs that does not end with `_BTB` (when there are several, the Sample Trade's, to confirm). `portfolioId` is
      the same, one portfolio for both as the Excel's rows give one (to confirm for a package). `btbPortfolio` (BTB
      Portfolio) is the package trade's `portfolioId`. `btbType` is its `packageType`, `BTB3` as `BTB-3`.
-   - The portfolios sent are OREO's, never the old system's. `--portfolios` (required, but for `--rules`) is the seed
-     Excel: its sheet with an `Oreo port` column, OREO's portfolio, the old system's in the column before (an
-     `.xlsx`, or that sheet saved as CSV when its label encrypts the file). The rules above pick the old system's
-     portfolio (by its `_BTB` suffix); the map then gives OREO's, matched without case or surrounding spaces. A
-     portfolio the map does not give, or gives two of, is `invalid`: not sent, and `null` in the case's file, whose
-     booking is refused until the map or the file gives it. A portfolio already OREO's (in the map's column) stays.
+   - The payload and the report keep the old system's portfolios, which MO compares with the trade; the case's file
+     gets OREO's, mapped when it is written. `--portfolios` (required to write a case file) is the seed Excel: its
+     sheet with an `Oreo port` column, OREO's portfolio, the old system's in the column before (an `.xlsx`, or that
+     sheet saved as CSV when its label encrypts the file). The rules above pick the old system's portfolio (by its
+     `_BTB` suffix); the map gives OREO's, matched without case or surrounding spaces. A portfolio the map does not
+     give, or gives two of, is `null` in the case's file (printed `invalid`), whose booking is refused until the map
+     or the file gives it. A portfolio already OREO's (in the map's column) stays.
    - `direction`: the sign of the package trade's `quantity`, above 0 `Buy`, below 0 `Sell`.
    - `ci` (CI) is `vmc` + `hardMargin` (AR + NR) as they are sent; with either not sent, it is not sent. The old
      trade's own `ci` is a check: when it is not the sum, the row is to confirm. A trade booked on the old page with
@@ -351,8 +352,7 @@ too, from the old system's trade query (the one its blotter calls).
    - `warning`: the default sent, but the old trade has a value like it (printed too): match it to the field?
    - `missing`: the trade has no value; not written, so the case's file keeps its own, else the setup body's is
      sent (a portfolio missing from the file refuses the booking).
-   - `invalid`: the value cannot be converted; not sent, and the note says why (a portfolio: `null` in the case's
-     file, not the file's earlier value).
+   - `invalid`: the value cannot be converted; not sent, and the note says why.
    - `open`: there is no request field or no source yet; not sent, the old value is shown for MO.
    - `booking`: the booking's own value.
    - `error`: the whole trade (not fetched, or a package's own trade whose legs are not fetched).

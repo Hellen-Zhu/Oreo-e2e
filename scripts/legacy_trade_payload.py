@@ -13,8 +13,9 @@ package. This script turns each trade given into the fields a case's request set
   <cases>/<case ID>.json  {"sampleTrade": <trade ID>, "request": {...}}: the case's real SIT values, which
                          the seed merges over its catalog entry (seed/cases/ of the project, git-ignored; --cases):
                          the payload merged over the file's own request (objects merge, anything else replaces), a
-                         step-in case's without udf (it would replace its variant's). A copy of the script outside
-                         the project writes none: copy each payload's basic into its case's file by hand
+                         step-in case's without udf (it would replace its variant's), its portfolios OREO's
+                         (below). A copy of the script outside the project writes none: copy each payload's basic
+                         into its case's file by hand, with OREO's portfolios
 
 --from-cases <file> instead writes the case files from the "cases" of a catalog, cases.local.json or an earlier
 cases.json, once: each case's request and eventRequest that no committed catalog had (its placeholders).
@@ -25,11 +26,12 @@ portfolio of the legs that does not end with _BTB. btbPortfolio (BTB Portfolio) 
 are not read but derived: marketer, the first marketer's ID, and ci, vmc + hardMargin as they are sent. Two are
 defaults: xvaSuppression false (a warning when the old trade has a field or tag named like it) and notionalCurrency "".
 
-Every portfolio a case file gets (portfolioId, riskPortfolio, btbPortfolio) is OREO's: --portfolios <the seed
-Excel> maps each of the old system's to it, by the sheet with an "Oreo port" column (the old system's portfolio is
-the column before it; an .xlsx, or that sheet saved as CSV). A portfolio the map does not give, or gives several of,
-is invalid: not sent, and null in the case's file, whose booking is then refused until the map or the file gives it.
-A portfolio that is already an OREO one of the map stays as it is. --from-cases maps its portfolios the same way.
+The payload and the report keep the old system's portfolios, as MO compares them with the trade. A case's file gets
+OREO's (portfolioId, riskPortfolio, btbPortfolio): --portfolios <the seed Excel> maps each of the old system's to it
+when the file is written, by the sheet with an "Oreo port" column (the old system's portfolio is the column before it;
+an .xlsx, or that sheet saved as CSV). A portfolio the map does not give, or gives several of, is null in the case's
+file (printed), whose booking is then refused until the map or the file gives it; one already OREO's (in the map's
+column) stays. --from-cases maps its portfolios the same way.
 
 Statuses: rule (decided, sent), to confirm (sent, read from a label or a field name: to confirm with MO), warning
 (the default sent, but the old trade has a value like it: match it?), missing (the trade has no value: not sent),
@@ -381,13 +383,11 @@ class Default:
 RULES = [
     ("counterpartyFmId", "Counterparty", ["customerAccount"], text, "to confirm", "as it looks (the user)"),
     ("counterpartyName", "Counterparty", ["customerCode"], text, "rule", "customerCode (the user)"),
-    ("portfolioId", "Portfolio", portfolio, oreo_portfolio, None,
-     "a package's: to confirm, one for both; OREO's by the portfolio map"),
+    ("portfolioId", "Portfolio", portfolio, text, None, "a package's: to confirm, one for both"),
     ("btbType", "BTB Type", btb, btb_type, None, "BTB3 is BTB-3; a trade in no package: none"),
-    ("riskPortfolio", "Risk Portfolio", risk_portfolio, oreo_portfolio, None,
-     "several legs not ending with _BTB: the Sample Trade's, to confirm; OREO's by the portfolio map"),
-    ("btbPortfolio", "BTB Portfolio", btb_portfolio, oreo_portfolio, None,
-     "a trade in no package: none; OREO's by the portfolio map"),
+    ("riskPortfolio", "Risk Portfolio", risk_portfolio, text, None,
+     "several legs not ending with _BTB: the Sample Trade's, to confirm"),
+    ("btbPortfolio", "BTB Portfolio", btb_portfolio, text, None, "a trade in no package: none"),
     ("trader", "Trader PSID", ["foId", "tag:FO"], text, "rule", ""),
     ("effectiveTimestamp", "Effective Timestamp", None, None, "booking", "the booking's time"),
     ("productId", "Product ID", None, None, "booking", "the case's own"),
@@ -746,20 +746,21 @@ def main() -> int:
     if args.rules:
         print(rules_table())
         return 0
-    if not args.portfolios:
+    if (args.from_cases or args.cases) and not args.portfolios:
         p.error("no portfolio map: give --portfolios <the seed Excel>; a case file gets OREO's portfolios only")
-    try:
-        sheet, mapping = portfolio_map(args.portfolios)
-    except (OSError, KeyError, ValueError, zipfile.BadZipFile, ET.ParseError) as e:
-        p.error(f"{args.portfolios}: {e}" + (" (an .xlsx its label encrypts cannot be read: save the sheet as CSV)"
-                                             if isinstance(e, zipfile.BadZipFile) else ""))
-    PORTFOLIOS.update(mapping)
-    print(f"read    {len(mapping)} portfolio(s) of sheet {sheet} of {args.portfolios.name}")
-    for old, found in mapping.items():
-        given = list(dict.fromkeys(port for port in found if port))
-        if len(given) != 1:
-            print(f"warning the portfolio map gives {old} {' and '.join(given) or 'no OREO portfolio'}: not sent"
-                  " while it does")
+    if args.portfolios:
+        try:
+            sheet, mapping = portfolio_map(args.portfolios)
+        except (OSError, KeyError, ValueError, zipfile.BadZipFile, ET.ParseError) as e:
+            p.error(f"{args.portfolios}: {e}" + (" (an .xlsx its label encrypts cannot be read: save the sheet as"
+                                                 " CSV)" if isinstance(e, zipfile.BadZipFile) else ""))
+        PORTFOLIOS.update(mapping)
+        print(f"read    {len(mapping)} portfolio(s) of sheet {sheet} of {args.portfolios.name}")
+        for old, found in mapping.items():
+            given = list(dict.fromkeys(port for port in found if port))
+            if len(given) != 1:
+                print(f"warning the portfolio map gives {old} {' and '.join(given) or 'no OREO portfolio'}: null in"
+                      " a case file while it does")
     if args.from_cases:
         if not args.cases:
             p.error("no seed/cases folder of the project beside this script: give --cases <folder>")
@@ -817,11 +818,7 @@ def main() -> int:
                     request = {"basic": {k: v for k, v in payload["basic"].items() if k != "udf"}}
                     print(f"note    {case}: a step-in case, its udf left out of its case file (it would replace"
                           " its variant's)")
-                unmapped = [r[0] for r in rows if r[0] in PORTFOLIO_FIELDS and r[5] == "invalid"]
-                if unmapped:     # null: the file's earlier value is no OREO portfolio of this trade
-                    request = merged(request, {"basic": dict.fromkeys(unmapped)})
-                    print(f"invalid {case}: {', '.join(unmapped)} not mapped (report.csv): null in its case file:"
-                          " give it in the map or the file")
+                request = with_oreo_portfolios(request, case)    # the payload keeps the old system's
                 print(f"wrote   {write_case(args.cases, case, trade_id, request).name}")
                 with_case += 1
             sent = sum(1 for r in rows if r[5] in SENT and r[2] is not None)
@@ -832,7 +829,7 @@ def main() -> int:
     print(f"\n{out}: report.csv " + ", ".join(f"{n} {s}" for s, n in sorted(counts.items()))
           + (f"; {with_case} case file(s) in {args.cases}" if with_case else "" if args.cases else
              "; no seed/cases folder of the project (--cases): copy each payload's basic into"
-             " seed/cases/<case ID>.json as its request")
+             " seed/cases/<case ID>.json as its request, with OREO's portfolios (the seed Excel)")
           + (f"; {failed} failed" if failed else ""))
     return 1 if failed else 0
 
