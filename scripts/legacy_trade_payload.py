@@ -21,8 +21,8 @@ package. This script turns each trade given into the fields a case's request set
 cases.json, once: each case's request and eventRequest that no committed catalog had (its placeholders).
 
 A back-to-back trade is in a package of 3 legs; the package's own trade (its trade ID is the packageId) is the
-client's leg, in a portfolio ending with _BTB. Every value is that trade's, except riskPortfolio and portfolioId: the
-portfolio of the legs that does not end with _BTB. btbPortfolio (BTB Portfolio) is the package trade's. Two fields
+client's leg. Every value is that trade's, except the portfolios: btbPortfolio (BTB Portfolio) is the package trade's
+portfolioId, riskPortfolio and portfolioId the other legs' portfolioId that is not the package trade's. Two fields
 are not read but derived: marketer, the first marketer's ID, and ci, vmc + hardMargin as they are sent. Two are
 defaults: xvaSuppression false (a warning when the old trade has a field or tag named like it) and notionalCurrency "".
 
@@ -67,7 +67,6 @@ PAYLOADS = Path(__file__).resolve().parent / "seed-payloads"   # beside this scr
 CATALOG = Path(__file__).resolve().parent.parent / "src" / "test" / "resources" / "seed" / "catalog.json"
 CASES = CATALOG.parent / "cases"    # <case ID>.json, each case's real SIT values (SeedData); git-ignored
 COLUMNS = ["tradeId", "case", "packageId", "field", "label", "value", "legacy", "from", "status", "note"]
-BTB = "_BTB"
 SENT = ("rule", "to confirm", "warning")
 STEP_IN = "SEED-STEPIN-"    # booked with a variant's body, whose udf a case's would replace (arrays replace)
 PORTFOLIO_FIELDS = ("portfolioId", "riskPortfolio", "btbPortfolio")
@@ -272,16 +271,18 @@ def btb(t: Legacy, sent: dict):
 
 
 def risk_portfolio(t: Legacy, sent: dict):
-    """`portfolioId`; a package's: of the legs, the one not ending with `_BTB`"""
+    """`portfolioId`; a package's: of its other legs, the one not the package trade's (the BTB portfolio)"""
     if not t.package_id:
         return "portfolioId", t.own.get("portfolioId"), "rule", ""
-    others = list(dict.fromkeys(str(leg.get("portfolioId")) for leg in t.legs
-                                if leg.get("portfolioId") and not str(leg["portfolioId"]).endswith(BTB)))
-    source = f"portfolioId of the {len(t.legs)} legs not ending with {BTB}"
+    btb = str(t.main.get("portfolioId") or "")
+    legs = [leg for leg in t.legs if str(leg.get("tradeId", "")) != t.package_id]
+    others = list(dict.fromkeys(str(leg["portfolioId"]) for leg in legs
+                                if leg.get("portfolioId") and str(leg["portfolioId"]) != btb))
+    source = f"portfolioId of the {len(legs)} other legs of package {t.package_id}, not the package trade's"
     if len(others) == 1:
         return source, others[0], "rule", ""
     if not others:
-        return source, None, "missing", f"every leg's portfolio ends with {BTB}"
+        return source, None, "missing", f"no other leg has a portfolio but the package trade's ({btb or 'none'})"
     own = str(t.own.get("portfolioId") or "")
     if own in others:
         return source, own, "to confirm", "several: " + ", ".join(others) + f"; the Sample Trade's ({t.trade_id})"
@@ -289,13 +290,10 @@ def risk_portfolio(t: Legacy, sent: dict):
 
 
 def btb_portfolio(t: Legacy, sent: dict):
-    """a package's: the package trade's `portfolioId`, ending with `_BTB`"""
+    """a package's: the package trade's `portfolioId` (its trade ID is the `packageId`)"""
     if not t.package_id:
         return "portfolioId of the package trade", None, "missing", "in no package"
-    portfolio = t.main.get("portfolioId")
-    ok = str(portfolio or "").endswith(BTB)
-    return (f"portfolioId of the package trade {t.package_id}", portfolio, "rule" if ok else "to confirm",
-            "" if ok else f"does not end with {BTB}")
+    return f"portfolioId of the package trade {t.package_id}", t.main.get("portfolioId"), "rule", ""
 
 
 def portfolio(t: Legacy, sent: dict):
@@ -386,7 +384,7 @@ RULES = [
     ("portfolioId", "Portfolio", portfolio, text, None, "a package's: to confirm, one for both"),
     ("btbType", "BTB Type", btb, btb_type, None, "BTB3 is BTB-3; a trade in no package: none"),
     ("riskPortfolio", "Risk Portfolio", risk_portfolio, text, None,
-     "several legs not ending with _BTB: the Sample Trade's, to confirm"),
+     "the other legs have several besides the package trade's: the Sample Trade's, to confirm"),
     ("btbPortfolio", "BTB Portfolio", btb_portfolio, text, None, "a trade in no package: none"),
     ("trader", "Trader PSID", ["foId", "tag:FO"], text, "rule", ""),
     ("effectiveTimestamp", "Effective Timestamp", None, None, "booking", "the booking's time"),

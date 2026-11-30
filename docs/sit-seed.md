@@ -308,16 +308,17 @@ too, from the old system's trade query (the one its blotter calls).
    The rules are `RULES` in the script, a row each, in the booking page's order; `--rules` prints them as a table.
    The decided ones:
    - A back-to-back trade is in a package of 3 legs. The package's own trade (its trade ID is the `packageId`) is
-     the client's leg, in a portfolio ending with `_BTB`. Every value is that trade's, but the portfolios.
-   - `riskPortfolio`: the trade's `portfolioId` when it is in no package; for a package, the `portfolioId` of the
-     legs that does not end with `_BTB` (when there are several, the Sample Trade's, to confirm). `portfolioId` is
-     the same, one portfolio for both as the Excel's rows give one (to confirm for a package). `btbPortfolio` (BTB
-     Portfolio) is the package trade's `portfolioId`. `btbType` is its `packageType`, `BTB3` as `BTB-3`.
+     the client's leg. Every value is that trade's, but the portfolios.
+   - `btbPortfolio` (BTB Portfolio) is the package trade's `portfolioId`, whatever its name (the user).
+     `riskPortfolio`: the trade's `portfolioId` when it is in no package; for a package, the `portfolioId` of the
+     other two legs that is not the package trade's (when they have two, the Sample Trade's, to confirm; when they
+     have none, missing). `portfolioId` is the same, one portfolio for both as the Excel's rows give one (to confirm
+     for a package). `btbType` is the package trade's `packageType`, `BTB3` as `BTB-3`.
    - The payload and the report keep the old system's portfolios, which MO compares with the trade; the case's file
      gets OREO's, mapped when it is written. `--portfolios` (required to write a case file) is the seed Excel: its
      sheet with an `Oreo port` column, OREO's portfolio, the old system's in the column before (an `.xlsx`, or that
-     sheet saved as CSV when its label encrypts the file). The rules above pick the old system's portfolio (by its
-     `_BTB` suffix); the map gives OREO's, matched without case or surrounding spaces. A portfolio the map does not
+     sheet saved as CSV when its label encrypts the file). The rules above pick the old system's portfolio by the
+     package trade; the map gives OREO's, matched without case or surrounding spaces. A portfolio the map does not
      give, or gives two of, is `null` in the case's file (printed `invalid`), whose booking is refused until the map
      or the file gives it. A portfolio already OREO's (in the map's column) stays.
    - `direction`: the sign of the package trade's `quantity`, above 0 `Buy`, below 0 `Sell`.
