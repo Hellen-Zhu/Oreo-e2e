@@ -54,7 +54,7 @@ import java.util.regex.Pattern;
  *       case's are its own file, {@code seed/cases/<case ID>.json} (git-ignored), {@code
  *       {"sampleTrade"?, "request"?, "eventRequest"?}}, whose {@code request} and {@code eventRequest} go over the
  *       entry's ({@link #catalog()} only; {@link #load} reads the catalog alone). A booking needs that file, with
- *       the case's portfolio and risk portfolio ({@link #requireOwnValues}).</li>
+ *       the case's portfolio and risk portfolio, and its case ID as {@code comment} ({@link #requireOwnValues}).</li>
  *   <li>A variant ({@code variants}, by name: {@code {"setup": ...}}) books a pair with another body: StepIn Full,
  *       StepIn Partial.</li>
  *   <li>An event row is a seed case too ({@code SEED-EVENT-001}): its event is booked with the request of an E2E
@@ -275,8 +275,9 @@ public final class SeedData {
     /**
      * Refuses booking seed case {@code caseId} unless its own file ({@link #LOCAL_CASES}) gives its portfolio and risk
      * portfolio ({@code request.basic}): the catalog holds no SIT value, so without them the booking would send the
-     * setup body's. Called before a booking (the seed steps), never by {@link #forCase}: the offline checks resolve
-     * every case where none has a file (the public copy).
+     * setup body's; and its {@code comment}, the case ID, so that the booked trade's Comment names its seed case.
+     * Called before a booking (the seed steps), never by {@link #forCase}: the offline checks resolve every case
+     * where none has a file (the public copy).
      *
      * @throws IllegalStateException naming the file and what it lacks
      */
@@ -286,7 +287,8 @@ public final class SeedData {
         if (own == NO_LOCAL) {
             throw new IllegalStateException("[Seed] " + caseId + ": no " + file + " on the classpath, so no SIT values"
                     + " (" + CATALOG + " holds none): write it, {\"request\": {\"basic\": {\"portfolioId\": ...,"
-                    + " \"riskPortfolio\": ...}}} at least, before booking (docs/sit-seed.md)");
+                    + " \"riskPortfolio\": ..., \"comment\": \"" + caseId + "\"}}} at least, before booking"
+                    + " (docs/sit-seed.md)");
         }
         JsonNode basic = own.request().path("basic");
         for (String field : List.of("portfolioId", "riskPortfolio")) {
@@ -294,6 +296,11 @@ public final class SeedData {
                 throw new IllegalStateException("[Seed] " + file + " gives no request.basic." + field
                         + ": the booking would send the setup body's; give it before booking");
             }
+        }
+        if (!caseId.equals(basic.path("comment").asText(null))) {
+            throw new IllegalStateException("[Seed] " + file + " gives request.basic.comment "
+                    + (basic.hasNonNull("comment") ? "'" + basic.get("comment").asText() + "'" : "none")
+                    + ", not its case ID: give \"comment\": \"" + caseId + "\", the booked trade's Comment");
         }
     }
 

@@ -100,15 +100,18 @@ case sends of its own:
   event sends its E2E case's request. The manifest and the report carry the portfolio and risk portfolio each booking
   sent.
 - **A case's real values: `seed/cases/<case ID>.json`**, one file per case, git-ignored (the whole folder), never
-  in the catalog: `{"sampleTrade": "<the old system's trade ID>", "request": {...}, "eventRequest": {...}}`. The seed
+  in the catalog: `{"sampleTrade": "<the old system's trade ID>", "request": {"basic": {..., "comment": "<case ID>"}},
+  "eventRequest": {...}}`. The seed
   (`SeedData.catalog()`) merges its `request` and `eventRequest` over the catalog entry's, as the entry goes over the
   setup body (objects deeply, `null` deletes); its dat file and body stay in the catalog. The catalog keeps the
   structure, small and committed, and the company copy never changes it: a pull meets no local change, and one case
-  is one file to read. **A booking needs its case's file, giving `request.basic.portfolioId` and
-  `request.basic.riskPortfolio`** (the UI fills the risk portfolio from the portfolio; the API takes it as sent):
+  is one file to read. **A booking needs its case's file, giving `request.basic.portfolioId`,
+  `request.basic.riskPortfolio` and `request.basic.comment`, its case ID** (the UI fills the risk portfolio from the
+  portfolio; the API takes it as sent; the comment is the booked trade's Comment, which names its seed case in SIT):
   without them nothing is sent and the manifest has the booking as `failed`, saying what is missing
   (`SeedData.requireOwnValues`); the setup body's portfolio is never booked. The offline checks do not ask for the
-  files, which the public copy has none of. `legacy_trade_payload.py` writes these files (step 2 below), and its
+  files, which the public copy has none of; a file there must give its own case ID as comment (`SeedDataTest`: a
+  file copied from another case's). `legacy_trade_payload.py` writes these files (step 2 below), and its
   `--from-cases <file>` writes them once from the `cases` of a catalog holding real values, a `cases.local.json` or
   an earlier `cases.json`, leaving out any value a committed catalog had (a placeholder), with OREO's portfolios
   (`--portfolios`, step 2 below). A case the script writes
@@ -156,8 +159,8 @@ mvn -Ptest-data process-test-classes -DskipTests "-Dexec.args=seed-report"
 Pick the cases of a run with `--name` (one case, `^\[SEED-TRADE-001\].*$`, or several, `^\[SEED-TRADE-(001|007)\].*$`)
 or `--tags`, not by editing the features. A row commented out (`# | SEED-TRADE-002 | ...`) is left out of the run and
 still counts as the row of its `cases` entry. A case books only with its own file, `seed/cases/<case ID>.json`,
-giving its portfolio and risk portfolio: one without fails before anything is sent. `seed-report` reports what a run
-booked, however few cases it ran.
+giving its portfolio, risk portfolio and its case ID as comment: one without fails before anything is sent.
+`seed-report` reports what a run booked, however few cases it ran.
 `-Ptest-data` runs the test data's unit tests before the tool; `-DskipTests` skips them when only the report is
 wanted.
 
@@ -334,6 +337,8 @@ too, from the old system's trade query (the one its blotter calls).
    - `shellId` is never sent: a booking sends none. `structureId` (`murexStructureId`): the old system's `"0"` is no
      ID, not sent.
    - `counterpartyName` is `customerCode`; `counterpartyFmId` is `customerAccount`, to confirm.
+   - `comment`: the old trade's `comments` in the payload and the report; its case file sends the case ID instead
+     (the user), so the booked trade's Comment names its seed case.
    - `breakClause` and `manualConfo` are booleans; `settlementMethod` and `manualConfo` are fields of `basic`, not
      UDFs. `xvaSuppression` is `false` and `notionalCurrency` `""`, whatever the trade has; a field or tag of the
      trade named like `XVA` or `SUPPRESS` makes the `xvaSuppression` row a warning, to match by hand.

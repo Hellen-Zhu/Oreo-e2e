@@ -140,6 +140,9 @@ public class SeedDataTest {
                 assertTrue(SeedData.LOCAL_CASES + name + ": a case's file is <seed case ID>" + SeedData.LOCAL
                         + " of a row of the seed features", name.endsWith(SeedData.LOCAL)
                         && (cases.contains(caseId) || commentedOut.contains(caseId)));
+                assertEquals(SeedData.LOCAL_CASES + name + ": request.basic.comment is its case ID, the booked"
+                        + " trade's Comment (a file copied from another case's?)", caseId,
+                        Json.parse(Files.readString(file)).path("request").path("basic").path("comment").asText(null));
             }
         }
     }
@@ -474,10 +477,16 @@ public class SeedDataTest {
     }
 
     @Test
-    public void aBookingNeedsItsCasesOwnPortfolios() throws Exception {
+    public void aBookingNeedsItsCasesOwnPortfoliosAndItsCaseIdAsComment() throws Exception {
         Map<String, JsonNode> files = Map.of(
                 "SEED-TRADE-001", Json.parse("""
-                        {"sampleTrade": "T1", "request": {"basic": {"portfolioId": "P1", "riskPortfolio": "P1"}}}"""),
+                        {"sampleTrade": "T1", "request": {"basic": {"portfolioId": "P1", "riskPortfolio": "P1",
+                                                                    "comment": "SEED-TRADE-001"}}}"""),
+                "SEED-TRADE-006", Json.parse("""
+                        {"request": {"basic": {"portfolioId": "P6", "riskPortfolio": "P6"}}}"""),
+                "SEED-TRADE-007", Json.parse("""
+                        {"request": {"basic": {"portfolioId": "P7", "riskPortfolio": "P7",
+                                               "comment": "SEED-TRADE-001"}}}"""),
                 "SEED-TRADE-002", Json.parse("""
                         {"request": {"basic": {"portfolioId": "P2", "riskPortfolio": " "}}}"""),
                 "SEED-TRADE-003", Json.parse("""
@@ -493,7 +502,10 @@ public class SeedDataTest {
                 {"SEED-TRADE-003", "seed/cases/SEED-TRADE-003.json gives no request.basic.portfolioId"},
                 {"SEED-TRADE-004", "SEED-TRADE-004: no seed/cases/SEED-TRADE-004.json"},
                 // as legacy_trade_payload.py writes a portfolio its map does not give
-                {"SEED-TRADE-005", "seed/cases/SEED-TRADE-005.json gives no request.basic.portfolioId"}}) {
+                {"SEED-TRADE-005", "seed/cases/SEED-TRADE-005.json gives no request.basic.portfolioId"},
+                {"SEED-TRADE-006", "seed/cases/SEED-TRADE-006.json gives request.basic.comment none, not its case ID"},
+                // a file copied from another case's
+                {"SEED-TRADE-007", "gives request.basic.comment 'SEED-TRADE-001', not its case ID"}}) {
             try {
                 catalog.requireOwnValues(refused[0]);
                 fail(refused[0] + " is refused (the catalog's values do not count)");
