@@ -10,7 +10,7 @@ package. This script turns each trade given into the fields a case's request set
                          their label)
   <out>/report.csv       a row per trade and field: the value sent, the old system's value as read, where it is read
                          from and a status (below); a row with no field is a trade left out
-  <cases>/<case ID>.local.json  {"sampleTrade": <trade ID>, "request": {...}}: the case's real SIT values, which
+  <cases>/<case ID>.json  {"sampleTrade": <trade ID>, "request": {...}}: the case's real SIT values, which
                          the seed merges over its catalog entry (seed/cases/ of the project, git-ignored; --cases):
                          the payload merged over the file's own request (objects merge, anything else replaces), a
                          step-in case's without udf (it would replace its variant's). A copy of the script outside
@@ -54,7 +54,7 @@ from legacy_trade_fetch import CASE, OUT as RESPONSES, file_name, read_trades, t
 
 PAYLOADS = Path(__file__).resolve().parent / "seed-payloads"   # beside this script; git-ignored
 CATALOG = Path(__file__).resolve().parent.parent / "src" / "test" / "resources" / "seed" / "catalog.json"
-CASES = CATALOG.parent / "cases"    # <case ID>.local.json, each case's real SIT values (SeedData); git-ignored
+CASES = CATALOG.parent / "cases"    # <case ID>.json, each case's real SIT values (SeedData); git-ignored
 COLUMNS = ["tradeId", "case", "packageId", "field", "label", "value", "legacy", "from", "status", "note"]
 BTB = "_BTB"
 SENT = ("rule", "to confirm", "warning")
@@ -516,9 +516,9 @@ def merged(base, patch):
 
 def write_case(folder: Path, case: str, trade_id: str | None, request: dict | None,
                event_request: dict | None = None) -> Path:
-    """Case's own file, <folder>/<case ID>.local.json: request and event_request merged over the file's own (objects
+    """Case's own file, <folder>/<case ID>.json: request and event_request merged over the file's own (objects
     merge, anything else replaces), the Sample Trade's ID first; the seed sends no scbEntity."""
-    file = folder / f"{case}.local.json"
+    file = folder / f"{case}.json"
     old = read_json(file) if file.is_file() else None
     old = old if isinstance(old, dict) else {}
     new = {k: v for k, v in old.items() if k == "_comment"}
@@ -620,7 +620,7 @@ def main() -> int:
     p.add_argument("--dir", type=Path, default=RESPONSES, help=f"where the fetch wrote (default {RESPONSES})")
     p.add_argument("--out", type=Path, default=PAYLOADS, help=f"where the payloads go (default {PAYLOADS})")
     p.add_argument("--cases", type=Path, default=CASES if CASES.parent.is_dir() else None,
-                   help=f"where each case's <case ID>.local.json goes (default {CASES}, when the project is there)")
+                   help=f"where each case's <case ID>.json goes (default {CASES}, when the project is there)")
     p.add_argument("--from-cases", type=Path, help="write the case files from the \"cases\" of this file (a catalog,"
                                                    " cases.local.json, an earlier cases.json) and stop")
     p.add_argument("--rules", action="store_true", help="print the rules as a Markdown table and stop")
@@ -696,7 +696,7 @@ def main() -> int:
     print(f"\n{out}: report.csv " + ", ".join(f"{n} {s}" for s, n in sorted(counts.items()))
           + (f"; {with_case} case file(s) in {args.cases}" if with_case else "" if args.cases else
              "; no seed/cases folder of the project (--cases): copy each payload's basic into"
-             " seed/cases/<case ID>.local.json as its request")
+             " seed/cases/<case ID>.json as its request")
           + (f"; {failed} failed" if failed else ""))
     return 1 if failed else 0
 

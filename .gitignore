@@ -25,8 +25,10 @@ settings.xml
 # Agent workflow state (story text may be internal)
 .ai-sdlc/
 
-# Real SIT values for the seed (docs/sit-seed.md): never committed
+# Real SIT values for the seed (docs/sit-seed.md): never committed. Each case's own file, seed/cases/<case ID>.json,
+# is the whole folder; *.local.json the rest (cases.local.json)
 **/*.local.json
+src/test/resources/seed/cases/
 # The old system's trades for the seed (docs/sit-seed.md): the list of real trade IDs, the query template (it names
 # the user), and what legacy_trade_fetch.py and legacy_trade_payload.py write (seed-response/ and seed-payloads/
 # beside them by default; seed-legacy/ of earlier runs)

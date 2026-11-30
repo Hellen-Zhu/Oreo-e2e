@@ -99,7 +99,7 @@ case sends of its own:
   stops the catalog from loading. An event case books its new trade with the portfolios of its own file, and its
   event sends its E2E case's request. The manifest and the report carry the portfolio and risk portfolio each booking
   sent.
-- **A case's real values: `seed/cases/<case ID>.local.json`**, one file per case, git-ignored (`*.local.json`), never
+- **A case's real values: `seed/cases/<case ID>.json`**, one file per case, git-ignored (the whole folder), never
   in the catalog: `{"sampleTrade": "<the old system's trade ID>", "request": {...}, "eventRequest": {...}}`. The seed
   (`SeedData.catalog()`) merges its `request` and `eventRequest` over the catalog entry's, as the entry goes over the
   setup body (objects deeply, `null` deletes); its dat file and body stay in the catalog. The catalog keeps the
@@ -111,7 +111,7 @@ case sends of its own:
   files, which the public copy has none of. `legacy_trade_payload.py` writes these files (step 2 below), and its
   `--from-cases <file>` writes them once from the `cases` of a catalog holding real values, a `cases.local.json` or
   an earlier `cases.json`, leaving out any value a committed catalog had (a placeholder). A case the script writes
-  no file for (not in the trades file) gets it by hand. Each file must be `<case ID>.local.json` of a row of the
+  no file for (not in the trades file) gets it by hand. Each file must be `<case ID>.json` of a row of the
   features, and a value starting with `TODO` refuses its booking (`SeedDataTest`). A case file or setup `byProduct`
   that still sets `scbEntity` sends it: delete it there.
 - **Times**: every booking sends `basic.effectiveTimestamp` as the booking's time (`2026-11-20T11:42:59Z`) and
@@ -154,7 +154,7 @@ mvn -Ptest-data process-test-classes -DskipTests "-Dexec.args=seed-report"
 
 Pick the cases of a run with `--name` (one case, `^\[SEED-TRADE-001\].*$`, or several, `^\[SEED-TRADE-(001|007)\].*$`)
 or `--tags`, not by editing the features. A row commented out (`# | SEED-TRADE-002 | ...`) is left out of the run and
-still counts as the row of its `cases` entry. A case books only with its own file, `seed/cases/<case ID>.local.json`,
+still counts as the row of its `cases` entry. A case books only with its own file, `seed/cases/<case ID>.json`,
 giving its portfolio and risk portfolio: one without fails before anything is sent. `seed-report` reports what a run
 booked, however few cases it ran.
 `-Ptest-data` runs the test data's unit tests before the tool; `-DskipTests` skips them when only the report is
@@ -294,7 +294,7 @@ too, from the old system's trade query (the one its blotter calls).
      the setup body, in the booking page's order, then `basic.udf`;
    - `report.csv`, a row per trade and field: the value sent, the old system's value as read, where from, a status
      and a note. It goes to MO with the seed report;
-   - for each trade with a case, its case file `seed/cases/<case ID>.local.json` (`--cases` names another folder):
+   - for each trade with a case, its case file `seed/cases/<case ID>.json` (`--cases` names another folder):
      the payload merged over the file's own `request` (objects merge, anything else replaces; a field set by hand
      and not in the payload stays), with the trade's ID as `sampleTrade`. Book with it as it is: nothing to copy
      into the catalog. A step-in case's payload goes in without its `udf`, which would replace its variant's. A copy
@@ -361,7 +361,7 @@ rows whose field is to confirm or not known.
   after an SIT refresh), for example from a manual pipeline job with `OREO_SEED_ENV` and a `--tags` filter as
   parameters. Keep each run's CSV with the release it supported.
 - **Never commit** manifests, reports, real trade IDs, entities or portfolios. Real values for SIT go into
-  `seed/cases/<case ID>.local.json` (git-ignored; or a setup's `byProduct`) on the company copy only.
+  `seed/cases/<case ID>.json` (git-ignored; or a setup's `byProduct`) on the company copy only.
 - **A failing seed is a signal.** A product that no longer books in SIT is worth raising, like a failing case.
 
 ## Open

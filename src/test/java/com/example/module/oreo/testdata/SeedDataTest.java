@@ -456,12 +456,12 @@ public class SeedDataTest {
                         null))).path("basic").path("riskPortfolio").asText());
         for (String[] bad : new String[][] {
                 {"""
-                 {"dat": "x.dat"}""", "seed/cases/SEED-TRADE-003.local.json: no key 'dat'"},
+                 {"dat": "x.dat"}""", "seed/cases/SEED-TRADE-003.json: no key 'dat'"},
                 {"""
-                 {"request": []}""", "seed/cases/SEED-TRADE-003.local.json: {\"sampleTrade\""},
+                 {"request": []}""", "seed/cases/SEED-TRADE-003.json: {\"sampleTrade\""},
                 {"""
                  {"request": {"basic": {"portfolioId": "TODO the portfolio"}}}""",
-                 "SEED-TRADE-003.local.json: request.basic.portfolioId is still TODO"}}) {
+                 "SEED-TRADE-003.json: request.basic.portfolioId is still TODO"}}) {
             SeedData withBad = SeedData.fromJson("t.json", Json.parse(catalogJson),
                     id -> id.equals("SEED-TRADE-003") ? Json.parse(bad[0]) : null);
             try {
@@ -487,9 +487,9 @@ public class SeedDataTest {
                 files::get);
         catalog.requireOwnValues("SEED-TRADE-001");
         for (String[] refused : new String[][] {
-                {"SEED-TRADE-002", "seed/cases/SEED-TRADE-002.local.json gives no request.basic.riskPortfolio"},
-                {"SEED-TRADE-003", "seed/cases/SEED-TRADE-003.local.json gives no request.basic.portfolioId"},
-                {"SEED-TRADE-004", "SEED-TRADE-004: no seed/cases/SEED-TRADE-004.local.json"}}) {
+                {"SEED-TRADE-002", "seed/cases/SEED-TRADE-002.json gives no request.basic.riskPortfolio"},
+                {"SEED-TRADE-003", "seed/cases/SEED-TRADE-003.json gives no request.basic.portfolioId"},
+                {"SEED-TRADE-004", "SEED-TRADE-004: no seed/cases/SEED-TRADE-004.json"}}) {
             try {
                 catalog.requireOwnValues(refused[0]);
                 fail(refused[0] + " is refused (the catalog's values do not count)");

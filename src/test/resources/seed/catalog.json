@@ -22,7 +22,7 @@
   },
   "trades": [],
   "cases": {
-    "_comment": "Per seed case, only what every copy shares: dat (its own dat file, in seed/dat/<C>/; an event or step-in case must name one), setup (another body), request and eventRequest (fields every copy sends, over the setup body and over its event's request). A case's SIT values, its portfolio and risk portfolio among them, are its own file, seed/cases/<case ID>.local.json (git-ignored), merged over its entry; never put them in here. A booking whose file is missing or gives no basic.portfolioId and basic.riskPortfolio is refused. A case with nothing here has no entry. A step-in case (SEED-STEPIN-001) is booked with its variant's body; an event case books its trade, then its event with its E2E case's request.",
+    "_comment": "Per seed case, only what every copy shares: dat (its own dat file, in seed/dat/<C>/; an event or step-in case must name one), setup (another body), request and eventRequest (fields every copy sends, over the setup body and over its event's request). A case's SIT values, its portfolio and risk portfolio among them, are its own file, seed/cases/<case ID>.json (git-ignored), merged over its entry; never put them in here. A booking whose file is missing or gives no basic.portfolioId and basic.riskPortfolio is refused. A case with nothing here has no entry. A step-in case (SEED-STEPIN-001) is booked with its variant's body; an event case books its trade, then its event with its E2E case's request.",
     "SEED-TRADE-008": { "dat": "FX_BO_MULTIDIGI_Precious.dat" },
     "SEED-EVENT-001": { "dat": "allocation-full.dat" },
     "SEED-EVENT-002": { "dat": "amendment.dat" },

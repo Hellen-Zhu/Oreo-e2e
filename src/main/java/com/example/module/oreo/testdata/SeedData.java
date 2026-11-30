@@ -51,7 +51,7 @@ import java.util.regex.Pattern;
  *       deletes); the seed sends no {@code basic.scbEntity}. An event case ({@code SEED-EVENT-001}) books its trade
  *       with it too, and its {@code eventRequest} is merged the same way over the event's request. Its {@code dat}
  *       ({@code seed/dat/<C>/<dat>}) and {@code setup} win over {@code trades}. The catalog holds no SIT value: a
- *       case's are its own file, {@code seed/cases/<case ID>.local.json} (git-ignored), {@code
+ *       case's are its own file, {@code seed/cases/<case ID>.json} (git-ignored), {@code
  *       {"sampleTrade"?, "request"?, "eventRequest"?}}, whose {@code request} and {@code eventRequest} go over the
  *       entry's ({@link #catalog()} only; {@link #load} reads the catalog alone). A booking needs that file, with
  *       the case's portfolio and risk portfolio ({@link #requireOwnValues}).</li>
@@ -70,9 +70,9 @@ public final class SeedData {
     public static final String DEFAULT_SETUP = "trade-create";
     /** Where the seed's dat files are, {@code seed/dat/<C>/}, registered composition or not. */
     public static final String SEED_DAT_DIR = "seed/dat/";
-    /** Where a case's real SIT values are, git-ignored: {@code seed/cases/<case ID>.local.json}. */
+    /** Where a case's real SIT values are, git-ignored: {@code seed/cases/<case ID>.json}. */
     public static final String LOCAL_CASES = "seed/cases/";
-    public static final String LOCAL = ".local.json";
+    public static final String LOCAL = ".json";
     private static final Set<String> LOCAL_KEYS = Set.of(JsonLayers.COMMENT, "sampleTrade", "request", "eventRequest");
     private static final String PRODUCT = "<product_type>";
     private static final Pattern NAME = Pattern.compile("[a-z0-9][a-z0-9-]*");
@@ -165,7 +165,7 @@ public final class SeedData {
         }
     }
 
-    /** Case {@code caseId}'s local file on the classpath, {@code seed/cases/<case ID>.local.json}, or {@code null}. */
+    /** Case {@code caseId}'s local file on the classpath, {@code seed/cases/<case ID>.json}, or {@code null}. */
     private static JsonNode localFile(String caseId) {
         String resource = LOCAL_CASES + caseId + LOCAL;
         if (SeedData.class.getClassLoader().getResource(resource) == null) return null;
