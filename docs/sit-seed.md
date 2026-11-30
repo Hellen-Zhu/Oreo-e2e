@@ -297,10 +297,14 @@ too, from the old system's trade query (the one its blotter calls).
      the same, as the catalog's cases have it (to confirm for a package). `btbPortfolio` (BTB Portfolio) is the
      package trade's `portfolioId`. `btbType` is its `packageType`, `BTB3` as `BTB-3`.
    - `direction`: the sign of the package trade's `quantity`, above 0 `Buy`, below 0 `Sell`.
-   - `ci` (CI) is `vmc` + `hardMargin` (AR + NR) as they are sent; with either not sent, it is not sent.
-   - `marketer` is the first of the `marketers`' IDs: a booking sends both. A marketer's `revenueShare` is the
-     `MARKETERS` tag's value (a share for the one marketer, `<ID>:<share>` pairs or a JSON list; its format to
-     confirm), else its `percent`.
+   - `ci` (CI) is `vmc` + `hardMargin` (AR + NR) as they are sent; with either not sent, it is not sent. The old
+     trade's own `ci` is a check: when it is not the sum, the row is to confirm. A trade booked on the old page with
+     typed values had tags `CI` = `VMC` + `HARD_MARGIN`, all positive; `hardMargin` is a tag only.
+   - `marketer` is the first of the `marketers`' IDs: a booking sends both. A marketer's `revenueShare` is its share
+     in the `MARKETERS` tag, a JSON list of `[<ID>, <share>]` (as a trade booked on the old page has it); a value in
+     another form is reported and the marketer's `percent` sent. The old system's IDs are `ae_<digits>`, OREO's
+     digits: they are sent as they are, to confirm.
+   - `shellId` (`shellTicketId`) and `structureId` (`murexStructureId`): the old system's `"0"` is no ID, not sent.
    - `counterpartyFmId` is `customerAccount` and `counterpartyName` `customerCode`, both to confirm.
    - `breakClause` and `manualConfo` are booleans; `settlementMethod` and `manualConfo` are fields of `basic`, not
      UDFs. `xvaSuppression` is `false` and `notionalCurrency` `""`, whatever the trade has; a field or tag of the
@@ -310,7 +314,10 @@ too, from the old system's trade query (the one its blotter calls).
      Receive; the side's request field is not known, so it is reported, not sent.
    - Advanced UDF: a tag whose name is a UDF label of the booking page, compared by letters and digits only
      (`TRANCHE_ID` is `TRANCHE ID`), goes into `basic.udf` as `{"key": <the tag's name>, "value", "type": "Date" |
-     "Text"}`. Its key and type are to confirm. A user-defined tag with no such label is reported as open.
+     "Text"}`. Its key and type are to confirm. A user-defined tag with no such label is reported as open. A trade
+     booked on the old page's User Defined Tags tab showed two labels written otherwise in its tags (`UDF_TAGS`):
+     `WM_DECISION_ID` is the tag `DECISION_MAKER` (by elimination), INDEP AMTCCY is `IND_AMTCCY` (it and INDEP AMT
+     are `iaCcy` and `ia`, not UDFs). An empty field makes no tag.
 
    Statuses:
    - `rule`: decided, sent.
@@ -342,7 +349,11 @@ rows whose field is to confirm or not known.
 - The mapping to the old system (`RULES` of `legacy_trade_payload.py`) is read from the field names of one
   response, the Excel and the labels of both booking pages: its rows to confirm are to confirm with MO. Open: the
   request field of the premium's Pay / Receive, of the Logical Package ID and of the Contract and Accounting
-  Typology; the counterparty's fields; the `MARKETERS` tag's format; the UDF keys and types; the marketers' IDs.
+  Typology; the counterparty's fields; the UDF keys and types (`DECISION_MAKER`, `INDEP_AMT` and
+  `Initial_Spot_Price` are Numeric tags); the marketers' IDs (`ae_` or not); the source of `settlementMethod` (the
+  tag `ta_physical`?) and of `manualConfo`; which of AR and NR is `vmc` (the trade booked on the old page proves
+  only their sum). Most of its fields were typed `123`: matched by name only, a booking with a different value in
+  each would prove them.
 - The old system returns a trade's current version, an amended trade's latest, as Cortex exports its dat file: MO
   compares with that version.
 - The Excel's events and the catalog: Withdrawal is `withdrawal` (Cancellation), Amendment is `amendment` (`via:

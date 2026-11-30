@@ -114,31 +114,16 @@ def absolute(raw):
     return abs(number(raw))
 
 
-def shares(raw, ids: list[str]) -> dict:
-    """The MARKETERS tag's value as each marketer's share by ID: a number (the one marketer's), <ID>:<share> or
-    <ID>=<share> pairs, or a JSON list of {marketer, value}."""
-    if isinstance(raw, str) and raw.strip()[:1] in ("[", "{"):
-        try:
-            raw = json.loads(raw)
-        except ValueError:
-            pass
-    if isinstance(raw, (dict, list)):
-        out = {}
-        for e in raw if isinstance(raw, list) else [raw]:
-            if isinstance(e, dict) and (e.get("marketer") or e.get("marketerId")):
-                share = e.get("value", e.get("percent"))
-                if not empty(share):
-                    out[str(e.get("marketer") or e.get("marketerId"))] = number(share)
-        return out
-    plain = str(raw).strip().rstrip("%").strip()
-    if re.fullmatch(r"-?[\d.,]+", plain):
-        if len(ids) != 1:
-            raise Unconvertible(f"one share for {len(ids)} marketers")
-        return {ids[0]: number(plain)}
-    pairs = re.findall(r"([^\s:=;,|]+)\s*[:=]\s*(-?[\d.]+)", str(raw))
-    if not pairs:
-        raise Unconvertible("neither a share nor <ID>:<share> pairs")
-    return {k: number(v) for k, v in pairs}
+def shares(raw) -> dict:
+    """The MARKETERS tag's value, a JSON list of [<marketer ID>, <share>] ([["ae_1234567",100.0]] in a trade booked
+    on the old system's page), as each marketer's share by ID."""
+    try:
+        pairs = json.loads(raw) if isinstance(raw, str) else raw
+    except ValueError:
+        raise Unconvertible("not JSON") from None
+    if not isinstance(pairs, list) or not all(isinstance(p, list) and len(p) == 2 for p in pairs):
+        raise Unconvertible("not a list of [ID, share]")
+    return {str(p[0]): number(p[1]) for p in pairs}
 
 
 def marketers(raw):
@@ -295,7 +280,7 @@ def coverage(t: Legacy, sent: dict):
     raw = None
     try:
         raw = read(t.main, "tag:MARKETERS")
-        by_id = shares(raw, ids) if raw is not None else {}
+        by_id = shares(raw) if raw is not None else {}
     except Unconvertible as e:
         by_id, note = {}, f"MARKETERS {raw if raw is not None else ''} not read ({e}): percent sent; {note}"
     if by_id:
@@ -323,8 +308,12 @@ def total_ci(t: Legacy, sent: dict):
     if absent:
         return "vmc + hardMargin", None, "missing", f"no {' or '.join(absent)} sent"
     vmc, margin = sent["vmc"], sent["hardMargin"]
-    return ("vmc + hardMargin", Decimal(str(vmc)) + Decimal(str(margin)), "rule",
-            f"AR + NR: {vmc} + {margin}; to confirm as vmc and hardMargin are")
+    total = Decimal(str(vmc)) + Decimal(str(margin))
+    note = f"AR + NR: {vmc} + {margin}; to confirm as vmc and hardMargin are"
+    _, old = first(t.main, ["ci", "tag:CI"])   # the old trade's own CI, a check
+    if old is not None and str(old).replace(".", "", 1).lstrip("-").isdigit() and number(old) != number(total):
+        return "vmc + hardMargin", total, "to confirm", f"{note}; the old trade's ci is {old}, not the sum"
+    return "vmc + hardMargin", total, "rule", note + ("; as the old trade's ci" if old is not None else "")
 
 
 def named(trade: dict, words: list[str]) -> list[str]:
@@ -376,17 +365,21 @@ RULES = [
     ("premiumCurrency", "Premium: CCY", ["premiumCurrency", "tag:ta_premiumCurrency"], text, "rule", ""),
     ("premiumDate", "Premium Date", ["premiumDate", "tag:ta_premiumDate"], day, "to confirm", "as the deal date"),
     ("marketers", "Coverage / Booking Marketer, %", coverage, marketers, "to confirm",
-     "all COVERAGE; revenueShare: MARKETERS' value (the user); the IDs and the Booking Marketer's type to confirm"),
+     "all COVERAGE; revenueShare: MARKETERS' value (the user); the IDs (the old system's ae_<digits>, OREO's"
+     " digits) and the Booking Marketer's type to confirm"),
     ("marketer", "", marketer, text, "to confirm", "a booking sends it beside marketers, the same ID"),
     ("", "Execution Marketer", None, None, "open", "no source (the Excel)"),
     ("hardMargin", "NR", ["tag:HARD_MARGIN", "hardMargin"], number, "to confirm",
-     "the Excel: NR is HARD_MARGIN (marked ??); negative in the old system"),
-    ("vmc", "AR", ["vmc", "tag:VMC"], number, "to confirm", "the Excel: AR is vmc; negative in the old system"),
+     "the Excel: NR is HARD_MARGIN (marked ??); a trade booked on the old page: HARD_MARGIN + VMC = CI"),
+    ("vmc", "AR", ["vmc", "tag:VMC"], number, "to confirm",
+     "the Excel: AR is vmc; sent with its sign (the Excel: negative, a trade booked on the old page: positive)"),
     ("ci", "CI", total_ci, number, "rule", "the page's total: AR + NR"),
-    ("ia", "IA", ["tag:INDEP AMT"], number, "to confirm", "the Excel: IA is INDEP AMT"),
-    ("iaCcy", "IA CCY", ["tag:INDEP AMTCCY"], text, "to confirm", "by the label"),
-    ("", "Logical Package ID", ["tag:STRUCT_ID"], text, "open", "the Excel: STRUCT_ID; the request field is not known"),
-    ("shellId", "Shell ID", ["shellTicketId"], text, "rule", ""),
+    ("ia", "IA", ["tag:INDEP AMT"], number, "to confirm", "the old page's INDEP AMT (tag INDEP_AMT)"),
+    ("iaCcy", "IA CCY", ["tag:IND_AMTCCY", "tag:INDEP AMTCCY"], text, "to confirm",
+     "the old page's INDEP AMTCCY, its tag IND_AMTCCY"),
+    ("", "Logical Package ID", ["tag:STRUCT_ID"], text, "open",
+     "the Excel: STRUCT_ID (\"0\" is none); the request field is not known"),
+    ("shellId", "Shell ID", ["shellTicketId"], text, "rule", "\"0\" is none"),
     ("cva", "CVA", ["tag:CVA", "cva"], number, "to confirm", "by the label"),
     ("fva", "FVA", ["tag:FVA", "fva"], number, "to confirm", "by the label (the Excel writes CVA)"),
     ("xvaSuppression", "", Default(False, ("XVA", "SUPPRESS")), None, "rule",
@@ -427,6 +420,8 @@ UDF_LABELS = ["WM_DECISION_ID", "TRANCHE ID", "CNTP SNAME", "ISIN", "LCH Clearin
               "Clearing Timestamp", "Clearing Status", "Clearing Org TradeId", "Clearing Org LEID",
               "Entity Clearing Org SCI FMID", "Swap Identifier Issuer ID", "CCP", "Initial Spot Price",
               "Purpose Code", "Product Category", "Payoff Type"]
+# A label whose tag in the old system has another name, as a trade booked on the old page shows them
+UDF_TAGS = {"WM_DECISION_ID": ["DECISION_MAKER"]}
 RULE_TAGS = {key(s[4:]) for r in RULES if isinstance(r[2], list) for s in r[2] if s.startswith("tag:")} | {
     key("MARKETERS")}   # read by coverage()
 
@@ -453,14 +448,15 @@ def rows_of(t: Legacy) -> tuple[dict, list[list]]:
         if field == "productId":
             legacy = trade.get("productId")
             note = f"the case's own; the trade's tradeType {trade.get('tradeType') or '(none)'}"
-        if field == "structureId" and str(legacy) == "0":
+        if field in ("structureId", "shellId") and str(legacy) == "0":   # the old system's "no ID"
             value, status = None, "missing"
         if status in SENT and field and value is not None:
             basic[field] = value
         rows.append([field, label, value, legacy, sources, status, note])
     udf = []
     for label in UDF_LABELS:
-        found = [tag for tag in tags(trade).get(key(label), []) if not empty(tag.get("value"))]
+        found = [tag for name in [label, *UDF_TAGS.get(label, [])] for tag in tags(trade).get(key(name), [])
+                 if not empty(tag.get("value"))]
         if found:
             tag = found[0]
             kind = "Date" if "DATE" in str(tag.get("dataType", "")).upper() else "Text"
@@ -468,8 +464,10 @@ def rows_of(t: Legacy) -> tuple[dict, list[list]]:
             others = {json.dumps(t["value"]) for t in found[1:]} - {json.dumps(tag["value"])}
             rows.append([f"udf.{tag['name']}", label, tag["value"], tag["value"], f"tag:{tag['name']}", "to confirm",
                          f"by the label; OREO's key and type ({kind}) to confirm"
+                         + (f"; the old tag is {tag['dataType']}" if tag.get("dataType") not in (None, "String")
+                            and kind == "Text" else "")
                          + (f"; other tags of the label: {', '.join(sorted(others))}" if others else "")])
-    matched = {key(label) for label in UDF_LABELS} | RULE_TAGS
+    matched = {key(n) for label in UDF_LABELS for n in [label, *UDF_TAGS.get(label, [])]} | RULE_TAGS
     for name, found in tags(trade).items():
         for tag in found:
             if tag.get("isUserDefinedTag") and name not in matched and not empty(tag.get("value")):
