@@ -68,6 +68,8 @@ the page with DevTools open, a mapping from the user or MO.
 ## 5. Output
 
 The payload files written, the counts by status, the rows that need MO and, when cases were given, the case files
-written, `seed/cases/<case ID>.json` (with the case ID as `comment`): the seed books with them as they are. A run
+written, `seed/cases/<case ID>.json` (with the case ID as `comment`): the seed books with them as they are. Name the
+deals the script moved (`moved`, `docs/sit-seed.md`) and each date it kept (`warning`): the user gives it in the
+case's file. A run
 outside the project writes none (its last line says so): each payload's `basic` goes into its case's file by hand
 (`docs/sit-seed.md`).

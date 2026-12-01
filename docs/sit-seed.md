@@ -121,8 +121,8 @@ case sends of its own:
   that still sets `scbEntity` sends it: delete it there.
 - **Times**: every booking sends `basic.effectiveTimestamp` as the booking's time (`2026-11-20T11:42:59Z`) and
   `basic.mifidExeTime` as the same instant (`2026-11-20T11:42:59.000Z`), as the trade ticket does. A case's `request`
-  that gives either keeps it (the script writes the old trade's deal date, below); `mifidExeTime` follows a given
-  `effectiveTimestamp`.
+  that gives either keeps it (the script writes the old trade's deal date, moved when it is after 2026-09-01,
+  below); `mifidExeTime` follows a given `effectiveTimestamp`.
 - **`variants`**: another body for any pair, by name (StepIn Full, StepIn Partial), the `variant` column. A step-in
   case (`SEED-STEPIN-001`) is booked with it and its own entry in `cases`: its dat file (`"dat": "stepin-full.dat"`,
   a file of `seed/dat/<C>/`, required as for an event case), and the portfolio and risk portfolio of its own file.
@@ -351,11 +351,18 @@ too, from the old system's trade query (the one its blotter calls).
      in the `MARKETERS` tag, a JSON list of `[<ID>, <share>]` (as a trade booked on the old page has it); a value in
      another form is reported and the marketer's `percent` sent. The old system's IDs are `ae_<digits>`, OREO's
      digits: they are sent as they are, to confirm.
-   - `cva` and `fva` are the trade's `cva` and `fva`; `contractTypology` (Contract Typology) is its `strategy` and
-     `accountingTypology` (Accounting Typology) its `typology`.
+   - `cva` and `fva` are the trade's `cva` and `fva`. OREO takes no Contract or Accounting Typology (the user): the
+     trade's `strategy` and `typology` and their tags are not read, and a case file loses an earlier run's
+     `contractTypology` and `accountingTypology`.
    - `effectiveTimestamp` is the old trade's `dealDate` as it is, which is UTC (the user): a time with no zone gets
      its `Z`, epoch milliseconds become ISO. A trade with no deal date, or a date with no time of day, gets the
      booking's time.
+   - A case file books no trade dealt after 2026-09-01 (`LATEST_DEAL_DATE`, the user): its `dealDate` becomes
+     2026-08-03 (`MOVED_DEAL_DATE`), and so does the date of `effectiveTimestamp` and of `mifidExeTime`, their time
+     of day and form kept. A `premiumDate` that was the deal date becomes 2026-08-03, one 2 days after it (calendar
+     days or weekdays) 2026-08-05; another is kept and printed as a warning, to give by hand, as is a time with no
+     date the script can read. Each move is printed (`moved`). The payload and the report keep the old trade's
+     dates.
    - `productId` is the old trade's `productId` in the payload (the user). A case file takes none: the seed books the
      product ID of its case (the Outline's), whatever a file gives.
    - `shellId` is never sent: a booking sends none. `logicalPackageId` (Logical Package ID) is the old trade's

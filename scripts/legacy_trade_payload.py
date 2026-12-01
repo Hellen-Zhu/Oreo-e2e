@@ -14,9 +14,10 @@ package. This script turns each trade given into the fields a case's request set
                          the seed merges over its catalog entry (seed/cases/ of the project, git-ignored; --cases):
                          the payload merged over the file's own request (objects merge, anything else replaces), a
                          step-in case's without udf (it would replace its variant's), its portfolios OREO's
-                         (below) and its comment the case ID (the booking's Comment names its seed case). A copy
-                         of the script outside the project writes none: copy each payload's basic into its case's
-                         file by hand, with OREO's portfolios and the case ID as comment
+                         (below), its comment the case ID (the booking's Comment names its seed case) and a deal
+                         after 2026-09-01 moved (below). A copy of the script outside the project writes none:
+                         copy each payload's basic into its case's file by hand, with OREO's portfolios and the
+                         case ID as comment
 
 --from-cases <file> instead writes the case files from the "cases" of a catalog, cases.local.json or an earlier
 cases.json, once: each case's request and eventRequest that no committed catalog had (its placeholders).
@@ -33,6 +34,13 @@ when the file is written, by the sheet with an "Oreo port" column (the old syste
 an .xlsx, or that sheet saved as CSV). A portfolio the map does not give, or gives several of, is null in the case's
 file (printed), whose booking is then refused until the map or the file gives it; one already OREO's (in the map's
 column) stays. --from-cases maps its portfolios the same way.
+
+A case's file books no trade dealt after LATEST_DEAL_DATE (2026-09-01): its dealDate becomes MOVED_DEAL_DATE
+(2026-08-03), and so does the date of effectiveTimestamp and of mifidExeTime (their time of day kept); a premiumDate
+that was the deal date becomes that day, one 2 days after it (calendar days or weekdays) 2026-08-05. Each move is
+printed (moved); a premiumDate otherwise is kept and printed as a warning. The payload and the report keep the old
+trade's dates. OREO takes no Contract or Accounting Typology: strategy, typology and their tags are not read, and a
+case's file loses an earlier run's.
 
 Statuses: rule (decided, sent), to confirm (sent, read from a label or a field name: to confirm with MO), warning
 (the default sent, but the old trade has a value like it: match it?), missing (the trade has no value: not sent),
@@ -65,7 +73,7 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -88,6 +96,10 @@ PORTFOLIO_FIELDS = ("portfolioId", "riskPortfolio", "btbPortfolio")
 OREO_PORT = "OREOPORT"      # key() of the header of OREO's portfolios in the seed Excel
 # The portfolio map (--portfolios): by the old system's portfolio in upper case, OREO's as the sheet gives them
 PORTFOLIOS: dict[str, list[str]] = {}
+# A case's file books no trade dealt after LATEST_DEAL_DATE (the user): it is dealt on MOVED_DEAL_DATE, the dates that
+# go with the deal date moved with it (with_moved_dates). The payload and the report keep the old trade's.
+LATEST_DEAL_DATE = "2026-09-01"
+MOVED_DEAL_DATE = "2026-08-03"
 
 
 class Unconvertible(ValueError):
@@ -463,10 +475,6 @@ RULES = [
      "the Excel: the deal date; sent as the old system has it"),
     ("excludeFromCsa", "Exclude from CSA", ["csaExcluded", "tag:CSA_EXCLUD"], boolean, "rule", ""),
     ("notionalCurrency", "", Default(""), None, "rule", "\"\", as a booking sends it (the user)"),
-    ("contractTypology", "Contract Typology", ["strategy", "tag:STRATEGY"], text, "rule",
-     "the old trade's strategy (the user, as the Excel)"),
-    ("accountingTypology", "Accounting Typology", ["typology", "tag:TYPOLOGY"], text, "rule",
-     "the old trade's typology (the user, as the Excel)"),
     ("", "Broker", ["broker", "tag:BROKER"], text, "open", "no mapping (the Excel)"),
     ("actorId", "", None, None, "booking", "the booking's user"),
     ("settlementMethod", "Settlement Method", ["tag:Settlement Method"], text, "to confirm",
@@ -485,8 +493,11 @@ UDF_LABELS = ["WM_DECISION_ID", "TRANCHE ID", "CNTP SNAME", "ISIN", "LCH Clearin
               "Purpose Code", "Product Category", "Payoff Type"]
 # A label whose tag in the old system has another name, as a trade booked on the old page shows them
 UDF_TAGS = {"WM_DECISION_ID": ["DECISION_MAKER"]}
+# Tags OREO takes no field for (the user: no Contract or Accounting Typology is sent): neither read nor reported as a
+# user-defined tag of no label
+NOT_SENT_TAGS = ["STRATEGY", "TYPOLOGY"]
 RULE_TAGS = {key(s[4:]) for r in RULES if isinstance(r[2], list) for s in r[2] if s.startswith("tag:")} | {
-    key("MARKETERS")}   # read by coverage()
+    key("MARKETERS")} | {key(name) for name in NOT_SENT_TAGS}   # MARKETERS: read by coverage()
 
 
 def rows_of(t: Legacy) -> tuple[dict, list[list]]:
@@ -632,6 +643,69 @@ def with_oreo_portfolios(request, case: str):
     return {**request, "basic": basic}
 
 
+def weekdays_after(day: date, n: int) -> date:
+    """day and n weekdays: Saturdays and Sundays skipped, no holiday calendar."""
+    while n:
+        day += timedelta(days=1)
+        n -= day.weekday() < 5
+    return day
+
+
+def with_day(value, new: date):
+    """value, a date or an instant as the old system gives it, on day new: its time of day and its form kept (epoch
+    milliseconds, ISO, yyyyMMdd, dd-MM-yyyy or dd/MM/yyyy, as day() reads them); None when it has no date in such a
+    form."""
+    text = str(value).strip()
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)) or re.fullmatch(r"\d{11,13}", text):
+        millis = int(value) if isinstance(value, (int, float)) else int(text)
+        old = datetime.fromtimestamp(millis / 1000, tz=timezone.utc).date()
+        millis += (new - old).days * 86_400_000
+        return millis if isinstance(value, (int, float)) else str(millis)
+    if re.match(r"\d{4}-\d{2}-\d{2}", text):
+        return new.isoformat() + text[10:]
+    m = re.match(r"\d{2}([-/])\d{2}\1\d{4}", text)
+    if m:
+        return new.strftime(f"%d{m[1]}%m{m[1]}%Y") + text[10:]
+    if re.match(r"\d{8}(?!\d)", text):
+        return new.strftime("%Y%m%d") + text[8:]
+    return None
+
+
+def with_moved_dates(basic: dict, case: str) -> dict:
+    """basic of a case's file dealt after LATEST_DEAL_DATE as dealt on MOVED_DEAL_DATE (the user): dealDate that day,
+    and the date of effectiveTimestamp and of mifidExeTime, their time of day kept; premiumDate that day when it was
+    the deal date, 2 weekdays later when it was 2 days after it (calendar days or weekdays). Each move is printed; a
+    premiumDate otherwise, or a time with no date it can read, stays and is printed, to give by hand."""
+    deal = basic.get("dealDate")
+    if not (isinstance(deal, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", deal) and deal > LATEST_DEAL_DATE):
+        return basic
+    old, new = date.fromisoformat(deal), date.fromisoformat(MOVED_DEAL_DATE)
+    basic, moved, kept = {**basic, "dealDate": MOVED_DEAL_DATE}, [f"dealDate {deal} -> {MOVED_DEAL_DATE}"], []
+    for field in ("effectiveTimestamp", "mifidExeTime"):
+        if basic.get(field) is not None:
+            value = with_day(basic[field], new)
+            if value is None:
+                kept.append(f"{field} {basic[field]!r} has no date it can read")
+            else:
+                moved.append(f"{field} {basic[field]} -> {value}")
+                basic[field] = value
+    premium = basic.get("premiumDate")
+    if premium is not None:
+        to = (new if premium == deal else weekdays_after(new, 2)
+              if premium in (str(old + timedelta(days=2)), str(weekdays_after(old, 2))) else None)
+        if to is None:
+            kept.append(f"premiumDate {premium} is neither the deal date {deal} nor 2 days after it")
+        else:
+            moved.append(f"premiumDate {premium} -> {to}")
+            basic["premiumDate"] = str(to)
+    print(f"moved   {case}: dealt after {LATEST_DEAL_DATE}: " + ", ".join(moved))
+    for why in kept:
+        print(f"warning {case}: {why}: kept, give it by hand in its case file")
+    return basic
+
+
 def fetched_packages(folder: Path) -> tuple[dict[str, list[dict]], dict[str, str]]:
     """Of the fetched files: each package's legs by package ID, and the trade fetched with each package."""
     legs, of = {}, {}
@@ -657,8 +731,9 @@ def write_case(folder: Path, case: str, trade_id: str | None, request: dict | No
                event_request: dict | None = None) -> Path:
     """Case's own file, <folder>/<case ID>.json: request and event_request merged over the file's own (objects
     merge, anything else replaces), the Sample Trade's ID first; the seed sends no scbEntity, nor structureId (OREO
-    has none: an earlier run's goes), nor productId (the seed books its case's own), and its comment is the case
-    ID."""
+    has none: an earlier run's goes), nor productId (the seed books its case's own), nor contractTypology and
+    accountingTypology (OREO takes none: an earlier run's go), its comment is the case ID, and a deal after
+    LATEST_DEAL_DATE moves to MOVED_DEAL_DATE (with_moved_dates)."""
     file = folder / f"{case}.json"
     old = read_json(file) if file.is_file() else None
     old = old if isinstance(old, dict) else {}
@@ -668,13 +743,14 @@ def write_case(folder: Path, case: str, trade_id: str | None, request: dict | No
     for key, patch in (("request", request), ("eventRequest", event_request)):
         value = merged(old.get(key) or {}, patch) if patch else old.get(key)
         if isinstance(value, dict) and isinstance(value.get("basic"), dict):
-            for gone in ("scbEntity", "structureId", "productId"):
+            for gone in ("scbEntity", "structureId", "productId", "contractTypology", "accountingTypology"):
                 value["basic"].pop(gone, None)
         if value:
             new[key] = value
     request = new.setdefault("request", {})
     if isinstance(request, dict) and isinstance(request.setdefault("basic", {}), dict):
         request["basic"]["comment"] = case     # the booking's Comment names its seed case (the user)
+        request["basic"] = with_moved_dates(request["basic"], case)
     folder.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return file
