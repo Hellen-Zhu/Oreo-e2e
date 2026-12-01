@@ -44,8 +44,8 @@ Report in the user's language, per trade:
 2. `invalid` rows and `missing` rows of a `rule` field: the case's file keeps its own value, else the setup body's
    is sent; a portfolio it lacks refuses the booking. A portfolio printed `invalid <case>` (not in the map, or two
    of them) is `null` in the case's file: the user adds its row to the Excel, or OREO's to the file, and reruns.
-3. The `productId` row: the trade's `tradeType` against the case's composition (the trades file's comment); a
-   mismatch means the Excel's Sample Trade or the case is wrong. Stop and ask.
+3. The `productId` row: the trade's `productId` and `tradeType` against the case's product ID and composition (the
+   trades file's comment); a mismatch means the Excel's Sample Trade or the case is wrong. Stop and ask.
 4. `warning` rows (printed too): a default was sent, but the old trade has a field or tag like it; show both and
    let the user match it.
 5. `to confirm` rows, grouped by field, for MO; `open` rows with a value: the old value has no request field yet.

@@ -120,7 +120,8 @@ case sends of its own:
   that still sets `scbEntity` sends it: delete it there.
 - **Times**: every booking sends `basic.effectiveTimestamp` as the booking's time (`2026-11-20T11:42:59Z`) and
   `basic.mifidExeTime` as the same instant (`2026-11-20T11:42:59.000Z`), as the trade ticket does. A case's `request`
-  that gives either keeps it; `mifidExeTime` follows a given `effectiveTimestamp`.
+  that gives either keeps it (the script writes the old trade's deal date, below); `mifidExeTime` follows a given
+  `effectiveTimestamp`.
 - **`variants`**: another body for any pair, by name (StepIn Full, StepIn Partial), the `variant` column. A step-in
   case (`SEED-STEPIN-001`) is booked with it and its own entry in `cases`: its dat file (`"dat": "stepin-full.dat"`,
   a file of `seed/dat/<C>/`, required as for an event case), and the portfolio and risk portfolio of its own file.
@@ -305,8 +306,9 @@ too, from the old system's trade query (the one its blotter calls).
      of the script outside the project writes none: copy each payload's `basic` into its case's file by hand.
 
    A trade given as the package of another trade given (the package ID the fetch wrote into the trades file) is
-   skipped: its payload is that trade's. The script does not check a trade's `tradeType` against its case's
-   Itradeable Type: the report's `productId` row shows both, compare them with the trades file's comments.
+   skipped: its payload is that trade's. The script does not check a trade's `productId` and `tradeType` against
+   its case's product ID and Itradeable Type: the report's `productId` row shows both, compare them with the trades
+   file's comments.
 
    The rules are `RULES` in the script, a row each, in the booking page's order; `--rules` prints them as a table.
    The decided ones:
@@ -334,15 +336,21 @@ too, from the old system's trade query (the one its blotter calls).
      digits: they are sent as they are, to confirm.
    - `cva` and `fva` are the trade's `cva` and `fva`; `contractTypology` (Contract Typology) is its `strategy` and
      `accountingTypology` (Accounting Typology) its `typology`.
-   - `shellId` is never sent: a booking sends none. `structureId` (`murexStructureId`): the old system's `"0"` is no
-     ID, not sent.
+   - `effectiveTimestamp` is the old trade's `dealDate` as it is, which is UTC (the user): a time with no zone gets
+     its `Z`, epoch milliseconds become ISO. A trade with no deal date, or a date with no time of day, gets the
+     booking's time.
+   - `productId` is the old trade's `productId` in the payload (the user). A case file takes none: the seed books the
+     product ID of its case (the Outline's), whatever a file gives.
+   - `shellId` is never sent: a booking sends none. `logicalPackageId` (Logical Package ID) is the old trade's
+     `STRUCT_ID` tag (the user, as the Excel); its `"0"` is no ID, not sent. OREO has no `structureId`.
    - `counterpartyName` is `customerCode`; `counterpartyFmId` is `customerAccount`, to confirm.
    - `comment`: the old trade's `comments` in the payload and the report; its case file sends the case ID instead
      (the user), so the booked trade's Comment names its seed case.
    - `breakClause` and `manualConfo` are booleans; `settlementMethod` and `manualConfo` are fields of `basic`, not
      UDFs. `xvaSuppression` is `false` and `notionalCurrency` `""`, whatever the trade has; a field or tag of the
      trade named like `XVA` or `SUPPRESS` makes the `xvaSuppression` row a warning, to match by hand.
-   - SCB Entity is not read, and the seed sends none: a case file loses its `scbEntity` when the script writes it.
+   - SCB Entity is not read, and the seed sends none: a case file loses its `scbEntity` (and an earlier run's
+     `structureId`) when the script writes it.
    - `premiumAmount`: the package trade's, as an absolute value. Its sign is the side, below 0 Pay, above 0
      Receive; the side's request field is not known, so it is reported, not sent.
    - Advanced UDF: a tag whose name is a UDF label of the booking page, compared by letters and digits only
@@ -381,13 +389,13 @@ rows whose field is to confirm or not known.
 
 ## Open
 
-- The mapping to the old system (`RULES` of `legacy_trade_payload.py`) is read from the field names of one response,
-  the Excel and the labels of both booking pages: its rows to confirm are to confirm with MO. Open: the request field
-  of the premium's Pay / Receive and of the Logical Package ID; the source of `counterpartyFmId`; the UDF keys and
-  types (`DECISION_MAKER`, `INDEP_AMT` and `Initial_Spot_Price` are Numeric tags); the marketers' IDs (`ae_` or not);
-  the source of `settlementMethod` (a booking sends `GROSS`; the tag `ta_physical`?) and of `manualConfo`; which of AR
-  and NR is `vmc` (the trade booked on the old page proves only their sum). Most of its fields were typed `123`:
-  matched by name only, a booking with a different value in each would prove them.
+- The mapping to the old system (`RULES` of `legacy_trade_payload.py`) is read from the field names of one response, the
+  Excel and the labels of both booking pages: its rows to confirm are to confirm with MO. Open: the request field of the
+  premium's Pay / Receive; the source of `counterpartyFmId`; the UDF keys and types (`DECISION_MAKER`, `INDEP_AMT` and
+  `Initial_Spot_Price` are Numeric tags); the marketers' IDs (`ae_` or not); the source of `settlementMethod` (a booking
+  sends `GROSS`; the tag `ta_physical`?) and of `manualConfo`; which of AR and NR is `vmc` (the trade booked on the old
+  page proves only their sum). Most of its fields were typed `123`: matched by name only, a booking with a different
+  value in each would prove them.
 - The old system returns a trade's current version, an amended trade's latest, as Cortex exports its dat file: MO
   compares with that version.
 - The Excel's events and the catalog: Withdrawal is `withdrawal` (Cancellation), Amendment is `amendment` (`via:

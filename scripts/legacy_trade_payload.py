@@ -114,6 +114,17 @@ def day(raw):
     raise Unconvertible(f"not a date: {raw}")
 
 
+def instant(raw):
+    """An instant of the old system as it is: it is UTC (the user), and a time with no zone gets its Z, so that the
+    seed reads it as an instant. Epoch milliseconds become ISO; a date with no time of day is not an instant."""
+    if isinstance(raw, (int, float)) or re.fullmatch(r"\d{11,13}", str(raw).strip()):
+        return datetime.fromtimestamp(int(raw) / 1000, tz=timezone.utc).isoformat(timespec="milliseconds")[:-6] + "Z"
+    text = str(raw).strip()
+    if not re.match(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", text):
+        raise Unconvertible(f"no time of day: {raw}")
+    return text if re.search(r"(Z|[+-]\d{2}:?\d{2})$", text) else text + "Z"
+
+
 def btb_type(raw):
     m = re.fullmatch(r"BTB-?(\d+)", str(raw).strip().upper())
     if not m:
@@ -388,8 +399,10 @@ RULES = [
      "the other legs have several besides the package trade's: the Sample Trade's, to confirm"),
     ("btbPortfolio", "BTB Portfolio", btb_portfolio, text, None, "a trade in no package: none"),
     ("trader", "Trader PSID", ["foId", "tag:FO"], text, "rule", ""),
-    ("effectiveTimestamp", "Effective Timestamp", None, None, "booking", "the booking's time"),
-    ("productId", "Product ID", None, None, "booking", "the case's own"),
+    ("effectiveTimestamp", "Effective Timestamp", ["dealDate"], instant, "rule",
+     "the old trade's dealDate as it is, UTC (the user); none, or no time of day: the booking's time"),
+    ("productId", "Product ID", ["productId"], text, "rule",
+     "the old trade's (the user); a case file takes none: the seed books its case's own"),
     ("direction", "Direction", ["quantity"], direction, "rule", "the sign of the package trade's quantity"),
     ("dealDate", "Deal Date", ["dealDate"], day, "to confirm", "the old trade's (in the past) or the booking's"),
     ("", "Premium: Pay / Receive", ["premiumAmount", "tag:ta_premiumAmount"], premium_side, "open",
@@ -411,8 +424,8 @@ RULES = [
     ("ia", "IA", ["tag:INDEP AMT"], number, "to confirm", "the old page's INDEP AMT (tag INDEP_AMT)"),
     ("iaCcy", "IA CCY", ["tag:IND_AMTCCY", "tag:INDEP AMTCCY"], text, "to confirm",
      "the old page's INDEP AMTCCY, its tag IND_AMTCCY"),
-    ("", "Logical Package ID", ["tag:STRUCT_ID"], text, "open",
-     "the Excel: STRUCT_ID (\"0\" is none); the request field is not known"),
+    ("logicalPackageId", "Logical Package ID", ["tag:STRUCT_ID"], text, "rule",
+     "the old trade's STRUCT_ID (the user, as the Excel); \"0\" is none"),
     ("cva", "CVA", ["cva", "tag:CVA"], number, "rule", "the old trade's cva (the user)"),
     ("fva", "FVA", ["fva", "tag:FVA"], number, "rule", "the old trade's fva (the user)"),
     ("xvaSuppression", "", Default(False, ("XVA", "SUPPRESS")), None, "rule",
@@ -438,8 +451,6 @@ RULES = [
      "the old trade's typology (the user, as the Excel)"),
     ("", "Broker", ["broker", "tag:BROKER"], text, "open", "no mapping (the Excel)"),
     ("actorId", "", None, None, "booking", "the booking's user"),
-    ("structureId", "Structure ID", ["murexStructureId"], text, "to confirm",
-     "STRUCT_ID goes to the Logical Package ID (the Excel); \"0\" is none"),
     ("settlementMethod", "Settlement Method", ["tag:Settlement Method"], text, "to confirm",
      "a field of basic, not a UDF (the user); by the label"),
     ("manualConfo", "Manual Confo", ["tag:Manual Confo"], boolean, "to confirm",
@@ -447,7 +458,7 @@ RULES = [
 ]
 
 # The Advanced UDF tags of the booking page sent as basic.udf, by their label; a tag of the old system of the same
-# label (by key()) gives the value. IA, IA CCY, Structure ID, Settlement Method and Manual Confo are rules above;
+# label (by key()) gives the value. IA, IA CCY, Settlement Method and Manual Confo are rules above;
 # StepIn is a variant's.
 UDF_LABELS = ["WM_DECISION_ID", "TRANCHE ID", "CNTP SNAME", "ISIN", "LCH Clearing ID", "MW Beta Trade ID", "MIC",
               "Venue Type", "TVTIC", "Venue ExeTime", "UTI", "RTN", "Trading System", "Swapswire Type", "UPI", "USI",
@@ -480,9 +491,8 @@ def rows_of(t: Legacy) -> tuple[dict, list[list]]:
         except Unconvertible as e:
             status, note, value = "invalid", str(e), None
         if field == "productId":
-            legacy = trade.get("productId")
-            note = f"the case's own; the trade's tradeType {trade.get('tradeType') or '(none)'}"
-        if field == "structureId" and str(legacy) == "0":   # the old system's "no ID"
+            note = f"{note}; the trade's tradeType {trade.get('tradeType') or '(none)'}"
+        if field == "logicalPackageId" and str(legacy) == "0":   # the old system's "no ID"
             value, status = None, "missing"
         if status in SENT and field and value is not None:
             basic[field] = value
@@ -629,8 +639,9 @@ def merged(base, patch):
 def write_case(folder: Path, case: str, trade_id: str | None, request: dict | None,
                event_request: dict | None = None) -> Path:
     """Case's own file, <folder>/<case ID>.json: request and event_request merged over the file's own (objects
-    merge, anything else replaces), the Sample Trade's ID first; the seed sends no scbEntity, and its comment is the
-    case ID."""
+    merge, anything else replaces), the Sample Trade's ID first; the seed sends no scbEntity, nor structureId (OREO
+    has none: an earlier run's goes), nor productId (the seed books its case's own), and its comment is the case
+    ID."""
     file = folder / f"{case}.json"
     old = read_json(file) if file.is_file() else None
     old = old if isinstance(old, dict) else {}
@@ -640,7 +651,8 @@ def write_case(folder: Path, case: str, trade_id: str | None, request: dict | No
     for key, patch in (("request", request), ("eventRequest", event_request)):
         value = merged(old.get(key) or {}, patch) if patch else old.get(key)
         if isinstance(value, dict) and isinstance(value.get("basic"), dict):
-            value["basic"].pop("scbEntity", None)
+            for gone in ("scbEntity", "structureId", "productId"):
+                value["basic"].pop(gone, None)
         if value:
             new[key] = value
     request = new.setdefault("request", {})
