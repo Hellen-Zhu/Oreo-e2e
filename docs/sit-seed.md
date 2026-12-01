@@ -300,8 +300,9 @@ too, from the old system's trade query (the one its blotter calls).
    - `report.csv`, a row per trade and field: the value sent, the old system's value as read, where from, a status
      and a note. It goes to MO with the seed report;
    - for each trade with a case, its case file `seed/cases/<case ID>.json` (`--cases` names another folder):
-     the payload merged over the file's own `request` (objects merge, anything else replaces; a field set by hand
-     and not in the payload stays), with the trade's ID as `sampleTrade`. Book with it as it is: nothing to copy
+     the payload merged over the file's own `request` (objects merge, anything else replaces; the fields in the
+     payload's order, so a new one sits beside its neighbours; a field set by hand and not in the payload stays,
+     after them), with the trade's ID as `sampleTrade`. Book with it as it is: nothing to copy
      into the catalog. A step-in case's payload goes in without its `udf`, which would replace its variant's. A copy
      of the script outside the project writes none: copy each payload's `basic` into its case's file by hand.
 

@@ -631,12 +631,12 @@ def fetched_packages(folder: Path) -> tuple[dict[str, list[dict]], dict[str, str
 
 
 def merged(base, patch):
-    """patch over base: objects merge deeply, anything else replaces (as JsonLayers.merge)."""
+    """patch over base: objects merge deeply, anything else replaces (as JsonLayers.merge). An object's keys come in
+    patch's order, then base's others: a field a rule adds sits beside its neighbours of the booking page."""
     if not isinstance(base, dict) or not isinstance(patch, dict):
         return patch
-    out = dict(base)
-    for k, v in patch.items():
-        out[k] = merged(base.get(k), v)
+    out = {k: merged(base.get(k), v) for k, v in patch.items()}
+    out.update((k, v) for k, v in base.items() if k not in patch)
     return out
 
 
