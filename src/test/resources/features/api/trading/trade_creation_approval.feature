@@ -9,8 +9,7 @@ Feature: Trade Creation Approval API
     Given a '<product_type>' trade is submitted to pending approval via api
     When checker has valid data for trade creation approval
     And performs the approval for the request
-    When maker retrieves the trade
-    Then the trade basic status is 'Live'
+    Then the trade is booked downstream and becomes 'Live' with all its details
 
     Examples:
       | product_type    |

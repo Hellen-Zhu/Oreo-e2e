@@ -1,0 +1,6 @@
+{
+  "_comment": "features/api/trading/trade_creation_approval.feature. The precondition submits setup/trade-create; an approval's success records the trade once the downstream booking is back (Live), retrieved after it, not the approval's response",
+  "cases": [
+    { "id": "TC-TRADE-CREATION-APPROVAL-<product_type>-API-001", "use": ["trade-response-parts", "retrieved-trade"] }
+  ]
+}

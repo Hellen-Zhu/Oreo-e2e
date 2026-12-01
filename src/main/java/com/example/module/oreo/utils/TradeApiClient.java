@@ -41,6 +41,8 @@ public final class TradeApiClient {
     private static final String LIVE = "Live";
     /** {@code data.trade.basic.status} of a trade whose cancellation was approved, as the API snippets assert it. */
     public static final String DEAD = "Dead";
+    /** {@code data.trade.basic.status} of a submitted trade waiting for its checker, as trade_creation asserts it. */
+    private static final String PENDING_APPROVAL = "Pending Approval Draft";
     /**
      * How long a trade may take to read its status after an approval, which is processed asynchronously. A constant
      * while the wait is a workaround; a slower environment needs a longer one here.
@@ -128,7 +130,7 @@ public final class TradeApiClient {
     public static CreatedTrade submitTrade(RequestResponseHelper helper, String userId, String testDataKey,
                                            String composition, String productId, String datPath)
             throws URISyntaxException {
-        return createdTrade(createTrade(helper, SUBMIT_TRADE_PATH, userId, testDataKey, composition, productId,
+        return submittedTrade(createTrade(helper, SUBMIT_TRADE_PATH, userId, testDataKey, composition, productId,
                 datPath), testDataKey);
     }
 
@@ -155,6 +157,24 @@ public final class TradeApiClient {
         // logged before any approval, so a trade whose approval fails can still be found
         log.info("[TradeApiClient] trade created: tradeId='{}', taskId='{}', body='{}'", tradeId, taskId, testDataKey);
         return new CreatedTrade(tradeId, taskId);
+    }
+
+    /**
+     * {@link #createdTrade} of a submission, which must also have left the trade Pending Approval Draft with a checker
+     * task: the trade creation succeeded before anything approves it.
+     *
+     * @throws AssertionError when the response names no trade, no task, or another status
+     */
+    private static CreatedTrade submittedTrade(JsonNode response, String testDataKey) {
+        CreatedTrade trade = createdTrade(response, testDataKey);
+        String status = response.at("/data/trade/basic/status").asText("");
+        if (trade.taskId().isBlank() || !PENDING_APPROVAL.equals(status)) {
+            log.error("[TradeApiClient] submit of '{}' did not reach {}: status '{}', taskId '{}', response: {}",
+                    testDataKey, PENDING_APPROVAL, status, trade.taskId(), response);
+            throw new AssertionError("[TradeApiClient] " + testDataKey + " was submitted but is not " + PENDING_APPROVAL
+                    + " with a checker task (status '" + status + "', taskId '" + trade.taskId() + "'): " + response);
+        }
+        return trade;
     }
 
     private static JsonNode createTrade(RequestResponseHelper helper, String path, String userId, String testDataKey,
@@ -318,7 +338,7 @@ public final class TradeApiClient {
                                                           String productId, String datPath, String what,
                                                           Consumer<CreatedTrade> submitted)
             throws URISyntaxException {
-        CreatedTrade trade = createdTrade(createTradeWithBody(helper, SUBMIT_TRADE_PATH, TestUser.MAKER.email(),
+        CreatedTrade trade = submittedTrade(createTradeWithBody(helper, SUBMIT_TRADE_PATH, TestUser.MAKER.email(),
                 requestJson, productId, datPath, what), what);
         submitted.accept(trade);
         approveUntilStatus(helper, trade, LIVE, what);
@@ -332,8 +352,8 @@ public final class TradeApiClient {
      * comes before the trade changes (a submit and a rejection are synchronous); while it is processed, the trade
      * may not be found (404), which counts as not yet. A workaround while the suite books its own trades (no pool of
      * booked ones): each read follows the answer to the last, with no pause between them (no {@code Thread.sleep}),
-     * for {@link #APPROVAL_TIMEOUT_SECONDS} at most. The approval's answer and every read go to the log, with the
-     * time since the approval. {@code what} names the body in the log and the error.
+     * for {@link #APPROVAL_TIMEOUT_SECONDS} at most ({@link #waitForStatus}). The approval's answer goes to the log.
+     * {@code what} names the body in the log and the error.
      *
      * @throws AssertionError when the trade does not read {@code status} in time; it names the statuses the reads saw,
      *                        in order
@@ -341,30 +361,45 @@ public final class TradeApiClient {
     public static void approveUntilStatus(RequestResponseHelper helper, CreatedTrade trade, String status,
                                           String what) {
         JsonNode approval = approveTask(helper, trade.taskId(), TestUser.CHECKER.email());
-        long approved = System.nanoTime();
-        log.info("[TradeApiClient] {}: task '{}' of trade '{}' approved, waiting up to {} s for {}; the approval"
-                + " answered: {}", what, trade.taskId(), trade.tradeId(), APPROVAL_TIMEOUT_SECONDS, status, approval);
-        long deadline = approved + TimeUnit.SECONDS.toNanos(APPROVAL_TIMEOUT_SECONDS);
+        log.info("[TradeApiClient] {}: task '{}' of trade '{}' approved; the approval answered: {}", what,
+                trade.taskId(), trade.tradeId(), approval);
+        waitForStatus(helper, trade.tradeId(), status, what);
+    }
+
+    /**
+     * Right after an approval: the maker reads trade {@code tradeId} until its {@code data.trade.basic.status} is
+     * {@code status}, a 404 counting as not yet (the trade is found once the downstream booking is back), for
+     * {@link #APPROVAL_TIMEOUT_SECONDS} at most, each read following the answer to the last (no
+     * {@code Thread.sleep}). Every read goes to the log with the time since the call. The last read stays
+     * {@code helper}'s response: a case compares it with its recording. {@code what} names the trade in the log and
+     * the error.
+     *
+     * @throws AssertionError when the trade does not read {@code status} in time; it names the statuses the reads saw,
+     *                        in order
+     */
+    public static void waitForStatus(RequestResponseHelper helper, String tradeId, String status, String what) {
+        long start = System.nanoTime();
+        log.info("[TradeApiClient] {}: waiting up to {} s for trade '{}' to be {}", what, APPROVAL_TIMEOUT_SECONDS,
+                tradeId, status);
+        long deadline = start + TimeUnit.SECONDS.toNanos(APPROVAL_TIMEOUT_SECONDS);
         List<String> seen = new ArrayList<>();
         for (int reads = 1; ; reads++) {
-            JsonNode answer = RestApiUtil.getUnlessNotFound(helper, tradePath(trade.tradeId()),
-                    TestUser.MAKER.email());
+            JsonNode answer = RestApiUtil.getUnlessNotFound(helper, tradePath(tradeId), TestUser.MAKER.email());
             String read = answer == null ? NOT_FOUND : answer.at("/data/trade/basic/status").asText("");
-            long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - approved);
+            long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
             log.info("[TradeApiClient] {}: trade '{}' read {} at +{} ms: status '{}', waiting for '{}'",
-                    what, trade.tradeId(), reads, elapsed, read, status);
+                    what, tradeId, reads, elapsed, read, status);
             if (status.equals(read)) {
                 log.info("[TradeApiClient] {}: trade '{}' is {} {} ms after its approval, after {} read(s);"
-                        + " statuses before: {}", what, trade.tradeId(), status, elapsed, reads, seen);
+                        + " statuses before: {}", what, tradeId, status, elapsed, reads, seen);
                 return;
             }
             if (seen.isEmpty() || !seen.get(seen.size() - 1).equals(read)) {
                 seen.add(read);
             }
             if (System.nanoTime() - deadline >= 0) {
-                throw new AssertionError("[TradeApiClient] " + what + ": trade " + trade.tradeId() + " is not "
-                        + status + " " + elapsed + " ms after its approval (" + reads + " reads), its statuses: "
-                        + seen + "; the approval answered: " + approval);
+                throw new AssertionError("[TradeApiClient] " + what + ": trade " + tradeId + " is not " + status
+                        + " " + elapsed + " ms after its approval (" + reads + " reads), its statuses: " + seen);
             }
         }
     }

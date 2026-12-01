@@ -35,3 +35,14 @@
 @When "^performs the bulk approval for the request$"
     When post to path '/checker/tasks/bulk-approve'
     And attach the response body to the report
+
+# ── Outcomes ────────────────────────────────────────────────────────
+
+# An approval is taken at once (200) and processed downstream: the trade is found once the downstream booking is back.
+# The evidence is the trade then, read until it has the status given, all its details compared with the case's
+# recording (its row: "use": ["trade-response-parts", "retrieved-trade"]).
+@Then "^the trade is booked downstream and becomes '([^']*)' with all its details$"
+    Then response status code is '200'
+    And maker reads the trade for stored variable 'createdTradeId' until it is '$1'
+    And attach the response body to the report
+    And response matches current scenario

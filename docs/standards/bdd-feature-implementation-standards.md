@@ -100,7 +100,11 @@ Use a domain-specific `Then` when the requirement needs evidence beyond the resp
 An approval is processed asynchronously (a submit and a rejection are synchronous): a live or dead precondition, and a
 seed booking, approve through `TradeApiClient.approveUntilStatus`, which reads the trade until it is Live or Dead, a 404
 meanwhile counting as not yet, 60 s at most (`APPROVAL_TIMEOUT_SECONDS`, a workaround). It logs the approval's answer
-and every read with the time since the approval, and fails with the statuses it read.
+and every read with the time since the approval, and fails with the statuses it read. A submission that is not Pending
+Approval Draft with a checker task fails the precondition before any approval. A case whose subject is the approval
+asserts the same wait as its outcome, `the trade is booked downstream and becomes '<status>' with all its details`
+(`api/trade_approval_rejection.snippet`): the approval's 200, then the trade once it has the status, compared with
+the case's recording; never `maker retrieves the trade` right after an approval.
 
 ### 3.4 Shape of a snippet file
 

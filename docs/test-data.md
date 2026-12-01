@@ -279,6 +279,11 @@ did. The response is checked lightly (200, `SUCCESS`, a result) and its IDs stor
 recording (`suggest <event>`). A rejection keeps the event's response, with `"dynamicFields": null`. The trades an
 event creates are not recorded: the event's own snippet checks them against the request.
 
+An approval's success (`the trade is booked downstream and becomes '<status>' with all its details`) records the
+same way: the approval is answered at once (200, checked), the trade is found once the downstream booking is back,
+read until it has the status, and that read is the recording, with the same blocks in its row
+(`api/trade_creation_approval.json`).
+
 ## Base and patch
 
 The variants of a case return mostly the same response, so a variant's file holds only its differences from a

@@ -142,6 +142,20 @@ public class ApiResponseAssertionSteps {
         }
     }
 
+    // ── Approval outcome ─────────────────────────────────────────────────
+
+    /**
+     * Right after an approval: the maker reads the trade stored as {@code tradeKey} until its status is
+     * {@code status} ({@link TradeApiClient#waitForStatus}: the trade is found once the downstream booking is back).
+     * The last read stays the response, for the comparison with the case's recording that follows.
+     */
+    @Then("^maker reads the trade for stored variable '([^']*)' until it is '([^']*)'$")
+    public void makerReadsTheTradeUntilItIs(String tradeKey, String status) {
+        String tradeId = ctx.get(tradeKey);
+        TradeApiClient.waitForStatus(ctx.helper(), tradeId, status, "the approved trade");
+        ctx.write("[approval] trade " + tradeId + " is " + status);
+    }
+
     // ── Lifecycle event outcome ──────────────────────────────────────────
 
     /**
