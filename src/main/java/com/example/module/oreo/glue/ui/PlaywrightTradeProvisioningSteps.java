@@ -85,7 +85,7 @@ public class PlaywrightTradeProvisioningSteps {
     @Given("^a Dead '([^']*)' trade exists in the blotter$")
     public void provisionDeadTrade(String product) throws Exception {
         CreatedTrade trade = provisionPendingCancellation(product, "createdTradeId", "createdTaskId");
-        TradeApiClient.approveTask(helper, trade.taskId(), TestUser.CHECKER.email());
+        TradeApiClient.approveUntilStatus(helper, trade, TradeApiClient.DEAD, "trade-cancellation");
     }
 
     /** A live trade whose cancellation the checker rejected. */

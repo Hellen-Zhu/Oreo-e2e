@@ -49,7 +49,7 @@ public class ApiTradeProvisioningSteps {
     @Given("^a dead '([^']*)' trade is created via api$")
     public void deadTrade(String product) throws Exception {
         CreatedTrade trade = pendingCancellation(product, "createdTradeId", "createdTaskId");
-        TradeApiClient.approveTask(ctx.helper(), trade.taskId(), TestUser.CHECKER.email());
+        TradeApiClient.approveUntilStatus(ctx.helper(), trade, TradeApiClient.DEAD, "trade-cancellation");
     }
 
     /** A live trade whose cancellation the checker rejected. */

@@ -37,13 +37,15 @@ public final class TradeApiClient {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     /** An amendment's response names its checker task only in its message: "... TaskId: <id>". */
     private static final Pattern TASK_ID_IN_MSG = Pattern.compile("TaskId:\\s*(\\S+)");
-    /** {@code data.trade.basic.status} of an approved trade, as the API snippets assert it. */
+    /** {@code data.trade.basic.status} of a trade whose creation was approved, as the API snippets assert it. */
     private static final String LIVE = "Live";
+    /** {@code data.trade.basic.status} of a trade whose cancellation was approved, as the API snippets assert it. */
+    public static final String DEAD = "Dead";
     /**
-     * How long an approved trade may take to read {@link #LIVE}: the booking behind an approval is asynchronous. A
-     * constant while the wait is a workaround; a slower environment needs a longer one here.
+     * How long a trade may take to read its status after an approval, which is processed asynchronously. A constant
+     * while the wait is a workaround; a slower environment needs a longer one here.
      */
-    private static final long LIVE_TIMEOUT_SECONDS = 60;
+    private static final long APPROVAL_TIMEOUT_SECONDS = 60;
 
     /** Creates a trade, with {@code ?tradeAction=SUBMIT} or {@code SAVE}: the new trade page sends one of them. */
     public static final String CREATE_TRADE_PATH = "/trades/create";
@@ -300,8 +302,7 @@ public final class TradeApiClient {
                                                   String composition, String productId, String datPath)
             throws URISyntaxException {
         CreatedTrade trade = provisionPendingTrade(helper, testDataKey, composition, productId, datPath);
-        approveTask(helper, trade.taskId(), TestUser.CHECKER.email());
-        awaitLive(helper, trade.tradeId(), testDataKey);
+        approveUntilStatus(helper, trade, LIVE, testDataKey);
         log.info("[TradeApiClient] live trade provisioned: tradeId='{}'", trade.tradeId());
         return trade;
     }
@@ -318,37 +319,42 @@ public final class TradeApiClient {
         CreatedTrade trade = createdTrade(createTradeWithBody(helper, SUBMIT_TRADE_PATH, TestUser.MAKER.email(),
                 requestJson, productId, datPath, what), what);
         submitted.accept(trade);
-        approveTask(helper, trade.taskId(), TestUser.CHECKER.email());
-        awaitLive(helper, trade.tradeId(), what);
+        approveUntilStatus(helper, trade, LIVE, what);
         log.info("[TradeApiClient] live trade provisioned: tradeId='{}'", trade.tradeId());
         return trade;
     }
 
     /**
-     * Reads trade {@code tradeId} as the maker until its {@code data.trade.basic.status} is {@code Live}: the booking
-     * behind an approval is asynchronous, so a 2xx approval only starts it. A workaround while the suite books its own
-     * trades (no pool of booked ones): each read follows the answer to the last, with no pause between them (no
-     * {@code Thread.sleep}), for {@link #LIVE_TIMEOUT_SECONDS} at most. {@code what} names the body in the error.
+     * The checker approves the task of {@code trade}, then the maker reads the trade until its
+     * {@code data.trade.basic.status} is {@code status}: an approval is processed asynchronously, so its 2xx answer
+     * comes before the trade changes (a submit and a rejection are synchronous). A workaround while the suite books
+     * its own trades (no pool of booked ones): each read follows the answer to the last, with no pause between them
+     * (no {@code Thread.sleep}), for {@link #APPROVAL_TIMEOUT_SECONDS} at most. {@code what} names the body in the
+     * error.
      *
-     * @throws AssertionError when the trade is not Live in time; it names the statuses the reads saw, in order
+     * @throws AssertionError when the trade does not read {@code status} in time; it names the statuses the reads saw,
+     *                        in order
      */
-    private static void awaitLive(RequestResponseHelper helper, String tradeId, String what) {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(LIVE_TIMEOUT_SECONDS);
+    public static void approveUntilStatus(RequestResponseHelper helper, CreatedTrade trade, String status,
+                                          String what) {
+        approveTask(helper, trade.taskId(), TestUser.CHECKER.email());
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(APPROVAL_TIMEOUT_SECONDS);
         List<String> seen = new ArrayList<>();
         for (int reads = 1; ; reads++) {
-            String status = RestApiUtil.get(helper, tradePath(tradeId), TestUser.MAKER.email())
+            String read = RestApiUtil.get(helper, tradePath(trade.tradeId()), TestUser.MAKER.email())
                     .at("/data/trade/basic/status").asText("");
-            if (LIVE.equals(status)) {
-                log.info("[TradeApiClient] trade '{}' is Live after {} read(s), statuses before: {}",
-                        tradeId, reads, seen);
+            if (status.equals(read)) {
+                log.info("[TradeApiClient] trade '{}' is {} after {} read(s), statuses before: {}",
+                        trade.tradeId(), status, reads, seen);
                 return;
             }
-            if (seen.isEmpty() || !seen.get(seen.size() - 1).equals(status)) {
-                seen.add(status);
+            if (seen.isEmpty() || !seen.get(seen.size() - 1).equals(read)) {
+                seen.add(read);
             }
             if (System.nanoTime() - deadline >= 0) {
-                throw new AssertionError("[TradeApiClient] " + what + ": trade " + tradeId + " is not Live "
-                        + LIVE_TIMEOUT_SECONDS + " s after its approval (" + reads + " reads), its statuses: " + seen);
+                throw new AssertionError("[TradeApiClient] " + what + ": trade " + trade.tradeId() + " is not "
+                        + status + " " + APPROVAL_TIMEOUT_SECONDS + " s after its approval (" + reads
+                        + " reads), its statuses: " + seen);
             }
         }
     }
