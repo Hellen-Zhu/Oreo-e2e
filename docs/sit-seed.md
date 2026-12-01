@@ -351,8 +351,8 @@ too, from the old system's trade query (the one its blotter calls).
      trade named like `XVA` or `SUPPRESS` makes the `xvaSuppression` row a warning, to match by hand.
    - SCB Entity is not read, and the seed sends none: a case file loses its `scbEntity` (and an earlier run's
      `structureId`) when the script writes it.
-   - `premiumAmount`: the package trade's, as an absolute value. Its sign is the side, below 0 Pay, above 0
-     Receive; the side's request field is not known, so it is reported, not sent.
+   - `premiumAmount`: the package trade's, as an absolute value. Its sign is `premiumDirection` (the user): below 0
+     `REC`, above 0 `PAY`; a premium of 0 has no side, and none is sent.
    - Advanced UDF: a tag whose name is a UDF label of the booking page, compared by letters and digits only
      (`TRANCHE_ID` is `TRANCHE ID`), goes into `basic.udf` as `{"key": <the tag's name>, "value", "type": "Date" |
      "Text"}`. Its key and type are to confirm. A user-defined tag with no such label is reported as open. A trade
@@ -390,12 +390,11 @@ rows whose field is to confirm or not known.
 ## Open
 
 - The mapping to the old system (`RULES` of `legacy_trade_payload.py`) is read from the field names of one response, the
-  Excel and the labels of both booking pages: its rows to confirm are to confirm with MO. Open: the request field of the
-  premium's Pay / Receive; the source of `counterpartyFmId`; the UDF keys and types (`DECISION_MAKER`, `INDEP_AMT` and
-  `Initial_Spot_Price` are Numeric tags); the marketers' IDs (`ae_` or not); the source of `settlementMethod` (a booking
-  sends `GROSS`; the tag `ta_physical`?) and of `manualConfo`; which of AR and NR is `vmc` (the trade booked on the old
-  page proves only their sum). Most of its fields were typed `123`: matched by name only, a booking with a different
-  value in each would prove them.
+  Excel and the labels of both booking pages: its rows to confirm are to confirm with MO. Open: the source of
+  `counterpartyFmId`; the UDF keys and types (`DECISION_MAKER`, `INDEP_AMT` and `Initial_Spot_Price` are Numeric tags);
+  the marketers' IDs (`ae_` or not); the source of `settlementMethod` (a booking sends `GROSS`; the tag `ta_physical`?)
+  and of `manualConfo`; which of AR and NR is `vmc` (the trade booked on the old page proves only their sum). Most of
+  its fields were typed `123`: matched by name only, a booking with a different value in each would prove them.
 - The old system returns a trade's current version, an amended trade's latest, as Cortex exports its dat file: MO
   compares with that version.
 - The Excel's events and the catalog: Withdrawal is `withdrawal` (Cancellation), Amendment is `amendment` (`via:

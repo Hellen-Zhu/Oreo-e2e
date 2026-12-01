@@ -139,9 +139,12 @@ def direction(raw):
     return "Buy" if n > 0 else "Sell"
 
 
-def premium_side(raw):
+def premium_direction(raw):
+    """The premium's side by its sign (the user): below 0 REC, above 0 PAY; 0 has none."""
     n = number(raw)
-    return None if n == 0 else "Pay" if n < 0 else "Receive"
+    if n == 0:
+        raise Unconvertible("0 has no side (the user: below 0 REC, above 0 PAY)")
+    return "REC" if n < 0 else "PAY"
 
 
 def absolute(raw):
@@ -405,10 +408,10 @@ RULES = [
      "the old trade's (the user); a case file takes none: the seed books its case's own"),
     ("direction", "Direction", ["quantity"], direction, "rule", "the sign of the package trade's quantity"),
     ("dealDate", "Deal Date", ["dealDate"], day, "to confirm", "the old trade's (in the past) or the booking's"),
-    ("", "Premium: Pay / Receive", ["premiumAmount", "tag:ta_premiumAmount"], premium_side, "open",
-     "decided (below 0 Pay, above 0 Receive); the request field is not known"),
+    ("premiumDirection", "Premium: Pay / Receive", ["premiumAmount", "tag:ta_premiumAmount"], premium_direction,
+     "rule", "the sign of the premium amount (the user): below 0 REC, above 0 PAY"),
     ("premiumAmount", "Premium: Amount", ["premiumAmount", "tag:ta_premiumAmount"], absolute, "rule",
-     "absolute value"),
+     "absolute value: its sign is premiumDirection"),
     ("premiumCurrency", "Premium: CCY", ["premiumCurrency", "tag:ta_premiumCurrency"], text, "rule", ""),
     ("premiumDate", "Premium Date", ["premiumDate", "tag:ta_premiumDate"], day, "to confirm", "as the deal date"),
     ("marketers", "Coverage / Booking Marketer, %", coverage, marketers, "to confirm",
