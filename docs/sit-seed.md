@@ -351,8 +351,9 @@ too, from the old system's trade query (the one its blotter calls).
      trade named like `XVA` or `SUPPRESS` makes the `xvaSuppression` row a warning, to match by hand.
    - SCB Entity is not read, and the seed sends none: a case file loses its `scbEntity` (and an earlier run's
      `structureId`) when the script writes it.
-   - `premiumAmount`: the package trade's, as an absolute value. Its sign is `premiumDirection` (the user): below 0
-     `REC`, above 0 `PAY`; a premium of 0 has no side, and none is sent.
+   - `premiumAmount`: the package trade's tag `ta_premiumAmount` (the user, not its field `premiumAmount`), as an
+     absolute value. Its sign is `premiumDirection`: below 0 `REC`, above 0 `PAY`; a premium of 0 has no side, and
+     none is sent. `premiumCurrency` and `premiumDate` are the trade's own fields.
    - Advanced UDF: a tag whose name is a UDF label of the booking page, compared by letters and digits only
      (`TRANCHE_ID` is `TRANCHE ID`), goes into `basic.udf` as `{"key": <the tag's name>, "value", "type": "Date" |
      "Text"}`. Its key and type are to confirm. A user-defined tag with no such label is reported as open. A trade
