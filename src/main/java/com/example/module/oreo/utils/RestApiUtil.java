@@ -45,6 +45,18 @@ public final class RestApiUtil {
         return send(helper, "GET " + target, requestId, () -> helper.get(target));
     }
 
+    /**
+     * {@link #get}, but a 404 answers {@code null} instead of failing: for a resource that may not be there yet (a
+     * trade an asynchronous approval is still processing). Any other non-2xx fails as {@link #get} does.
+     */
+    public static JsonNode getUnlessNotFound(RequestResponseHelper helper, String pathOrUrl, String userId) {
+        String target = normalizeTarget(pathOrUrl);
+        log.info("[RestApiUtil] GET start (404 allowed): target='{}', userId='{}'", target, userId);
+
+        String requestId = prepareRequest(helper, userId, null);
+        return send(helper, "GET " + target, requestId, () -> helper.get(target), true);
+    }
+
     public static JsonNode post(RequestResponseHelper helper, String pathOrUrl, String userId, String jsonBody) {
         String target = normalizeTarget(pathOrUrl);
         int bodyLength = jsonBody == null ? 0 : jsonBody.length();
@@ -118,12 +130,23 @@ public final class RestApiUtil {
      * a terminated TLS handshake, a timeout).
      */
     private static JsonNode send(RequestResponseHelper helper, String call, String requestId, Runnable request) {
+        return send(helper, call, requestId, request, false);
+    }
+
+    /** {@link #send}; with {@code notFoundIsNull}, a 404 answers {@code null}. */
+    private static JsonNode send(RequestResponseHelper helper, String call, String requestId, Runnable request,
+                                 boolean notFoundIsNull) {
         String label = call + " (" + REQUEST_ID_HEADER + " " + requestId + ")";
         try {
             request.run();
         } catch (Exception e) {
             log.error("[RestApiUtil] No response: label='{}'", label, e);
             throw new AssertionError(label + " got no response: " + e, e);
+        }
+        if (notFoundIsNull && helper.response().extract().statusCode() == 404) {
+            log.info("[RestApiUtil] Not found (404): label='{}', body={}", label,
+                    helper.response().extract().asString());
+            return null;
         }
         return assertAndParse(helper, label);
     }

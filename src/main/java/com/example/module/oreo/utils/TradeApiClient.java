@@ -46,6 +46,8 @@ public final class TradeApiClient {
      * while the wait is a workaround; a slower environment needs a longer one here.
      */
     private static final long APPROVAL_TIMEOUT_SECONDS = 60;
+    /** What a read of a trade the server does not find yet (404) is logged and reported as, beside its statuses. */
+    private static final String NOT_FOUND = "(404 not found)";
 
     /** Creates a trade, with {@code ?tradeAction=SUBMIT} or {@code SAVE}: the new trade page sends one of them. */
     public static final String CREATE_TRADE_PATH = "/trades/create";
@@ -327,25 +329,33 @@ public final class TradeApiClient {
     /**
      * The checker approves the task of {@code trade}, then the maker reads the trade until its
      * {@code data.trade.basic.status} is {@code status}: an approval is processed asynchronously, so its 2xx answer
-     * comes before the trade changes (a submit and a rejection are synchronous). A workaround while the suite books
-     * its own trades (no pool of booked ones): each read follows the answer to the last, with no pause between them
-     * (no {@code Thread.sleep}), for {@link #APPROVAL_TIMEOUT_SECONDS} at most. {@code what} names the body in the
-     * error.
+     * comes before the trade changes (a submit and a rejection are synchronous); while it is processed, the trade
+     * may not be found (404), which counts as not yet. A workaround while the suite books its own trades (no pool of
+     * booked ones): each read follows the answer to the last, with no pause between them (no {@code Thread.sleep}),
+     * for {@link #APPROVAL_TIMEOUT_SECONDS} at most. The approval's answer and every read go to the log, with the
+     * time since the approval. {@code what} names the body in the log and the error.
      *
      * @throws AssertionError when the trade does not read {@code status} in time; it names the statuses the reads saw,
      *                        in order
      */
     public static void approveUntilStatus(RequestResponseHelper helper, CreatedTrade trade, String status,
                                           String what) {
-        approveTask(helper, trade.taskId(), TestUser.CHECKER.email());
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(APPROVAL_TIMEOUT_SECONDS);
+        JsonNode approval = approveTask(helper, trade.taskId(), TestUser.CHECKER.email());
+        long approved = System.nanoTime();
+        log.info("[TradeApiClient] {}: task '{}' of trade '{}' approved, waiting up to {} s for {}; the approval"
+                + " answered: {}", what, trade.taskId(), trade.tradeId(), APPROVAL_TIMEOUT_SECONDS, status, approval);
+        long deadline = approved + TimeUnit.SECONDS.toNanos(APPROVAL_TIMEOUT_SECONDS);
         List<String> seen = new ArrayList<>();
         for (int reads = 1; ; reads++) {
-            String read = RestApiUtil.get(helper, tradePath(trade.tradeId()), TestUser.MAKER.email())
-                    .at("/data/trade/basic/status").asText("");
+            JsonNode answer = RestApiUtil.getUnlessNotFound(helper, tradePath(trade.tradeId()),
+                    TestUser.MAKER.email());
+            String read = answer == null ? NOT_FOUND : answer.at("/data/trade/basic/status").asText("");
+            long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - approved);
+            log.info("[TradeApiClient] {}: trade '{}' read {} at +{} ms: status '{}', waiting for '{}'",
+                    what, trade.tradeId(), reads, elapsed, read, status);
             if (status.equals(read)) {
-                log.info("[TradeApiClient] trade '{}' is {} after {} read(s), statuses before: {}",
-                        trade.tradeId(), status, reads, seen);
+                log.info("[TradeApiClient] {}: trade '{}' is {} {} ms after its approval, after {} read(s);"
+                        + " statuses before: {}", what, trade.tradeId(), status, elapsed, reads, seen);
                 return;
             }
             if (seen.isEmpty() || !seen.get(seen.size() - 1).equals(read)) {
@@ -353,8 +363,8 @@ public final class TradeApiClient {
             }
             if (System.nanoTime() - deadline >= 0) {
                 throw new AssertionError("[TradeApiClient] " + what + ": trade " + trade.tradeId() + " is not "
-                        + status + " " + APPROVAL_TIMEOUT_SECONDS + " s after its approval (" + reads
-                        + " reads), its statuses: " + seen);
+                        + status + " " + elapsed + " ms after its approval (" + reads + " reads), its statuses: "
+                        + seen + "; the approval answered: " + approval);
             }
         }
     }

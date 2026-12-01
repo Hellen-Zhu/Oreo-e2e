@@ -98,8 +98,9 @@ Where each shared step lives and what it checks; how a feature words them is the
 Use a domain-specific `Then` when the requirement needs evidence beyond the response (state, audit, persistence).
 
 An approval is processed asynchronously (a submit and a rejection are synchronous): a live or dead precondition, and a
-seed booking, approve through `TradeApiClient.approveUntilStatus`, which reads the trade until it is Live or Dead, 60 s
-at most (`APPROVAL_TIMEOUT_SECONDS`, a workaround), then fails with the statuses it read.
+seed booking, approve through `TradeApiClient.approveUntilStatus`, which reads the trade until it is Live or Dead, a 404
+meanwhile counting as not yet, 60 s at most (`APPROVAL_TIMEOUT_SECONDS`, a workaround). It logs the approval's answer
+and every read with the time since the approval, and fails with the statuses it read.
 
 ### 3.4 Shape of a snippet file
 
