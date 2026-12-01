@@ -20,6 +20,7 @@ data). When the API changes, one fix serves both.
 | Export dat files from Cortex by trade ID (Windows, pywinauto) | `scripts/cortex_dat_export.py` |
 | Fetch the Sample Trades by trade ID from the old system's trade query, a back-to-back trade's package too (Python, nothing to install) | `scripts/legacy_trade_fetch.py` |
 | The fetched trades as the cases' request values, a payload per trade, a report for MO and each case's own file; its `RULES` map each request field to the old system's (Python, offline) | `scripts/legacy_trade_payload.py` → `<dir>/payloads/` |
+| The gaps its `--check` expects in the old system's trades, each with its why (committed) | `scripts/legacy_known_gaps.json` |
 
 The seed features are outside `features/`: `OreoTest`, `check` and `sync-examples` do not see them.
 
@@ -310,6 +311,21 @@ too, from the old system's trade query (the one its blotter calls).
    skipped: its payload is that trade's. The script does not check a trade's `productId` and `tradeType` against
    its case's product ID and Itradeable Type: the report's `productId` row shows both, compare them with the trades
    file's comments.
+
+   New Sample Trades against the rules, before their payloads: `--check` puts the trades given (none: every trade
+   fetched in `<dir>`) through the rules, writes only `<out>/check.csv` and prints the gaps by field with their
+   number of trades: a rule's field `missing`, `invalid` or a `warning`, and a user-defined tag no rule or label
+   reads (`tag:<name>`). A field missing from every trade is flagged: the rule's source may be wrong. The gaps the
+   team expects are in `scripts/legacy_known_gaps.json` (`--known` names another file), each a `gap` and its `why`,
+   narrowed by `status`, `case`, `tradeType` (the old trade's), `package` (true or false) or `legacy` (a marker such
+   as `"0"`); the others are new, printed first with a few trades and an entry to copy, and the exit code is 1. The
+   file is committed: field and tag names, statuses, case IDs and trade types, never a trade's ID or values. An entry
+   is added for a gap the user or MO calls expected, never to silence one.
+
+   ```
+   python legacy_trade_payload.py --check
+   python legacy_trade_payload.py --check --file <trades.txt>
+   ```
 
    The rules are `RULES` in the script, a row each, in the booking page's order; `--rules` prints them as a table.
    The decided ones:

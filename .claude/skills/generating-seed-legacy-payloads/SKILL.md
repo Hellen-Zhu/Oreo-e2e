@@ -25,7 +25,12 @@ URL and tokens go in `legacy-fetch.local.properties` beside it (git-ignored), ne
 
 ## 2. Generate
 
+New or changed Sample Trades first go through `--check` (`docs/sit-seed.md`, "Values from the old system"): report its
+new gaps by field, with their number of trades; a field missing from every trade points at the rule's source. Add an
+entry to `scripts/legacy_known_gaps.json` only when the user or MO says the gap is expected, with their why.
+
 ```
+python scripts/legacy_trade_payload.py --check --file <trades.txt>
 python scripts/legacy_trade_payload.py --portfolios <the seed Excel> --file <trades.txt>
 python scripts/legacy_trade_payload.py --portfolios <the seed Excel> <trade ID> SEED-TRADE-001=<trade ID>
 ```

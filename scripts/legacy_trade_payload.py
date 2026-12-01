@@ -39,8 +39,15 @@ Statuses: rule (decided, sent), to confirm (sent, read from a label or a field n
 invalid (not convertible: not sent, the note says why), open (no request field or no source yet: not sent, the old
 value shown for MO), booking (the booking's own value: not read). --rules prints the rules as a Markdown table.
 
+--check puts the trades given (none: every trade fetched in <dir>) through the rules, writes only <out>/check.csv and
+prints the gaps by field with their number of trades: a rule's field missing, invalid or a warning, and a
+user-defined tag no rule or label reads (tag:<name>). legacy_known_gaps.json beside this script (committed; --known)
+lists the gaps expected, each with its why; the others are new, printed first with a few trades and an entry to
+copy, and make the exit code 1. When the Sample Trades change, fetch them and look only at the new gaps.
+
     python legacy_trade_payload.py --portfolios <the seed Excel> --file <trades.txt>
     python legacy_trade_payload.py --portfolios <the seed Excel> <trade ID> ...
+    python legacy_trade_payload.py --check
 
 The trades file is legacy_trade_fetch.py's: a trade given as the package of another trade given (the package ID the
 fetch writes after a trade ID) is skipped, its payload is that trade's. Python 3.9 or later, nothing to install.
@@ -69,6 +76,13 @@ CATALOG = Path(__file__).resolve().parent.parent / "src" / "test" / "resources" 
 CASES = CATALOG.parent / "cases"    # <case ID>.json, each case's real SIT values (SeedData); git-ignored
 COLUMNS = ["tradeId", "case", "packageId", "field", "label", "value", "legacy", "from", "status", "note"]
 SENT = ("rule", "to confirm", "warning")
+# --check: the gaps the team expects, committed beside this script (field and tag names, never a trade's values)
+KNOWN = Path(__file__).resolve().parent / "legacy_known_gaps.json"
+GAPS = ("missing", "invalid", "warning")    # a rule's statuses --check reports; open and booking rules are decided
+KNOWN_KEYS = {"gap", "why", "status", "case", "tradeType", "package", "legacy", "_comment"}
+CHECK_COLUMNS = ["tradeId", "case", "packageId", "tradeType", "gap", "status", "label", "legacy", "from", "note",
+                 "known"]
+UNLABELLED = "a user-defined tag of no label of the booking page"
 STEP_IN = "SEED-STEPIN-"    # booked with a variant's body, whose udf a case's would replace (arrays replace)
 PORTFOLIO_FIELDS = ("portfolioId", "riskPortfolio", "btbPortfolio")
 OREO_PORT = "OREOPORT"      # key() of the header of OREO's portfolios in the seed Excel
@@ -519,8 +533,7 @@ def rows_of(t: Legacy) -> tuple[dict, list[list]]:
     for name, found in tags(trade).items():
         for tag in found:
             if tag.get("isUserDefinedTag") and name not in matched and not empty(tag.get("value")):
-                rows.append(["", tag["name"], None, tag["value"], f"tag:{tag['name']}", "open",
-                             "a user-defined tag of no label of the booking page"])
+                rows.append(["", tag["name"], None, tag["value"], f"tag:{tag['name']}", "open", UNLABELLED])
     if udf:
         basic["udf"] = udf
     return {"basic": basic}, rows
@@ -736,6 +749,139 @@ def import_cases(source: Path, folder: Path) -> int:
     return written
 
 
+def cell(value):
+    """A report cell: an object, a list or a boolean as JSON, none as empty."""
+    return json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list, bool)) else (
+        "" if value is None else value)
+
+
+def legacy_of(folder: Path, trade_id: str, packages: dict[str, list[dict]]) -> Legacy:
+    """The fetched trade trade_id of folder."""
+    files = trade_files(folder, trade_id)
+    fetched = read_json(files[0]) if files else None
+    if not isinstance(fetched, dict):
+        raise LookupError(f"not fetched: no {trade_id}.json or <case ID>_{trade_id}.json in {folder}"
+                          " (legacy_trade_fetch.py first)")
+    return Legacy(trade_id, fetched, packages)
+
+
+def fetched_trades(folder: Path) -> list[tuple[str, str]]:
+    """(trade ID, case ID or "") of every trade fetched in folder, in the files' order."""
+    out = []
+    for file in sorted(folder.glob("*.json")):
+        fetched = read_json(file)
+        if isinstance(fetched, dict) and fetched.get("tradeId"):
+            out.append((str(fetched["tradeId"]), str(fetched.get("case") or "")))
+    return out
+
+
+# ── Check: what the rules find nothing for ──────────────────────────────────────────────────────────────────────────
+
+def gaps_of(rows: list[list]) -> list[dict]:
+    """The rows of one trade the rules found nothing usable for: a rule's field missing, invalid or a warning (gap: the
+    field, or the label of a rule with none), and a user-defined tag no rule or label reads (gap: tag:<name>). A rule
+    decided open (no source) or the booking's is not a gap."""
+    out = []
+    for field, label, _, legacy, sources, status, note in rows:
+        if status == "open" and note == UNLABELLED:
+            gap = sources
+        elif status in GAPS:
+            gap = field or label
+        else:
+            continue
+        out.append({"gap": gap, "status": status, "label": label, "legacy": legacy, "from": sources, "note": note})
+    return out
+
+
+def read_known(file: Path) -> list[dict]:
+    """The "known" entries of file (none when there is no file)."""
+    if not file.is_file():
+        return []
+    data = read_json(file)
+    entries = data.get("known") if isinstance(data, dict) else None
+    if not isinstance(entries, list):
+        raise ValueError(f"{file}: not JSON with a \"known\" list")
+    for i, entry in enumerate(entries):
+        if not isinstance(entry, dict) or not entry.get("gap") or not str(entry.get("why") or "").strip():
+            raise ValueError(f"{file}: known[{i}] needs a gap and its why")
+        if set(entry) - KNOWN_KEYS:
+            raise ValueError(f"{file}: known[{i}] has {', '.join(sorted(set(entry) - KNOWN_KEYS))}; its keys are"
+                             f" {', '.join(sorted(KNOWN_KEYS))}")
+    return entries
+
+
+def is_known(entry: dict, gap: dict, t: Legacy, case: str) -> bool:
+    """entry covers gap of trade t: the same gap, and each condition the entry gives holds (one value or a list)."""
+    def among(value, wanted) -> bool:
+        return wanted is None or str(value) in [str(w) for w in (wanted if isinstance(wanted, list) else [wanted])]
+    return (entry["gap"] == gap["gap"] and among(gap["status"], entry.get("status")) and among(case, entry.get("case"))
+            and among(t.main.get("tradeType") or "", entry.get("tradeType"))
+            and (entry.get("package") is None or entry["package"] == bool(t.package_id))
+            and ("legacy" not in entry or str(gap["legacy"]) == str(entry["legacy"])))
+
+
+def check(folder: Path, out: Path, known_file: Path, trades: list[tuple[str, str]],
+          packages: dict[str, list[dict]]) -> int:
+    """Each trade through the rules, writing nothing but out/check.csv: prints the gaps by field, the new ones (no
+    entry of known_file covers them) first. 1 when a gap is new or a trade failed."""
+    known = read_known(known_file)
+    used = [0] * len(known)
+    groups: dict[tuple, list[tuple[str, str]]] = {}     # (new, status, gap, why) -> (the trade, what it shows)
+    checked, failed = 0, 0
+    out.mkdir(parents=True, exist_ok=True)
+    with open(out / "check.csv", "w", newline="", encoding="utf-8-sig") as f:
+        report = csv.writer(f)
+        report.writerow(CHECK_COLUMNS)
+        for trade_id, case in trades:
+            try:
+                legacy = legacy_of(folder, trade_id, packages)
+                _, rows = rows_of(legacy)
+            except LookupError as e:
+                failed += 1
+                report.writerow([trade_id, case, "", "", "", "error", "", "", "", str(e), ""])
+                print(f"failed  {trade_id}: {e}")
+                continue
+            checked += 1
+            case = case or legacy.case
+            for gap in gaps_of(rows):
+                hit = next((i for i, entry in enumerate(known) if is_known(entry, gap, legacy, case)), None)
+                why = known[hit]["why"] if hit is not None else ""
+                if hit is not None:
+                    used[hit] += 1
+                report.writerow([trade_id, case, legacy.package_id, legacy.main.get("tradeType") or "", gap["gap"],
+                                 gap["status"], gap["label"], cell(gap["legacy"]), gap["from"], gap["note"], why])
+                shows = f"not in {gap['from']}" if gap["status"] == "missing" else gap["note"]
+                groups.setdefault((hit is None, gap["status"], gap["gap"], why), []).append(
+                    (f"{trade_id} ({case})" if case else trade_id, shows))
+    new = {k: v for k, v in groups.items() if k[0]}
+    seen = {k: v for k, v in groups.items() if not k[0]}
+    print(f"checked {checked} trade(s) of {folder}: {sum(len(v) for v in new.values())} new gap(s) in {len(new)}"
+          f" field(s), {sum(len(v) for v in seen.values())} known; {out / 'check.csv'}"
+          + (f"; {failed} failed" if failed else ""))
+    if new:
+        print(f"\nnew: no entry of {known_file.name} covers them")
+    for (_, status, gap, _), found in sorted(new.items(), key=lambda kv: (kv[0][2], kv[0][1])):
+        shows = list(dict.fromkeys(s for _, s in found))
+        every = "; every trade: is the rule's source right?" if len(found) == checked > 1 else ""
+        print(f"  {status:<8} {gap:<24} {len(found):>3} of {checked}  {shows[0]}"
+              + (f" (+{len(shows) - 1} other)" if len(shows) > 1 else "") + every)
+        print(f"           {', '.join(t for t, _ in found[:3])}{' ...' if len(found) > 3 else ''}")
+    if seen:
+        print("\nknown")
+    for (_, status, gap, why), found in sorted(seen.items(), key=lambda kv: (kv[0][2], kv[0][1])):
+        print(f"  {status:<8} {gap:<24} {len(found):>3} of {checked}  {why}")
+    unused = [entry for entry, n in zip(known, used) if not n]
+    if unused:
+        print(f"\nnot met in these trades ({known_file.name}): "
+              + "; ".join(f"{e['gap']} ({e['why']})" for e in unused))
+    if new:
+        print(f"\nAn expected one goes into {known_file.name} with its why, narrowed by status, case, tradeType,"
+              " package or legacy:")
+        for status, gap in sorted({(k[1], k[2]) for k in new}):
+            print("  " + json.dumps({"gap": gap, "status": status, "why": "..."}))
+    return 1 if new or failed else 0
+
+
 def rules_table() -> str:
     lines = ["| `basic.` | Page | Old system (field, `tag:` name) | Status | Note |", "|---|---|---|---|---|"]
     for field, label, source, convert, status, note in RULES:
@@ -761,11 +907,31 @@ def main() -> int:
                                                    " \"Oreo port\" column maps each old system's portfolio (the column"
                                                    " before) to OREO's")
     p.add_argument("--rules", action="store_true", help="print the rules as a Markdown table and stop")
+    p.add_argument("--check", action="store_true", help="put the trades given (none: every trade fetched in --dir)"
+                                                        " through the rules and list what they find nothing for, the"
+                                                        " known gaps (--known) apart; writes only <out>/check.csv")
+    p.add_argument("--known", type=Path, default=KNOWN, help=f"the known gaps of --check (default {KNOWN.name}"
+                                                             " beside this script)")
     args = p.parse_args()
     sys.stdout.reconfigure(errors="replace")
     if args.rules:
         print(rules_table())
         return 0
+    if args.check:
+        try:
+            trades = read_trades(args.file, args.trades) if args.file or args.trades else fetched_trades(args.dir)
+        except (OSError, ValueError) as e:
+            p.error(str(e))
+        if not trades:
+            p.error(f"no trade: none given and none fetched in {args.dir}")
+        packages, fetched_with = fetched_packages(args.dir)
+        given = {trade for trade, _ in trades}
+        trades = [(trade, case) for trade, case in trades     # a package fetched with a trade given: its payload
+                  if not (fetched_with.get(trade) in given and fetched_with[trade] != trade)]
+        try:
+            return check(args.dir, args.out, args.known, trades, packages)
+        except ValueError as e:
+            p.error(str(e))
     if (args.from_cases or args.cases) and not args.portfolios:
         p.error("no portfolio map: give --portfolios <the seed Excel>; a case file gets OREO's portfolios only")
     if args.portfolios:
@@ -807,13 +973,8 @@ def main() -> int:
             if fetched_with.get(trade_id) in given and fetched_with[trade_id] != trade_id:
                 print(f"skipped {trade_id}: the package of {fetched_with[trade_id]}, whose payload it is")
                 continue
-            files = trade_files(args.dir, trade_id)
-            fetched = read_json(files[0]) if files else None
             try:
-                if not isinstance(fetched, dict):
-                    raise LookupError(f"not fetched: no {trade_id}.json or <case ID>_{trade_id}.json in {args.dir}"
-                                      " (legacy_trade_fetch.py first)")
-                legacy = Legacy(trade_id, fetched, packages)
+                legacy = legacy_of(args.dir, trade_id, packages)
                 payload, rows = rows_of(legacy)
             except LookupError as e:
                 failed += 1
@@ -822,9 +983,7 @@ def main() -> int:
                 continue
             case = case or legacy.case
             for row in rows:
-                cells = [json.dumps(c, ensure_ascii=False) if isinstance(c, (dict, list, bool)) else
-                         "" if c is None else c for c in row]
-                report.writerow([trade_id, case, legacy.package_id, *cells])
+                report.writerow([trade_id, case, legacy.package_id, *map(cell, row)])
                 counts[row[5]] = counts.get(row[5], 0) + 1
             if legacy.notes:
                 report.writerow([trade_id, case, legacy.package_id, "", "", "", "", "", "note", "; ".join(legacy.notes)])
