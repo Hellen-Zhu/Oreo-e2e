@@ -338,8 +338,21 @@ public final class TradeApiClient {
                                                           String productId, String datPath, String what,
                                                           Consumer<CreatedTrade> submitted)
             throws URISyntaxException {
-        CreatedTrade trade = submittedTrade(createTradeWithBody(helper, SUBMIT_TRADE_PATH, TestUser.MAKER.email(),
-                requestJson, productId, datPath, what), what);
+        return approveSubmissionUntilLive(helper, createTradeWithBody(helper, SUBMIT_TRADE_PATH,
+                TestUser.MAKER.email(), requestJson, productId, datPath, what), what, submitted);
+    }
+
+    /**
+     * The trade a submission created, {@code response} its answer (the API's, or the booking page's Book), approved
+     * by the checker until it is live. {@code submitted} gets the trade before its approval, as in
+     * {@link #provisionLiveTradeWithBody}; {@code what} names the trade in the log and the error.
+     *
+     * @throws AssertionError when the answer names no trade, no task or another status than Pending Approval Draft,
+     *                        or the trade is not live in time
+     */
+    public static CreatedTrade approveSubmissionUntilLive(RequestResponseHelper helper, JsonNode response, String what,
+                                                          Consumer<CreatedTrade> submitted) {
+        CreatedTrade trade = submittedTrade(response, what);
         submitted.accept(trade);
         approveUntilStatus(helper, trade, LIVE, what);
         log.info("[TradeApiClient] live trade provisioned: tradeId='{}'", trade.tradeId());

@@ -3,6 +3,8 @@ package com.example.module.oreo.playwright;
 import com.example.genie.module.playwright.core.PlaywrightService;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.LocatorAssertions;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
@@ -12,6 +14,8 @@ import java.util.function.LongSupplier;
 final class ElementActions {
 
     private static final String INNER_INPUT = "input[part='input'], textarea[part='input']";
+    /** What holds the state of a switch or checkbox component: its input, or an element with the ARIA role. */
+    private static final String CHECKABLE = "input[type='checkbox'], [role='switch'], [role='checkbox']";
 
     private final PlaywrightService service;
     private final LongSupplier timeoutMillis;
@@ -43,7 +47,11 @@ final class ElementActions {
      * @param value      date string to type (format must match the input's expected format)
      */
     void fillDateInput(String elementKey, String value) {
-        Locator input = service.getLocator(elementKey);
+        fillDateInput(service.getLocator(elementKey), value);
+    }
+
+    /** {@link #fillDateInput(String, String)} on {@code input}, a date input found otherwise (a row's, a tag's). */
+    void fillDateInput(Locator input, String value) {
         waitForVisible(input);
         Boolean disabled = (Boolean) input.evaluate("el => !!el.disabled");
         if (Boolean.TRUE.equals(disabled)) {
@@ -79,6 +87,24 @@ final class ElementActions {
 
         waitForVisible(option);
         option.click();
+    }
+
+    /**
+     * Turns the switch or checkbox {@code elementKey} on ({@code checked}) or off: clicks it when its state is the
+     * other one, then waits until the state is {@code checked}. The state is read from the component's own input or
+     * {@code role} element ({@link #CHECKABLE}), else from the element itself; Playwright fails when that has no
+     * checked state (not a checkbox, a radio or an element with such a role).
+     */
+    void setChecked(String elementKey, boolean checked) {
+        Locator element = service.getLocator(elementKey);
+        waitForVisible(element);
+        Locator inner = element.locator(CHECKABLE);
+        Locator state = inner.count() > 0 ? inner.first() : element;
+        if (state.isChecked() != checked) {
+            element.click();
+        }
+        PlaywrightAssertions.assertThat(state).isChecked(new LocatorAssertions.IsCheckedOptions()
+                .setChecked(checked).setTimeout(timeoutMillis.getAsLong()));
     }
 
     /** The trimmed visible text of {@code element}. */

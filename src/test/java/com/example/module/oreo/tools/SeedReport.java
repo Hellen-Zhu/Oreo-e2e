@@ -31,7 +31,7 @@ import java.util.TreeMap;
  */
 final class SeedReport {
 
-    static final List<String> COLUMNS = List.of("run", "tradeId", "env", "kind", "case", "itradeableType",
+    static final List<String> COLUMNS = List.of("run", "tradeId", "env", "kind", "channel", "case", "itradeableType",
             "composition", "productId", "taxonomy", "portfolioId", "riskPortfolio", "variant", "event",
             "setup", "dat", "childTradeIds", "status", "at", "error");
 

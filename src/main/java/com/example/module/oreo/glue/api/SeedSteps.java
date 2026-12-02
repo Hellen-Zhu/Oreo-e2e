@@ -1,6 +1,9 @@
 package com.example.module.oreo.glue.api;
 
+import com.example.genie.model.GenieScenario;
 import com.example.module.oreo.config.TestUser;
+import com.example.module.oreo.glue.ScenarioContext;
+import com.example.module.oreo.testdata.CaseData;
 import com.example.module.oreo.testdata.Json;
 import com.example.module.oreo.testdata.SeedData;
 import com.example.module.oreo.utils.DateUtil;
@@ -10,20 +13,34 @@ import com.example.module.oreo.utils.TradeApiClient.EventResult;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import cucumber.api.Scenario;
+import cucumber.api.java.After;
 import cucumber.api.java.Before;
 import cucumber.api.java.en.Given;
+import cucumber.api.java.en.Then;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * The steps of the SIT seed ({@code SeedTest}, {@code docs/sit-seed.md}): book the trades and events of
  * {@link SeedData#catalog()} and write each trade, as soon as it is submitted, then each booking, or its failure, to the
  * run's manifest. They check only that a booking
- * happened (a trade ID, an approved task), never the response: the seed makes data, the E2E cases test it.
+ * happened (a trade ID, an approved task), never the response: the seed makes data, the E2E cases test it. A case
+ * booked from the booking page ({@code via ui}, {@code seed_trade.snippet}) is stored for it
+ * ({@link #storeForBookingPage}), filled in and booked by the UI steps, then approved here
+ * ({@link #approveBookedFromPage}); each manifest line names its {@code channel}, {@code api} or {@code ui}.
  */
 public class SeedSteps {
 
     private static final int MAX_ERROR = 500;
+
+    /**
+     * The manifest entry of a booking from the booking page, as JSON, from its first step until it is written: empty
+     * once written; a scenario that ends with it set ended before its booking did ({@link #recordUnfinishedBooking}).
+     */
+    private static final String PAGE_ENTRY = "seed.entry";
+    /** Where the booking page's Book step stores the answer of the trade's creation ({@code new_trade_page.snippet}). */
+    private static final String PAGE_ANSWER = "tradeCreateResponse";
 
     private RestServiceResolver.Context ctx;
 
@@ -49,6 +66,98 @@ public class SeedSteps {
     @Given("^seed case '([^']*)' books a live '([^']*)' trade of composition '([^']*)' and product ID '([^']*)' via api$")
     public void bookVariant(String caseId, String variant, String composition, String productId) throws Exception {
         book(SeedData.catalog().forVariant(caseId, variant, composition, productId), "event");
+    }
+
+    /**
+     * Seed case {@code caseId} ({@link #bookCase}) for the booking page: every value of its file
+     * ({@link SeedData.Trade#caseRequest()}), its catalog entry's under it, stored by its dot path
+     * ({@code basic.counterpartyName}, {@code basic.udf[0].key}) for the page to take; its product ID as
+     * {@code productId} and its dat file's classpath path as {@code seed.dat}. Its manifest entry waits in
+     * {@link #PAGE_ENTRY}. Nothing is stored when the case's own file is missing or lacks its portfolios
+     * ({@link SeedData#requireOwnValues}).
+     */
+    @Given("^seed case '([^']*)' of composition '([^']*)', product ID '([^']*)' and taxonomy '([^']*)' is stored for the booking page$")
+    public void storeForBookingPage(String caseId, String composition, String productId, String taxonomy) {
+        SeedData.Trade trade = SeedData.catalog().forCase(caseId, composition, productId, taxonomy);
+        SeedData.catalog().requireOwnValues(caseId);
+        ObjectNode entry = entry("trade", trade).put("channel", "ui");
+        JsonNode basic = trade.caseRequest().path("basic");
+        for (String field : List.of("portfolioId", "riskPortfolio")) {
+            if (basic.hasNonNull(field)) entry.put(field, basic.get(field).asText());
+        }
+        // what the page is given, for the report: the case's values and the dat file
+        entry.set("request", trade.caseRequest().deepCopy());
+        entry.put("dat", trade.dat());
+        Map<String, String> values = CaseData.flatten(trade.caseRequest());
+        values.forEach(ctx::set);
+        ctx.set("productId", trade.productId());
+        ctx.set("seed.dat", trade.dat());
+        ctx.set(PAGE_ENTRY, Json.compact(entry));
+        ctx.write("[seed] " + values.size() + " value(s) of " + caseId + " stored for the booking page: "
+                + values.keySet());
+    }
+
+    /**
+     * The trade the booking page's Book submitted ({@link #PAGE_ANSWER}) approved by the checker until it is live, as
+     * {@link #bookCase} does, and its manifest entry written: {@code submitted} before the approval, then
+     * {@code booked} or {@code failed}. The entry's {@code notFilled} lists the case's values the page took no step
+     * for or never filled in ({@link ScenarioContext#FILLED}).
+     */
+    @Then("^the seed trade booked from the booking page is approved by the checker and live$")
+    public void approveBookedFromPage() {
+        ObjectNode entry = (ObjectNode) Json.parse(ctx.get(PAGE_ENTRY));
+        String caseId = entry.path("case").asText();
+        try {
+            CreatedTrade live = TradeApiClient.approveSubmissionUntilLive(ctx.helper(),
+                    Json.parse(ctx.get(PAGE_ANSWER)), caseId, submitted -> submitted(entry, submitted));
+            ctx.set("createdTradeId", live.tradeId());
+            notFilled(entry);
+            done(entry);
+        } catch (Exception | AssertionError e) {
+            notFilled(entry);
+            fail(entry, e);
+            throw e;
+        } finally {
+            ctx.set(PAGE_ENTRY, "");
+        }
+    }
+
+    /**
+     * A booking from the booking page that ended before its last step (the login, a field, Book failed) goes to the
+     * manifest as {@code failed}, with the scenario's error and, when Book answered, its trade and task IDs.
+     */
+    @After
+    public void recordUnfinishedBooking(Scenario scenario) {
+        String pending = ctx.find(PAGE_ENTRY);
+        if (pending == null || pending.isEmpty()) return;
+        ObjectNode entry = (ObjectNode) Json.parse(pending);
+        String answer = ctx.find(PAGE_ANSWER);
+        if (answer != null && !answer.isBlank()) {
+            JsonNode created = Json.parse(answer);
+            entry.put("tradeId", created.at("/data/trade/id").asText(""))
+                    .put("taskId", created.at("/data/checkerContext/taskId").asText(""));
+        }
+        notFilled(entry);
+        Throwable error = ((GenieScenario) scenario).getError();
+        fail(entry, error != null ? error
+                : new AssertionError("the scenario ended before its trade was approved (status " + scenario.getStatus()
+                        + ")"));
+        ctx.set(PAGE_ENTRY, "");
+    }
+
+    /**
+     * Puts in {@code entry} the case's values ({@code entry.request}, by dot path) that no step filled in so far: none
+     * of {@link ScenarioContext#filled()} is the value or one that covers it ({@code basic.udf} covers
+     * {@code basic.udf[0].key}).
+     */
+    private void notFilled(ObjectNode entry) {
+        List<String> filled = ctx.filled();
+        var missing = entry.putArray("notFilled");
+        for (String key : CaseData.flatten(entry.path("request")).keySet()) {
+            boolean taken = filled.stream().anyMatch(f -> key.equals(f) || key.startsWith(f + "[")
+                    || key.startsWith(f + "."));
+            if (!taken) missing.add(key);
+        }
     }
 
     /** Books {@code trade} live; {@code kind} files it in the manifest ({@code trade}, or {@code event} for a step-in). */
@@ -165,7 +274,8 @@ public class SeedSteps {
         if (env != null && !env.isBlank()) entry.put("env", env.trim());
         entry.put("run", SeedData.runId());
         if (trade.caseId() != null) entry.put("case", trade.caseId());
-        entry.put("kind", kind).put("itradeableType", trade.itradeableType()).put("composition", trade.composition())
+        entry.put("kind", kind).put("channel", "api")
+                .put("itradeableType", trade.itradeableType()).put("composition", trade.composition())
                 .put("productId", trade.productId())
                 .put("setup", trade.setup());
         if (trade.taxonomy() != null) entry.put("taxonomy", trade.taxonomy());

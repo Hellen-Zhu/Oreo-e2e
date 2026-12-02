@@ -2,8 +2,17 @@ package com.example.module.oreo.glue;
 
 import com.example.genie.model.GenieScenario;
 
+import java.util.List;
+
 
 public abstract class ScenarioContext {
+
+    /**
+     * The stored variables a page took so far ({@link #addFilled}), in order: what the conditional steps
+     * ({@code ... if it is set}) filled in. A stored variable with indexed or nested ones ({@code basic.udf}) covers
+     * them ({@code basic.udf[0].value}).
+     */
+    public static final String FILLED = "_filled";
 
     private final GenieScenario genieScenario;
 
@@ -39,6 +48,18 @@ public abstract class ScenarioContext {
             throw new AssertionError("ctx key '" + key + "' is not set — ensure it is set before this step.");
         }
         return value;
+    }
+
+    /** Adds stored variable {@code ctxKey} to {@link #FILLED}. */
+    public void addFilled(String ctxKey) {
+        String filled = find(FILLED);
+        set(FILLED, filled == null || filled.isEmpty() ? ctxKey : filled + "," + ctxKey);
+    }
+
+    /** {@link #FILLED}: the stored variables a page took, none before the first. */
+    public List<String> filled() {
+        String filled = find(FILLED);
+        return filled == null || filled.isEmpty() ? List.of() : List.of(filled.split(","));
     }
 
 }

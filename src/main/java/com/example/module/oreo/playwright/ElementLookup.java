@@ -12,6 +12,9 @@ import java.lang.reflect.Field;
 /** Reads Genie's element repository, which has no public accessor: reflection on it stays in this class. */
 final class ElementLookup {
 
+    /** How the value of an element whose test ID is not known yet starts. */
+    static final String PLACEHOLDER = "TODO ";
+
     private final PlaywrightService service;
 
     ElementLookup(PlaywrightService service) {
@@ -36,6 +39,25 @@ final class ElementLookup {
             return resolved.getLocator(currentPage, currentFrame);
         } catch (ReflectiveOperationException e) {
             throw new RuntimeException("getLocatorWithParam failed for: " + name, e);
+        }
+    }
+
+    /**
+     * Fails when element {@code name}'s locator is still a placeholder: a value starting with {@link #PLACEHOLDER}
+     * ({@code TODO Risk Portfolio combobox}), an element added before its test ID was known.
+     *
+     * @throws IllegalStateException naming the element and its placeholder
+     */
+    void requireTestId(String name) {
+        String value;
+        try {
+            value = elementRepository().lookup(name).getValue();
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException("Element lookup failed for: " + name, e);
+        }
+        if (value != null && value.startsWith(PLACEHOLDER)) {
+            throw new IllegalStateException("Element '" + name + "' has no test ID yet: its value in the element"
+                    + " repository (src/test/resources/elements) is the placeholder '" + value + "'");
         }
     }
 

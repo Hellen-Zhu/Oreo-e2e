@@ -132,7 +132,12 @@ public final class PlaywrightServiceResolver {
         public Locator innerInput(String elementKey) { return innerInput(service.getLocator(elementKey)); }
         public void waitForVisible(Locator element) { actions.waitForVisible(element); }
         public void fillDateInput(String elementKey, String value) { actions.fillDateInput(elementKey, value); }
+        public void fillDateInput(Locator input, String value) { actions.fillDateInput(input, value); }
         public void clickOption(String name) { actions.clickOption(name); }
+        public void setChecked(String elementKey, boolean checked) { actions.setChecked(elementKey, checked); }
+
+        /** Fails when element {@code name} has a placeholder instead of its test ID ({@code TODO ...}). */
+        public void requireTestId(String name) { elements.requireTestId(name); }
 
         // ── Table rows and cells (ElementLookup, ElementActions) ───────
         public Locator rowWithCell(String rowKey, String cellKey, String column, String text) {

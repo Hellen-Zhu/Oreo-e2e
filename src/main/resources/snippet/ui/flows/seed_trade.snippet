@@ -1,0 +1,12 @@
+# ── FLOW: SIT SEED FROM THE BOOKING PAGE ────────────────────────────
+# A seed case (docs/sit-seed.md) booked by the maker on the booking page: the values of its file are stored, the page
+# takes every one it has a field for, Book submits it and the checker approves it through the API.
+@Given "^seed case '([^']*)' books a live trade of composition '([^']*)' and product ID '([^']*)' with taxonomy '([^']*)' via ui$"
+    Given seed case '$1' of composition '$2', product ID '$3' and taxonomy '$4' is stored for the booking page
+    When maker is logged in to the trade portal
+    And page trade portal clicks new trade button
+    And page new trade container is visible
+    And page new trade fills in the stored trade basic
+    And upload the dat file of stored variable 'seed.dat'
+    And page new trade book and captures trade id as 'createdTradeId'
+    Then the seed trade booked from the booking page is approved by the checker and live

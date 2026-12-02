@@ -51,26 +51,36 @@ public class SeedDataTest {
 
     /**
      * Every row of the seed features resolves (its case ID, IDs, taxonomy, variant and event), has its dat file and
-     * body, and no two rows share a case ID or, without one, book the same thing; an event's composition is
-     * registered; every case of the catalog's {@code cases} is a row. A row commented out ({@code # | ... |}, to
-     * leave it out of a run) still names its case: it is checked only for that.
+     * body, and no two rows of one channel (the step's {@code via api} or {@code via ui}) share a case ID or, without
+     * one, book the same thing: a case may be booked through the API and from the booking page, by two features
+     * that are never run together. The booking page books trade cases only. An event's composition is registered;
+     * every case of the catalog's {@code cases} is a row. A row commented out ({@code # | ... |}, to leave it out of
+     * a run) still names its case: it is checked only for that.
      */
     @Test
     public void everyRowOfTheSeedFeaturesResolvesOnce() throws IOException, URISyntaxException {
         SeedData catalog = SeedData.catalog();          // with the cases' local files, where there are any
         Path features = Paths.get(getClass().getClassLoader().getResource("seed/features").toURI());
         Pattern row = Pattern.compile("^\\s*(#\\s*)?\\|(.*)\\|\\s*$");
+        Pattern via = Pattern.compile(".* via (api|ui)\\s*$");
         Set<String> seen = new HashSet<>();
+        Set<String> booked = new HashSet<>();
         Set<String> commentedOut = new HashSet<>();
         Set<String> cases = new HashSet<>();
         int rows = 0;
         try (var files = Files.list(features)) {
             for (Path file : files.filter(f -> f.toString().endsWith(".feature")).sorted().toList()) {
                 List<String> header = null;
+                String channel = "api";
                 for (String line : Files.readAllLines(file)) {
                     Matcher m = row.matcher(line);
                     if (!m.matches()) {
-                        if (line.trim().startsWith("Scenario")) header = null;
+                        if (line.trim().startsWith("Scenario")) {
+                            header = null;
+                            channel = "api";
+                        }
+                        Matcher step = via.matcher(line);
+                        if (step.matches()) channel = step.group(1);
                         continue;
                     }
                     List<String> cells = List.of(m.group(2).split("\\|")).stream().map(String::trim).toList();
@@ -88,8 +98,13 @@ public class SeedDataTest {
                     String caseId = cell(header, cells, "case");
                     if (caseId != null) {
                         SeedData.checkCase(caseId);
-                        assertTrue(file + ": case ID twice: " + caseId, cases.add(caseId));
+                        cases.add(caseId);
+                        assertTrue(file + ": case ID twice via " + channel + ": " + caseId,
+                                booked.add(channel + "|" + caseId));
                     }
+                    assertTrue(file + ": the booking page books a seed trade case only (a case ID, no event or"
+                            + " variant): " + line, !"ui".equals(channel)
+                            || caseId != null && event == null && variant == null);
                     SeedData.Trade trade = caseId != null && event != null
                             ? catalog.forEvent(caseId, event, cell(header, cells, "composition"),
                                     cell(header, cells, "product_id"))
@@ -118,8 +133,8 @@ public class SeedDataTest {
                     }
                     // a seed case is its own booking (its case ID is unique): two cases may book one pair and
                     // taxonomy with their own portfolios; the other rows are known by what they book
-                    String key = caseId != null ? caseId : trade.composition() + "|" + trade.productId() + "|"
-                            + trade.taxonomy() + "|" + variant + "|" + event;
+                    String key = channel + "|" + (caseId != null ? caseId : trade.composition() + "|"
+                            + trade.productId() + "|" + trade.taxonomy() + "|" + variant + "|" + event);
                     assertTrue(file + " books twice: " + key, seen.add(key));
                     rows++;
                 }

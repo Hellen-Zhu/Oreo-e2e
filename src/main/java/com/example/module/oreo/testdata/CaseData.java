@@ -84,6 +84,16 @@ public final class CaseData {
         return Collections.unmodifiableMap(result);
     }
 
+    /**
+     * {@code request} flattened as {@link #flattenRequest()} does, its values as they are: a request that is not a
+     * case's (a seed case's file).
+     */
+    public static Map<String, String> flatten(JsonNode request) {
+        Map<String, String> result = new LinkedHashMap<>();
+        flatten(request, "", result);
+        return Collections.unmodifiableMap(result);
+    }
+
     private static void flatten(JsonNode node, String prefix, Map<String, String> result) {
         if (node.isObject()) {
             for (Map.Entry<String, JsonNode> field : node.properties()) {

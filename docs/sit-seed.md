@@ -12,7 +12,8 @@ data). When the API changes, one fix serves both.
 | Runner, never run by a plain `mvn test` (surefire excludes it) | `src/test/java/com/example/module/oreo/SeedTest.java` |
 | Catalog: composition → Itradeable Type, what a pair needs beyond its IDs, variants, events | `src/test/resources/seed/catalog.json` (`SeedData`) |
 | What a run books: one row per seed case (a new trade, or an event on a new trade) or variant | `src/test/resources/seed/features/*.feature` |
-| Steps | `glue/api/SeedSteps.java` |
+| The new trades booked from the booking page instead (the same cases) | `seed/features/seed_new_trades_ui.feature` |
+| Steps | `glue/api/SeedSteps.java`; from the booking page, the flow `snippet/ui/flows/seed_trade.snippet` and `page new trade fills in the stored trade basic` (`new_trade_page.snippet`) |
 | Manifest: one file per run, one line per trade submitted, then one per booking or failure, with what it sent (request, dat, event request) | `target/seed/manifest-<run ID>.jsonl` (generated, never committed) |
 | Summary for UAT | `TestDataTool seed-report [<run ID>\|<run ID>,<run ID>\|<run ID>..\|all]` → `target/seed/seed-report-<runs>.csv` and `.html` |
 | The page's template | `src/test/resources/tools/seed-report.html`: new trades and lifecycle events in two sections, each with its search, status filter and copy |
@@ -203,6 +204,50 @@ for an event, the event's body (its trade ID and amounts set), each with a copy 
 manifest kept them says so. The page opens offline. A manifest and a report hold the SIT values sent: they stay on the
 company machine, never in a commit. The console prints the counts by kind and by
 Itradeable Type and the failures.
+
+## Booking from the booking page
+
+`seed_new_trades_ui.feature` (`@playwright @seed-trade-ui`) books the trade cases of `seed_new_trades.feature`
+(`@seed-trade`) from the booking page instead of the API: the page has fields the API booking leaves out and derives
+others, so the trade is booked as a user would book it. Same case IDs, case files, dat files and manifest; each row:
+
+```gherkin
+Given seed case 'SEED-TRADE-024' books a live trade of composition 'FX_PSCRIPT_TRF' and product ID 'FX_PSCRIPT' with taxonomy 'ComplexExotic' via ui
+```
+
+1. `SeedSteps` reads the case as the API booking does (catalog entry and own file, refused without its portfolios) and
+   stores every value of the file by its dot path (`basic.counterpartyName`, `basic.marketers[0].marketerId`,
+   `basic.udf[0].key`), the product ID as `productId`, the dat file's classpath path as `seed.dat`. The setup body is
+   not used: a field the case's file does not give stays as the page has it.
+2. The maker signs in and opens New Trade. `page new trade fills in the stored trade basic` has one line per field of
+   the page, in its order, each `... if it is set`: nothing happens when the case has no value. A combobox is typed
+   into and its option of the same text clicked; a date or date-time is set as the file has it; a switch is turned on
+   or off by `true` / `false`; Premium Pay / Receive clicks the radio of the value; each marketer is a row (add,
+   marketer, type, share); the Advanced UDF tags go on their tab, each into the input of its key. Counterparty FM ID,
+   CI, Marketer, XVA Suppression and the notional currency are the page's own: never filled in.
+3. The dat file is uploaded, then Book (the properties file's risk engine mode) and the confirmation; the answer of
+   the create call is kept.
+4. `SeedSteps` approves the trade as the checker through the API until it is Live, as the API booking does.
+
+The manifest lines are the API booking's, with `channel` `ui` (`api` for the other features). Their `request` holds
+the values the page was given, and `notFilled` the values no step took: the page's own fields above and any field a
+case gains that the page snippet has no line for. A scenario that fails before the approval (sign-in, a field, Book)
+still writes its `failed` line, with the trade and task IDs when Book answered. The report shows a "Booked via" column
+when a trade came from the booking page.
+
+**Run one of the two, never both.** Each books every trade case: a run with neither tag books each case twice. The
+booking page's scenario names start with `UI` (`UI [SEED-TRADE-024] ...`), so a `--name ^\[SEED-...\]` filter of the
+runs above never selects them:
+
+```shell
+mvn -B test -Dtest=SeedTest "-Dcucumber.options=--tags @seed-trade-ui"
+mvn -B test -Dtest=SeedTest "-Dcucumber.options=--name ^UI \[SEED-TRADE-024\].*$"
+```
+
+The feature is `@wip` while the page's elements it fills have placeholder test IDs (`TODO ...` in
+`elements/pages/new_trade_page.json`; an element still `TODO` fails its step before anything is booked). Fill them in,
+check the open points below on one case, then remove `@wip`; from then on a run with no filter books the trade cases
+twice, so name a tag.
 
 ## Dat files from Cortex
 
@@ -440,3 +485,11 @@ rows whose field is to confirm or not known.
   `...Ctrl.VolBarrierDigi` (FX_PSCRIPT_VBD).
 - The public copy has only some events' case data (allocation, early termination). The other events, amendment and
   cancellation among them, resolve on the company copy.
+- Booking from the booking page, to check on the page with one case: each element's test ID (35 `TODO`s); which
+  fields are comboboxes, plain inputs or switches; whether a combobox's option shows the value as the case gives it
+  (a counterparty's or marketer's option may read `<code> - <name>`); the format the date and date-time fields take
+  (the file's `yyyy-MM-dd` and ISO instants are set as they are); whether the page starts with an empty marketer row
+  (the steps add one per marketer); the Advanced UDF inputs' test IDs by key; whether a risk portfolio filled in
+  overrides the one the page derives from the portfolio; whether a value filled in before the dat upload survives it
+  (the case's fields go in first, as in the E2E flow); and the risk engine mode `sit.properties` gives Book (a mock
+  mode would book with a mocked risk call).

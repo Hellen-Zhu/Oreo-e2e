@@ -464,6 +464,7 @@ python scripts/legacy_trade_payload.py --file scripts/trades.txt</code></pre>
           <tr><td>Excel 第 39–41 行</td><td>FX_VOLOPTION、FX_AMER_OPT 等待确认 composition 和 taxonomy</td></tr>
           <tr><td>OptionEvent_knockout</td><td>需要能触发敲出的市场数据，暂不纳入</td></tr>
           <tr><td>RemainingParty 等事件的映射</td><td>待和业务确认对应的事件类型</td></tr>
+          <tr><td>从 book 页面造新交易</td><td><code>seed_new_trades_ui.feature</code>（<code>@seed-trade-ui</code>）用同样的用例和 case 文件，在页面上按 case 文件里有的字段逐个填写，再上传 dat、Book，审批仍走 API；manifest 记 <code>channel: ui</code> 和没填上的字段 <code>notFilled</code>。页面元素的 test ID 还是占位（35 个 <code>TODO</code>），所以先挂着 <code>@wip</code>；补齐后用一个用例核对下拉选项的文字、日期格式、marketer 行、UDF 输入框和风险引擎模式，再去掉 <code>@wip</code>。它和 API 那份只跑一份，否则每个用例造两笔；它的场景名以 <code>UI</code> 开头，按用例编号补跑 API 的不会选中它</td></tr>
         </tbody>
       </table></div>
       <div class="say">

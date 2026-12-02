@@ -127,13 +127,58 @@ public class CommonE2EInteraction {
      */
     @When("^type inner value '([^']*)' from stored variable into '([^']*)' if it is set$")
     public void typeInnerValueFromStoredVariableIfSet(String ctxKey, String elementKey) {
-        Object value = ctx.find(ctxKey);
-        if (value == null || value.toString().isBlank()) {
-            ctx.write("Nothing typed into '" + elementKey + "': stored variable '" + ctxKey + "' is not set");
-            log.info("[CommonE2EInteraction] '{}' is not set, nothing typed into '{}'", ctxKey, elementKey);
-            return;
-        }
+        if (!isSet(ctxKey, elementKey)) return;
         typeInnerValueFromStoredVariable(ctxKey, elementKey);
+        ctx.addFilled(ctxKey);
+    }
+
+    /**
+     * When stored variable {@code ctxKey} has a value: types it into the combobox {@code elementKey} and clicks the
+     * option of the same text; otherwise nothing, as {@link #typeInnerValueFromStoredVariableIfSet}.
+     */
+    @When("^select option '([^']*)' from stored variable in '([^']*)' if it is set$")
+    public void selectOptionFromStoredVariableIfSet(String ctxKey, String elementKey) {
+        if (!isSet(ctxKey, elementKey)) return;
+        typeInnerValueFromStoredVariable(ctxKey, elementKey);
+        clickOptionFromCtx(ctxKey);
+        ctx.addFilled(ctxKey);
+    }
+
+    /**
+     * When stored variable {@code ctxKey} has a value: sets it, as it is, on the date or date-time field
+     * {@code elementKey} ({@code ui-change}); otherwise nothing.
+     */
+    @When("^fill date '([^']*)' from stored variable into '([^']*)' if it is set$")
+    public void fillDateFromStoredVariableIfSet(String ctxKey, String elementKey) {
+        if (!isSet(ctxKey, elementKey)) return;
+        String value = ctx.get(ctxKey);
+        ctx.write("Filling date '" + elementKey + "' from stored variable '" + ctxKey + "': " + value);
+        ctx.fillDateInput(elementKey, value);
+        ctx.addFilled(ctxKey);
+    }
+
+    /**
+     * When stored variable {@code ctxKey} has a value, {@code true} or {@code false}: turns the switch or checkbox
+     * {@code elementKey} on or off, whatever it was; otherwise nothing.
+     */
+    @When("^set switch '([^']*)' from stored variable on '([^']*)' if it is set$")
+    public void setSwitchFromStoredVariableIfSet(String ctxKey, String elementKey) {
+        if (!isSet(ctxKey, elementKey)) return;
+        String value = ctx.get(ctxKey);
+        if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
+            throw new IllegalStateException("Stored variable '" + ctxKey + "' is not true or false: '" + value + "'");
+        }
+        ctx.write("Switch '" + elementKey + "' from stored variable '" + ctxKey + "': " + value);
+        ctx.setChecked(elementKey, Boolean.parseBoolean(value.toLowerCase()));
+        ctx.addFilled(ctxKey);
+    }
+
+    /** {@link #clickElementWithDynamicValueFromCtx} when stored variable {@code ctxKey} has a value; otherwise nothing. */
+    @When("^click element '([^']*)' with dynamic value from stored variable '([^']*)' if it is set$")
+    public void clickElementWithDynamicValueFromCtxIfSet(String locatorName, String ctxKey) {
+        if (!isSet(ctxKey, locatorName)) return;
+        clickElementWithDynamicValueFromCtx(locatorName, ctxKey);
+        ctx.addFilled(ctxKey);
     }
 
     @When("^type inner value '([^']*)' from stored variable into '([^']*)' with dynamic value from stored variable '([^']*)'$")
@@ -170,5 +215,20 @@ public class CommonE2EInteraction {
     @When("^atomic refresh webpage and wait for page ready$")
     public void refreshWebpageAndWaitForTradesApi() {
         ctx.refreshAndWaitForResponse(TradeApiClient.BLOTTER_TRADES_PATH, "POST");
+    }
+
+    /**
+     * Whether stored variable {@code ctxKey} has a value; the report says so when it has none. When it has one,
+     * element {@code elementKey} must have its test ID ({@link PlaywrightServiceResolver.Context#requireTestId}).
+     */
+    private boolean isSet(String ctxKey, String elementKey) {
+        Object value = ctx.find(ctxKey);
+        if (value == null || value.toString().isBlank()) {
+            ctx.write("Nothing done on '" + elementKey + "': stored variable '" + ctxKey + "' is not set");
+            log.info("[CommonE2EInteraction] '{}' is not set, nothing done on '{}'", ctxKey, elementKey);
+            return false;
+        }
+        ctx.requireTestId(elementKey);
+        return true;
     }
 }
