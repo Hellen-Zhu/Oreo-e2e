@@ -14,10 +14,10 @@ package. This script turns each trade given into the fields a case's request set
                          the seed merges over its catalog entry (seed/cases/ of the project, git-ignored; --cases):
                          the payload merged over the file's own request (objects merge, anything else replaces), a
                          step-in case's without udf (it would replace its variant's), its portfolios OREO's
-                         (below), its comment the case ID (the booking's Comment names its seed case) and a deal
-                         after 2026-09-01 moved (below). A copy of the script outside the project writes none:
-                         copy each payload's basic into its case's file by hand, with OREO's portfolios and the
-                         case ID as comment
+                         (below), its comment the case ID and the Sample Trade's ID (comment(): the booking's
+                         Comment names its seed case and Sample Trade) and a deal after 2026-09-01 moved
+                         (below). A copy of the script outside the project writes none: copy each payload's
+                         basic into its case's file by hand, with OREO's portfolios and comment()'s comment
 
 --from-cases <file> instead writes the case files from the "cases" of a catalog, cases.local.json or an earlier
 cases.json, once: each case's request and eventRequest that no committed catalog had (its placeholders).
@@ -471,7 +471,7 @@ RULES = [
     ("pricingCapability", "Pricing Capability", ["tag:PRICING_CAPABILITY"], text, "to confirm", "by the label"),
     ("esgLinked", "ESG Linked", ["isEsgLinked", "tag:ESG_LINKED"], boolean, "rule", ""),
     ("comment", "Comment", ["comments"], text, "to confirm",
-     "the latest amendment's; a case file sends its case ID instead (the user)"),
+     "the latest amendment's; a case file sends its case ID and Sample Trade instead (the user)"),
     ("mifidExeTime", "Execution Date Time", ["tag:MIFID_EXE_TIME", "dealDateExecutionTime"], text, "to confirm",
      "the Excel: the deal date; sent as the old system has it"),
     ("excludeFromCsa", "Exclude from CSA", ["csaExcluded", "tag:CSA_EXCLUD"], boolean, "rule", ""),
@@ -728,12 +728,20 @@ def merged(base, patch):
     return out
 
 
+def comment(case: str, trade_id: str | None) -> str:
+    """A case file's comment, the booked trade's Comment: the case ID and the Sample Trade's ID,
+    "SEED-TRADE-024 (Sample Trade <trade ID>)", or the case ID alone for a file with no Sample Trade. SeedData.comment
+    makes the same, and the seed books no file whose comment differs (SeedData.requireOwnValues)."""
+    trade_id = str(trade_id).strip() if trade_id is not None else ""
+    return f"{case} (Sample Trade {trade_id})" if trade_id else case
+
+
 def write_case(folder: Path, case: str, trade_id: str | None, request: dict | None,
                event_request: dict | None = None) -> Path:
     """Case's own file, <folder>/<case ID>.json: request and event_request merged over the file's own (objects
     merge, anything else replaces), the Sample Trade's ID first; the seed sends no scbEntity, nor structureId (OREO
     has none: an earlier run's goes), nor productId (the seed books its case's own), nor contractTypology and
-    accountingTypology (OREO takes none: an earlier run's go), its comment is the case ID, and a deal after
+    accountingTypology (OREO takes none: an earlier run's go), its comment is comment()'s, and a deal after
     LATEST_DEAL_DATE moves to MOVED_DEAL_DATE (with_moved_dates)."""
     file = folder / f"{case}.json"
     old = read_json(file) if file.is_file() else None
@@ -750,7 +758,7 @@ def write_case(folder: Path, case: str, trade_id: str | None, request: dict | No
             new[key] = value
     request = new.setdefault("request", {})
     if isinstance(request, dict) and isinstance(request.setdefault("basic", {}), dict):
-        request["basic"]["comment"] = case     # the booking's Comment names its seed case (the user)
+        request["basic"]["comment"] = comment(case, new.get("sampleTrade"))   # names its case and Sample Trade
         request["basic"] = with_moved_dates(request["basic"], case)
     folder.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -1085,8 +1093,8 @@ def main() -> int:
     print(f"\n{out}: report.csv " + ", ".join(f"{n} {s}" for s, n in sorted(counts.items()))
           + (f"; {with_case} case file(s) in {args.cases}" if with_case else "" if args.cases else
              "; no seed/cases folder of the project (--cases): copy each payload's basic into"
-             " seed/cases/<case ID>.json as its request, with OREO's portfolios (the seed Excel) and the case ID"
-             " as comment")
+             " seed/cases/<case ID>.json as its request, with OREO's portfolios (the seed Excel) and the comment"
+             " \"<case ID> (Sample Trade <trade ID>)\"")
           + (f"; {failed} failed" if failed else ""))
     return 1 if failed else 0
 

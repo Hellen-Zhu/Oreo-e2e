@@ -155,9 +155,11 @@ public class SeedDataTest {
                 assertTrue(SeedData.LOCAL_CASES + name + ": a case's file is <seed case ID>" + SeedData.LOCAL
                         + " of a row of the seed features", name.endsWith(SeedData.LOCAL)
                         && (cases.contains(caseId) || commentedOut.contains(caseId)));
-                assertEquals(SeedData.LOCAL_CASES + name + ": request.basic.comment is its case ID, the booked"
-                        + " trade's Comment (a file copied from another case's?)", caseId,
-                        Json.parse(Files.readString(file)).path("request").path("basic").path("comment").asText(null));
+                JsonNode own = Json.parse(Files.readString(file));
+                assertEquals(SeedData.LOCAL_CASES + name + ": request.basic.comment is its case ID and Sample Trade,"
+                        + " the booked trade's Comment (a file copied from another case's?)",
+                        SeedData.comment(caseId, own.path("sampleTrade").asText(null)),
+                        own.path("request").path("basic").path("comment").asText(null));
             }
         }
     }
@@ -492,11 +494,17 @@ public class SeedDataTest {
     }
 
     @Test
-    public void aBookingNeedsItsCasesOwnPortfoliosAndItsCaseIdAsComment() throws Exception {
+    public void aBookingNeedsItsCasesOwnPortfoliosAndItsCaseAndSampleTradeAsComment() throws Exception {
         Map<String, JsonNode> files = Map.of(
                 "SEED-TRADE-001", Json.parse("""
                         {"sampleTrade": "T1", "request": {"basic": {"portfolioId": "P1", "riskPortfolio": "P1",
-                                                                    "comment": "SEED-TRADE-001"}}}"""),
+                                                       "comment": "SEED-TRADE-001 (Sample Trade T1)"}}}"""),
+                "SEED-TRADE-008", Json.parse("""
+                        {"request": {"basic": {"portfolioId": "P8", "riskPortfolio": "P8",
+                                               "comment": "SEED-TRADE-008"}}}"""),
+                "SEED-TRADE-009", Json.parse("""
+                        {"sampleTrade": "T9", "request": {"basic": {"portfolioId": "P9", "riskPortfolio": "P9",
+                                                                    "comment": "SEED-TRADE-009"}}}"""),
                 "SEED-TRADE-006", Json.parse("""
                         {"request": {"basic": {"portfolioId": "P6", "riskPortfolio": "P6"}}}"""),
                 "SEED-TRADE-007", Json.parse("""
@@ -512,6 +520,7 @@ public class SeedDataTest {
                 {"cases": {"SEED-TRADE-004": {"request": {"basic": {"portfolioId": "C4", "riskPortfolio": "C4"}}}}}"""),
                 files::get);
         catalog.requireOwnValues("SEED-TRADE-001");
+        catalog.requireOwnValues("SEED-TRADE-008");                         // no Sample Trade: the case ID alone
         for (String[] refused : new String[][] {
                 {"SEED-TRADE-002", "seed/cases/SEED-TRADE-002.json gives no request.basic.riskPortfolio"},
                 {"SEED-TRADE-003", "seed/cases/SEED-TRADE-003.json gives no request.basic.portfolioId"},
@@ -520,7 +529,10 @@ public class SeedDataTest {
                 {"SEED-TRADE-005", "seed/cases/SEED-TRADE-005.json gives no request.basic.portfolioId"},
                 {"SEED-TRADE-006", "seed/cases/SEED-TRADE-006.json gives request.basic.comment none, not its case ID"},
                 // a file copied from another case's
-                {"SEED-TRADE-007", "gives request.basic.comment 'SEED-TRADE-001', not its case ID"}}) {
+                {"SEED-TRADE-007", "gives request.basic.comment 'SEED-TRADE-001', not its case ID"},
+                // written before the comment named the Sample Trade
+                {"SEED-TRADE-009", "gives request.basic.comment 'SEED-TRADE-009', not its case ID and Sample Trade:"
+                        + " give \"comment\": \"SEED-TRADE-009 (Sample Trade T9)\""}}) {
             try {
                 catalog.requireOwnValues(refused[0]);
                 fail(refused[0] + " is refused (the catalog's values do not count)");

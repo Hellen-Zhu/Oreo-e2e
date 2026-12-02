@@ -54,7 +54,8 @@ import java.util.regex.Pattern;
  *       case's are its own file, {@code seed/cases/<case ID>.json} (git-ignored), {@code
  *       {"sampleTrade"?, "request"?, "eventRequest"?}}, whose {@code request} and {@code eventRequest} go over the
  *       entry's ({@link #catalog()} only; {@link #load} reads the catalog alone). A booking needs that file, with
- *       the case's portfolio and risk portfolio, and its case ID as {@code comment} ({@link #requireOwnValues}).</li>
+ *       the case's portfolio and risk portfolio, and as {@code comment} its case ID and Sample Trade
+ *       ({@link #comment}, {@link #requireOwnValues}).</li>
  *   <li>A variant ({@code variants}, by name: {@code {"setup": ...}}) books a pair with another body: StepIn Full,
  *       StepIn Partial.</li>
  *   <li>An event row is a seed case too ({@code SEED-EVENT-001}): its event is booked with the request of an E2E
@@ -106,11 +107,15 @@ public final class SeedData {
 
     private record Override(String dat, String setup) {}
 
-    /** A case's own fields over the setup body and over its event's request, and its own dat file and body. */
-    private record CaseEntry(ObjectNode request, ObjectNode eventRequest, String dat, String setup) {}
+    /**
+     * A case's own fields over the setup body and over its event's request, and its own dat file and body; and the
+     * old system's trade its own file gives ({@code sampleTrade}), {@code null} for none.
+     */
+    private record CaseEntry(ObjectNode request, ObjectNode eventRequest, String dat, String setup,
+                             String sampleTrade) {}
 
     private static final CaseEntry NO_LOCAL = new CaseEntry(Json.MAPPER.createObjectNode(),
-            Json.MAPPER.createObjectNode(), null, null);
+            Json.MAPPER.createObjectNode(), null, null, null);
 
     /** Composition -> Itradeable Type, one to one. */
     private final Map<String, String> itradeableTypes;
@@ -247,7 +252,7 @@ public final class SeedData {
             if (dat != null) checkDat(at, dat);
             ObjectNode fields = fields(at, request, "request");
             ObjectNode eventFields = fields(at, eventRequest, "eventRequest");
-            cases.put(e.getKey(), new CaseEntry(fields, eventFields, dat, text(node, "setup")));
+            cases.put(e.getKey(), new CaseEntry(fields, eventFields, dat, text(node, "setup"), null));
         });
         Map<String, String> variants = new LinkedHashMap<>();
         root.path("variants").properties().forEach(e -> {
@@ -273,9 +278,20 @@ public final class SeedData {
     }
 
     /**
+     * The {@code comment} of seed case {@code caseId}'s own file, the booked trade's Comment: the case ID and the old
+     * system's trade it copies, {@code SEED-TRADE-024 (Sample Trade <trade ID>)}, or the case ID alone when the file
+     * gives no {@code sampleTrade}. {@code scripts/legacy_trade_payload.py} writes the same ({@code comment()}).
+     */
+    public static String comment(String caseId, String sampleTrade) {
+        return sampleTrade == null || sampleTrade.isBlank() ? caseId
+                : caseId + " (Sample Trade " + sampleTrade.trim() + ")";
+    }
+
+    /**
      * Refuses booking seed case {@code caseId} unless its own file ({@link #LOCAL_CASES}) gives its portfolio and risk
      * portfolio ({@code request.basic}): the catalog holds no SIT value, so without them the booking would send the
-     * setup body's; and its {@code comment}, the case ID, so that the booked trade's Comment names its seed case.
+     * setup body's; and its {@code comment}, {@link #comment}'s, so that the booked trade's Comment names its seed
+     * case and Sample Trade.
      * Called before a booking (the seed steps), never by {@link #forCase}: the offline checks resolve every case
      * where none has a file (the public copy).
      *
@@ -297,10 +313,12 @@ public final class SeedData {
                         + ": the booking would send the setup body's; give it before booking");
             }
         }
-        if (!caseId.equals(basic.path("comment").asText(null))) {
+        String comment = comment(caseId, own.sampleTrade());
+        if (!comment.equals(basic.path("comment").asText(null))) {
             throw new IllegalStateException("[Seed] " + file + " gives request.basic.comment "
                     + (basic.hasNonNull("comment") ? "'" + basic.get("comment").asText() + "'" : "none")
-                    + ", not its case ID: give \"comment\": \"" + caseId + "\", the booked trade's Comment");
+                    + ", not its case ID" + (own.sampleTrade() == null ? "" : " and Sample Trade")
+                    + ": give \"comment\": \"" + comment + "\", the booked trade's Comment");
         }
     }
 
@@ -318,7 +336,8 @@ public final class SeedData {
                 || (!eventRequest.isMissingNode() && !eventRequest.isObject())) {
             throw new IllegalStateException(at + shape);
         }
-        return new CaseEntry(fields(at, request, "request"), fields(at, eventRequest, "eventRequest"), null, null);
+        return new CaseEntry(fields(at, request, "request"), fields(at, eventRequest, "eventRequest"), null, null,
+                text(node, "sampleTrade"));
     }
 
     /** A case's fields ({@code node}, missing for none) without comments; refused while a value is TODO. */
