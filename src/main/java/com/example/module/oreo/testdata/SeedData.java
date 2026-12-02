@@ -520,6 +520,17 @@ public final class SeedData {
         return Json.compact(body);
     }
 
+    /**
+     * The trade part of the booking of {@code trade} at {@code at}, sent beside its dat file: {@link #request} with
+     * its times ({@link #withTimes}) and {@code basic.productId} the trade's (a body names no product). The seed books
+     * with it and {@code TestDataTool seed-payload} prints it, so what is printed is what a booking sends.
+     */
+    public static String bookingRequest(Trade trade, Instant at) {
+        ObjectNode body = (ObjectNode) Json.parse(withTimes(request(trade), at));
+        ((ObjectNode) body.get("basic")).put("productId", trade.productId());
+        return Json.compact(body);
+    }
+
     /** The seed case IDs that have an entry in {@code cases}. */
     public Set<String> caseIds() {
         return cases.keySet();

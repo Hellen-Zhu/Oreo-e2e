@@ -145,9 +145,17 @@ E2E case first.
 ## Run (company machine)
 
 Every run books real trades on the environment of the properties file. `SeedTest` reads `sit.properties`;
-`-Dgenie.properties` picks another. Narrow the run when you can:
+`-Dgenie.properties` picks another. Before a run, `seed-payload` shows what a case's booking would send, offline:
+the trade part (the `trade` part of the multipart request, as `SeedSteps` sends it: `SeedData.bookingRequest`, the
+same code) and its dat file, written to `target/seed/payload/<case ID>.json` and, for one case, printed; `all`
+writes every case's. A time the case gives none of is the command's now (a booking's is its own), and a case its
+own file does not let book is written too, `NOT BOOKED as it is` with why. An event case's event is sent after its
+trade, with the trade's IDs, and is not written; nor is a booking from the booking page, whose body the page
+builds. After a run, the manifest holds each booking's trade part as sent (`request`). Narrow the run when you can:
 
 ```shell
+mvn -Ptest-data process-test-classes -DskipTests "-Dexec.args=seed-payload SEED-TRADE-024"
+mvn -Ptest-data process-test-classes -DskipTests "-Dexec.args=seed-payload all"
 mvn -B test -Dtest=SeedTest
 mvn -B test -Dtest=SeedTest "-Dcucumber.options=--tags @seed-trade"
 mvn -B test -Dtest=SeedTest "-Dcucumber.options=--tags @seed-event"

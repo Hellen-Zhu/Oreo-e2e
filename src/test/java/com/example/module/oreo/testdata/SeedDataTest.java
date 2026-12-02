@@ -552,6 +552,28 @@ public class SeedDataTest {
     }
 
     @Test
+    public void aBookingSendsTheBodyWithItsTimesAndItsCasesProductId() {
+        Instant at = Instant.parse("2026-11-20T11:42:59.734Z");
+        SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
+                {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"}}"""), id -> Json.parse(
+                id.equals("SEED-TRADE-001") ? """
+                        {"request": {"basic": {"riskPortfolio": "REAL_R", "productId": "FX_OTHER"}}}""" : """
+                        {"request": {"basic": {"effectiveTimestamp": "2026-08-30T08:00:00Z"}}}"""));
+        JsonNode basic = Json.parse(SeedData.bookingRequest(
+                catalog.forCase("SEED-TRADE-001", "FX_TRF", "FX_TRF_DLYSTTL", null), at)).path("basic");
+        assertEquals("the case's product ID, whatever a file gives", "FX_TRF_DLYSTTL",
+                basic.path("productId").asText());
+        assertEquals("the case's own value", "REAL_R", basic.path("riskPortfolio").asText());
+        assertEquals("the booking's time when the case gives none", "2026-11-20T11:42:59Z",
+                basic.path("effectiveTimestamp").asText());
+        basic = Json.parse(SeedData.bookingRequest(catalog.forCase("SEED-TRADE-002", "FX_TRF", "FX_TRF", null), at))
+                .path("basic");
+        assertEquals("a time the case gives is kept", "2026-08-30T08:00:00Z",
+                basic.path("effectiveTimestamp").asText());
+        assertEquals("2026-08-30T08:00:00.000Z", basic.path("mifidExeTime").asText());
+    }
+
+    @Test
     public void theMifidExecutionTimeIsTheEffectiveTime() {
         Instant at = Instant.parse("2026-11-20T11:42:59.734Z");
         JsonNode basic = Json.parse(SeedData.withTimes("""

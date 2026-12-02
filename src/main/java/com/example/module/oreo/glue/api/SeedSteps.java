@@ -234,21 +234,22 @@ public class SeedSteps {
     }
 
     /**
-     * A live trade of {@code trade}: its body ({@link SeedData#request}, its effective and MiFID execution time the
-     * booking's, {@link SeedData#withTimes}) and dat file. The body's portfolio and risk portfolio
+     * A live trade of {@code trade}: its body ({@link SeedData#bookingRequest}, its effective and MiFID execution
+     * time the booking's when the case gives none; {@code TestDataTool seed-payload} prints the same) and dat file.
+     * The body's portfolio and risk portfolio
      * go to {@code entry}, and so do the body as sent and the dat path; its trade and task IDs as soon as
      * it is submitted, when {@code entry} goes to the manifest as {@code submitted} ({@link #submitted}). Nothing is
      * sent when the case's own file is missing or lacks its portfolios ({@link SeedData#requireOwnValues}).
      */
     private CreatedTrade live(SeedData.Trade trade, ObjectNode entry) throws Exception {
         SeedData.catalog().requireOwnValues(trade.caseId());
-        String request = SeedData.withTimes(SeedData.request(trade), DateUtil.now());
+        String request = SeedData.bookingRequest(trade, DateUtil.now());
         JsonNode basic = Json.parse(request).path("basic");
         for (String field : List.of("portfolioId", "riskPortfolio")) {
             if (basic.hasNonNull(field)) entry.put(field, basic.get(field).asText());
         }
         // what is sent, for the report: the trade part of the request (its product ID set) and the dat file
-        entry.set("request", Json.parse(TradeApiClient.withProductId(request, trade.productId())));
+        entry.set("request", Json.parse(request));
         entry.put("dat", trade.dat());
         CreatedTrade live = TradeApiClient.provisionLiveTradeWithBody(ctx.helper(), request, trade.productId(),
                 trade.dat(), trade.caseId() != null ? trade.caseId() : trade.setup(),

@@ -411,6 +411,7 @@ mvn -Ptest-data process-test-classes "-Dexec.args=coverage --by tradeType"
 mvn -Ptest-data process-test-classes "-Dexec.args=coverage --by tradeTypeProductId"
 mvn -Ptest-data process-test-classes "-Dexec.args=coverage --html"
 mvn -Ptest-data process-test-classes "-Dexec.args=seed-report"
+mvn -Ptest-data process-test-classes "-Dexec.args=seed-payload SEED-TRADE-024"
 ```
 
 The first command defaults to `check`. Each command first runs the unit tests of the code that decides what a
@@ -495,6 +496,10 @@ or with `-U`.
 - `seed-dats`: each seed case's dat path and its state (to export, real, the E2E default, shared with an earlier
   case), `target/seed/seed-dats.csv`, read by `scripts/cortex_dat_export.py` ([sit-seed.md](sit-seed.md), "Dat
   files from Cortex").
+- `seed-payload <case ID>` or `seed-payload all`: what a seed case's booking sends, its trade part as the seed sends
+  it (`SeedData.bookingRequest`) and its dat file, `target/seed/payload/<case ID>.json`, printed for one case; a
+  case its own file does not let book is written with why ([sit-seed.md](sit-seed.md)). Fails only on a case
+  whose data does not resolve.
 - `suggest <event>`: reads the event's recordings and prints, without writing anything, the `dynamicFields` rules
   they need and the `expectedBase` that suits them ("Suggestions", below).
 - `compact <event>` or `compact all`: the compaction of "Base and patch" and "Shared parts". It lists the files it

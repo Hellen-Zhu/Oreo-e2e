@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -288,8 +289,61 @@ final class SeedReport {
         return 0;
     }
 
-    /** The dat file of every seed case of the features under {@code root}, in case order. */
-    static List<CaseDat> caseDats(Path root, SeedData catalog) throws IOException {
+    /**
+     * {@code seed-payload <case ID>|all}: what the booking of a seed case sends, the trade part as the seed sends it
+     * ({@link SeedData#bookingRequest}; a time the case gives none of is now, a booking's its own) beside its dat
+     * file, written to {@code target/seed/payload/<case ID>.json} and, for one case, printed. A case its own file
+     * does not let book ({@link SeedData#requireOwnValues}) is written too, with why it would not be booked. An event
+     * case's event is sent after its trade, with the trade's IDs: not written.
+     *
+     * @return the number of cases whose data does not resolve (printed)
+     */
+    static int payloads(String which) throws IOException {
+        Path root = ProjectPaths.projectRoot();
+        SeedData catalog = SeedData.catalog();
+        Map<String, List<String>> rows = seedRows(root);
+        boolean all = ALL.equals(which);
+        if (!all && !rows.containsKey(which)) {
+            throw new IllegalArgumentException("[seed-payload] no seed case " + which + " in " + SEED_FEATURES
+                    + ": give a case ID of a row (SEED-TRADE-001) or all");
+        }
+        Path dir = SeedData.manifestDir().resolve("payload");
+        Files.createDirectories(dir);
+        Instant at = DateUtil.now();
+        int problems = 0;
+        for (String caseId : all ? List.copyOf(rows.keySet()) : List.of(which)) {
+            SeedData.Trade trade;
+            String body;
+            try {
+                trade = trade(catalog, caseId, rows.get(caseId));
+                body = SeedData.bookingRequest(trade, at);
+            } catch (IllegalStateException e) {
+                System.out.println(caseId + ": " + e.getMessage());
+                problems++;
+                continue;
+            }
+            String refused = null;
+            try {
+                catalog.requireOwnValues(caseId);
+            } catch (IllegalStateException e) {
+                refused = e.getMessage();
+            }
+            Path file = dir.resolve(caseId + ".json");
+            String pretty = Json.pretty(Json.parse(body));
+            Files.writeString(file, pretty + "\n", StandardCharsets.UTF_8);
+            if (!all) System.out.println(pretty);
+            System.out.println(caseId + " -> " + root.relativize(file) + ", dat file " + RESOURCES + trade.dat()
+                    + (rows.get(caseId).get(3).isEmpty() ? "" : "; its event is sent after the trade, not written")
+                    + (refused == null ? "" : "\n  NOT BOOKED as it is: " + refused));
+        }
+        return problems;
+    }
+
+    /**
+     * The cells of each seed case's row in the features under {@code root}, commented-out rows too, by case ID:
+     * composition, product ID, taxonomy, event, variant ({@code ""} for none).
+     */
+    static Map<String, List<String>> seedRows(Path root) throws IOException {
         java.util.regex.Pattern row = java.util.regex.Pattern.compile("^\\s*(?:#\\s*)?\\|(.*)\\|\\s*$");
         Map<String, List<String>> cases = new TreeMap<>();
         try (var files = Files.list(root.resolve(SEED_FEATURES))) {
@@ -315,14 +369,26 @@ final class SeedReport {
                 }
             }
         }
+        return cases;
+    }
+
+    /** The trade seed case {@code caseId} of the row {@code cells} ({@link #seedRows}) books. */
+    static SeedData.Trade trade(SeedData catalog, String caseId, List<String> cells) {
+        String taxonomy = cells.get(2).isEmpty() ? null : cells.get(2);
+        return !cells.get(3).isEmpty() ? catalog.forEvent(caseId, cells.get(3), cells.get(0), cells.get(1))
+                : !cells.get(4).isEmpty() ? catalog.forVariant(caseId, cells.get(4), cells.get(0), cells.get(1))
+                : catalog.forCase(caseId, cells.get(0), cells.get(1), taxonomy);
+    }
+
+    /** The dat file of every seed case of the features under {@code root}, in case order. */
+    static List<CaseDat> caseDats(Path root, SeedData catalog) throws IOException {
+        Map<String, List<String>> cases = seedRows(root);
         List<CaseDat> out = new ArrayList<>();
         Map<String, String> firstCase = new LinkedHashMap<>();
         for (var e : cases.entrySet()) {
             List<String> c = e.getValue();
             String taxonomy = c.get(2).isEmpty() ? null : c.get(2);
-            SeedData.Trade trade = !c.get(3).isEmpty() ? catalog.forEvent(e.getKey(), c.get(3), c.get(0), c.get(1))
-                    : !c.get(4).isEmpty() ? catalog.forVariant(e.getKey(), c.get(4), c.get(0), c.get(1))
-                    : catalog.forCase(e.getKey(), c.get(0), c.get(1), taxonomy);
+            SeedData.Trade trade = trade(catalog, e.getKey(), c);
             String path = RESOURCES + trade.dat();
             String sameAs = firstCase.putIfAbsent(path, e.getKey());
             DatState state;

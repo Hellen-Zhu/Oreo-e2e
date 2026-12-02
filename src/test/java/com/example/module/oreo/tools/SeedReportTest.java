@@ -77,6 +77,23 @@ public class SeedReportTest {
     }
 
     @Test
+    public void eachSeedCasesPayloadBooksItsRowsProductId() throws java.io.IOException {
+        Map<String, List<String>> rows = SeedReport.seedRows(
+                com.example.module.oreo.testdata.ProjectPaths.projectRoot());
+        assertEquals(List.of("FX_PSCRIPT_TRF", "FX_PSCRIPT", "ComplexExotic", "", ""), rows.get("SEED-TRADE-024"));
+        com.example.module.oreo.testdata.SeedData catalog = com.example.module.oreo.testdata.SeedData.catalog();
+        java.time.Instant at = java.time.Instant.parse("2026-11-20T11:42:59Z");
+        rows.forEach((caseId, cells) -> {
+            com.fasterxml.jackson.databind.JsonNode basic = com.example.module.oreo.testdata.Json.parse(
+                    com.example.module.oreo.testdata.SeedData.bookingRequest(SeedReport.trade(catalog, caseId, cells),
+                            at)).path("basic");
+            assertEquals(caseId, cells.get(1), basic.path("productId").asText());
+            assertTrue(caseId + " has its times", basic.hasNonNull("effectiveTimestamp")
+                    && basic.hasNonNull("mifidExeTime"));
+        });
+    }
+
+    @Test
     public void aStepInIsReportedAmongTheEventsWhateverItsRunWrote() {
         List<JsonNode> in = List.of(
                 Json.parse("{\"kind\": \"trade\", \"case\": \"SEED-TRADE-001\"}"),
