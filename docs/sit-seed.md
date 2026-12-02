@@ -358,9 +358,9 @@ too, from the old system's trade query (the one its blotter calls).
      its `Z`, epoch milliseconds become ISO. A trade with no deal date, or a date with no time of day, gets the
      booking's time.
    - A case file books no trade dealt after 2026-09-01 (`LATEST_DEAL_DATE`, the user): its `dealDate` becomes
-     2026-08-03 (`MOVED_DEAL_DATE`), and so does the date of `effectiveTimestamp` and of `mifidExeTime`, their time
-     of day and form kept. A `premiumDate` that was the deal date becomes 2026-08-03, one 2 days after it (calendar
-     days or weekdays) 2026-08-05; another is kept and printed as a warning, to give by hand, as is a time with no
+     2026-08-30 (`MOVED_DEAL_DATE`, a Sunday), and so does the date of `effectiveTimestamp` and of `mifidExeTime`,
+     their time of day and form kept. A `premiumDate` that was the deal date becomes 2026-08-30, one 2 days after it
+     (calendar days or weekdays) the second weekday after that, 2026-09-01; another is kept and printed as a warning, to give by hand, as is a time with no
      date the script can read. Each move is printed (`moved`). The payload and the report keep the old trade's
      dates.
    - `productId` is the old trade's `productId` in the payload (the user). A case file takes none: the seed books the

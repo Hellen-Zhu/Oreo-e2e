@@ -36,8 +36,9 @@ file (printed), whose booking is then refused until the map or the file gives it
 column) stays. --from-cases maps its portfolios the same way.
 
 A case's file books no trade dealt after LATEST_DEAL_DATE (2026-09-01): its dealDate becomes MOVED_DEAL_DATE
-(2026-08-03), and so does the date of effectiveTimestamp and of mifidExeTime (their time of day kept); a premiumDate
-that was the deal date becomes that day, one 2 days after it (calendar days or weekdays) 2026-08-05. Each move is
+(2026-08-30, a Sunday), and so does the date of effectiveTimestamp and of mifidExeTime (their time of day kept); a
+premiumDate that was the deal date becomes that day, one 2 days after it (calendar days or weekdays) the second
+weekday after MOVED_DEAL_DATE (2026-09-01). Each move is
 printed (moved); a premiumDate otherwise is kept and printed as a warning. The payload and the report keep the old
 trade's dates. OREO takes no Contract or Accounting Typology: strategy, typology and their tags are not read, and a
 case's file loses an earlier run's.
@@ -99,7 +100,7 @@ PORTFOLIOS: dict[str, list[str]] = {}
 # A case's file books no trade dealt after LATEST_DEAL_DATE (the user): it is dealt on MOVED_DEAL_DATE, the dates that
 # go with the deal date moved with it (with_moved_dates). The payload and the report keep the old trade's.
 LATEST_DEAL_DATE = "2026-09-01"
-MOVED_DEAL_DATE = "2026-08-03"
+MOVED_DEAL_DATE = "2026-08-30"
 
 
 class Unconvertible(ValueError):
