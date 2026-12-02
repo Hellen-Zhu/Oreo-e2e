@@ -45,5 +45,3 @@ src/test/resources/seed/cases/
 *.xlsm
 *.xls
 scripts/*.csv
-# The booking page survey (booking_page_survey.js): it names the page's fields
-**/booking-page-survey*.json

@@ -21,7 +21,6 @@ data). When the API changes, one fix serves both.
 | Fetch the Sample Trades by trade ID from the old system's trade query, a back-to-back trade's package too (Python, nothing to install) | `scripts/legacy_trade_fetch.py` |
 | The fetched trades as the cases' request values, a payload per trade, a report for MO and each case's own file; its `RULES` map each request field to the old system's (Python, offline) | `scripts/legacy_trade_payload.py` → `<dir>/payloads/` |
 | The gaps its `--check` expects in the old system's trades, each with its why (committed) | `scripts/legacy_known_gaps.json` |
-| The booking page survey, run in the console of OREO's new trade page: its labels, test IDs and the fields of its own create request, never a value; `legacy_trade_payload.py --survey` puts it against `RULES` | `scripts/booking_page_survey.js` |
 
 The seed features are outside `features/`: `OreoTest`, `check` and `sync-examples` do not see them.
 
@@ -404,29 +403,6 @@ the CSV files beside the scripts).
 A booking from the page with DevTools open shows, in its request, the field of each page control. That settles the
 rows whose field is to confirm or not known.
 
-## Booking from the UI: the survey
-
-The seed books through the API with its case files' values over the setup body. A booking from OREO's new trade page
-would send what the page sends: the fields the page derives (the risk portfolio from the portfolio, CI from AR and NR)
-as it derives them. Before any booking step, the survey says what the page has for each field a case file gives:
-
-1. On the company machine, open the new trade page with nothing filled, open DevTools and paste
-   `scripts/booking_page_survey.js` into its console.
-2. On each tab of the booking form (Basic, Advanced UDF, ...): `survey.page()`.
-3. Book a trade by hand: each request the page sends under `/trades` is recorded as it goes.
-4. `survey.save()` downloads `booking-page-survey.json`.
-5. `python legacy_trade_payload.py --survey <booking-page-survey.json>` writes `seed-payloads/survey.csv`.
-
-The survey records no value: labels, test IDs, control kinds, placeholders (a date's format), and of each request its
-path (a segment with 3 digits or more as `{id}`) and its fields' names and types; a UDF is named by its key. It reads
-the booking form only, the lowest element holding its counterparty and its Book button, never the blotter behind.
-`survey.csv` has a row per field of `RULES` and per UDF label: its label on the page (by `key()`; a rule's label cut at
-`:` and `,`, then at `/`, when the whole is not there), the tab, the control, its test IDs, whether the page's create
-request sends the field, and a note: one control, no test ID (a dev adds one, or it is found by its label), several
-test IDs, not on the page, no page label (a field the page derives or sends itself). Then the fields the page sends
-that no rule reads, and the page's labels no rule names. The file and `survey.csv` name the page's fields: they stay
-on the company machine (`.gitignore`), never in a commit; test IDs go into `elements/` as a booking step needs them.
-
 ## Maintenance
 
 - **Data goes stale.** Trades are dated `T+N` and other people change them in SIT. Rebook on a schedule (each sprint,
@@ -437,9 +413,6 @@ on the company machine (`.gitignore`), never in a commit; test IDs go into `elem
 - **A failing seed is a signal.** A product that no longer books in SIT is worth raising, like a failing case.
 
 ## Open
-
-- Booking the seed from the UI waits on the survey (above): the fields with no test ID, and whether a case file's
-  `riskPortfolio` replaces the one the page derives from the portfolio.
 
 - The mapping to the old system (`RULES` of `legacy_trade_payload.py`) is read from the field names of one response, the
   Excel and the labels of both booking pages: its rows to confirm are to confirm with MO. Open: the source of
