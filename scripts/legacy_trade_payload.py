@@ -53,6 +53,11 @@ user-defined tag no rule or label reads (tag:<name>). legacy_known_gaps.json bes
 lists the gaps expected, each with its why; the others are new, printed first with a few trades and an entry to
 copy, and make the exit code 1. When the Sample Trades change, fetch them and look only at the new gaps.
 
+--survey <booking-page-survey.json> (booking_page_survey.js beside this script, run in the console of OREO's new trade
+page) puts each rule's field and each UDF label against the page: its label there (as key() reads it), the test IDs
+of its control, whether the page's own create request sends the field; then the fields the page sends and its labels
+that no rule names. It writes only <out>/survey.csv: the fields a booking from the page fills, and how.
+
     python legacy_trade_payload.py --portfolios <the seed Excel> --file <trades.txt>
     python legacy_trade_payload.py --portfolios <the seed Excel> <trade ID> ...
     python legacy_trade_payload.py --check
@@ -91,6 +96,7 @@ KNOWN_KEYS = {"gap", "why", "status", "case", "tradeType", "package", "legacy", 
 CHECK_COLUMNS = ["tradeId", "case", "packageId", "tradeType", "gap", "status", "label", "legacy", "from", "note",
                  "known"]
 UNLABELLED = "a user-defined tag of no label of the booking page"
+SURVEY_COLUMNS = ["field", "label", "page label", "tab", "control", "testIds", "page sends", "note"]
 STEP_IN = "SEED-STEPIN-"    # booked with a variant's body, whose udf a case's would replace (arrays replace)
 PORTFOLIO_FIELDS = ("portfolioId", "riskPortfolio", "btbPortfolio")
 OREO_PORT = "OREOPORT"      # key() of the header of OREO's portfolios in the seed Excel
@@ -958,6 +964,84 @@ def check(folder: Path, out: Path, known_file: Path, trades: list[tuple[str, str
     return 1 if new or failed else 0
 
 
+# ── Survey: the booking page against the rules ───────────────────────────────────────────────────────────────────────
+
+def page_labels(label: str, labels: dict[str, list[dict]]) -> tuple[list[dict], str]:
+    """The survey's labels of the page for a rule's label, by key(): the whole label, else a part of it, cut at ":",
+    "," and brackets (Premium: Pay / Receive is Pay / Receive), else at "/" too (Coverage / Booking Marketer), named
+    in the note."""
+    if key(label) in labels:
+        return labels[key(label)], ""
+    parts = [part for part in re.split(r"[:,%()]", label) if len(key(part)) >= 3]
+    found = [(part, labels[key(part)]) for part in parts if key(part) in labels] or [
+        (half, labels[key(half)]) for part in parts for half in part.split("/") if len(key(half)) >= 3
+        and key(half) in labels]
+    return [x for _, found_ in found for x in found_], (
+        f"by a part of the label: {', '.join(part.strip() for part, _ in found)}" if found else "")
+
+
+def survey(file: Path, out: Path) -> int:
+    """Each request field of RULES and each UDF label against the booking page survey of file
+    (booking_page_survey.js): its label on the page (key()), the test IDs of its control, and whether the page's own
+    create request sends the field; then what the page has or sends that no rule names. Writes <out>/survey.csv."""
+    data = read_json(file)
+    if not isinstance(data, dict) or data.get("survey") != 1 or not isinstance(data.get("labels"), list):
+        raise ValueError(f"{file}: not a survey of booking_page_survey.js (survey.save())")
+    labels: dict[str, list[dict]] = {}
+    for x in data["labels"]:
+        labels.setdefault(key(x.get("label", "")), []).append(x)
+    creates = {name: r.get("fields", {}) for name, r in (data.get("requests") or {}).items() if "/trades/create" in name}
+    sent = {m[1] for fields in creates.values() for path in fields
+            if (m := re.search(r"(?:^|\.)basic\.([^.\[]+)", path))}
+    sent_udf = {key(m[1]) for fields in creates.values() for path in fields
+                if (m := re.search(r"(?:^|\.)basic\.udf\[key=([^\]]+)\]", path))}
+    sends = (lambda f: "yes" if f in sent else "no") if creates else (lambda f: "")
+    rows, used = [], set()
+
+    def row(field, label, sends_it, rule_note=""):
+        found, how = page_labels(label, labels) if label else ([], "")
+        used.update(id(x) for x in found)
+        ids = sorted({i for x in found for i in x.get("testIds", [])})
+        note = ("no label on the page" if not label else "not on the page (no such label)" if not found else
+                "no test ID: a dev adds one, or it is found by its label" if not ids else
+                "one control" if len(ids) == 1 else f"{len(ids)} test IDs: pick the control")
+        rows.append([field, label, " | ".join(x["label"] for x in found), " | ".join(dict.fromkeys(x["tab"] for x in
+                     found)), " | ".join(dict.fromkeys(x["control"] for x in found if x.get("control"))),
+                     " ".join(ids), sends_it, "; ".join(n for n in (note, how, rule_note) if n)])
+
+    for field, label, *_ in RULES:
+        if field or label:
+            row(field, label, sends(field) if field else "")
+    for label in UDF_LABELS:
+        row(f"udf.{label}", label, ("yes" if key(label) in sent_udf else "no") if creates else "")
+    for field in sorted(sent - {r[0] for r in RULES}):
+        rows.append([field, "", "", "", "", "", "yes", "the page sends it, no rule reads it"])
+    for x in data["labels"]:
+        if id(x) not in used:
+            rows.append(["", "", x["label"], x["tab"], x.get("control", ""), " ".join(x.get("testIds", [])), "",
+                         "a label of the page no rule names"])
+    out.mkdir(parents=True, exist_ok=True)
+    with open(out / "survey.csv", "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.writer(f)
+        writer.writerow(SURVEY_COLUMNS)
+        writer.writerows(rows)
+    count = lambda note: sum(1 for r in rows if r[7].startswith(note))
+    print(f"surveyed {file.name} ({data.get('at', '?')}): tabs {', '.join(data.get('tabs') or ['none'])};"
+          f" requests {', '.join(data.get('requests') or ['none'])}")
+    print(f"rules and UDF labels: {count('one control')} with one control, {count('no test ID')} with no test ID,"
+          f" {sum(1 for r in rows if 'test IDs: pick' in r[7])} with several, {count('not on the page')} not on the"
+          f" page, {count('no label')} with no page label")
+    if not creates:
+        print("note    no create request recorded: book a trade by hand after survey.page(), then survey.save()")
+    else:
+        print(f"page sends {len(sent)} field(s) of basic and {len(sent_udf)} UDF(s): {count('the page sends it')}"
+              f" no rule reads; of the rules' fields {sum(1 for r in rows if r[6] == 'no' and '.' not in r[0])} and"
+              f" of the UDF labels {sum(1 for r in rows if r[6] == 'no' and r[0].startswith('udf.'))} it does not"
+              " send")
+    print(f"{count('a label of the page')} label(s) of the page no rule names; {out / 'survey.csv'}")
+    return 0
+
+
 def rules_table() -> str:
     lines = ["| `basic.` | Page | Old system (field, `tag:` name) | Status | Note |", "|---|---|---|---|---|"]
     for field, label, source, convert, status, note in RULES:
@@ -986,6 +1070,9 @@ def main() -> int:
     p.add_argument("--check", action="store_true", help="put the trades given (none: every trade fetched in --dir)"
                                                         " through the rules and list what they find nothing for, the"
                                                         " known gaps (--known) apart; writes only <out>/check.csv")
+    p.add_argument("--survey", type=Path, help="the booking page survey (booking_page_survey.js, survey.save()):"
+                                               " each rule's field against the page's labels, controls and own"
+                                               " request; writes only <out>/survey.csv")
     p.add_argument("--known", type=Path, default=KNOWN, help=f"the known gaps of --check (default {KNOWN.name}"
                                                              " beside this script)")
     args = p.parse_args()
@@ -993,6 +1080,11 @@ def main() -> int:
     if args.rules:
         print(rules_table())
         return 0
+    if args.survey:
+        try:
+            return survey(args.survey, args.out)
+        except (OSError, ValueError) as e:
+            p.error(str(e))
     if args.check:
         try:
             trades = read_trades(args.file, args.trades) if args.file or args.trades else fetched_trades(args.dir)
