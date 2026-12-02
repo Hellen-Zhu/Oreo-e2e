@@ -151,7 +151,10 @@ same code) and its dat file, written to `target/seed/payload/<case ID>.json` and
 writes every case's. A time the case gives none of is the command's now (a booking's is its own), and a case its
 own file does not let book is written too, `NOT BOOKED as it is` with why. An event case's event is sent after its
 trade, with the trade's IDs, and is not written; nor is a booking from the booking page, whose body the page
-builds. After a run, the manifest holds each booking's trade part as sent (`request`). Narrow the run when you can:
+builds. During a run, each API booking shows its trade part, and an event case its event's body, pretty, just
+before sending it (`[seed] <case ID>: ...`), so a failed request shows it too: in the step's output in the report
+and in the log (a forked feature's console only with `mvn test -X`). After a run, the manifest holds both as sent
+(`request`, `eventRequest`). Narrow the run when you can:
 
 ```shell
 mvn -Ptest-data process-test-classes -DskipTests "-Dexec.args=seed-payload SEED-TRADE-024"

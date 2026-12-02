@@ -17,6 +17,8 @@ import cucumber.api.java.After;
 import cucumber.api.java.Before;
 import cucumber.api.java.en.Given;
 import cucumber.api.java.en.Then;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Map;
@@ -32,6 +34,7 @@ import java.util.Map;
  */
 public class SeedSteps {
 
+    private static final Logger log = LoggerFactory.getLogger(SeedSteps.class);
     private static final int MAX_ERROR = 500;
 
     /**
@@ -188,6 +191,9 @@ public class SeedSteps {
             CreatedTrade live = live(trade, entry);
             request = withAmounts(request, live.tradeId(), trade);
             entry.set("eventRequest", sentEvent(request, live.tradeId(), e));
+            showSent(caseId + ": event " + e.name() + " on trade " + live.tradeId()
+                    + (SeedData.UPDATE.equals(e.via()) ? ", sent as the trade's update" : ", triggered"),
+                    entry.get("eventRequest"));
             String taskId;
             if (SeedData.UPDATE.equals(e.via())) {
                 taskId = TradeApiClient.provisionPendingAmendmentWithBody(ctx.helper(), live.tradeId(), request,
@@ -235,14 +241,15 @@ public class SeedSteps {
 
     /**
      * A live trade of {@code trade}: its body ({@link SeedData#bookingRequest}, its effective and MiFID execution
-     * time the booking's when the case gives none; {@code TestDataTool seed-payload} prints the same) and dat file.
-     * The body's portfolio and risk portfolio
-     * go to {@code entry}, and so do the body as sent and the dat path; its trade and task IDs as soon as
-     * it is submitted, when {@code entry} goes to the manifest as {@code submitted} ({@link #submitted}). Nothing is
-     * sent when the case's own file is missing or lacks its portfolios ({@link SeedData#requireOwnValues}).
+     * time the booking's when the case gives none; {@code TestDataTool seed-payload} prints the same) and dat file,
+     * the body shown before it is sent ({@link #showSent}). The body's portfolio and risk portfolio go to
+     * {@code entry}, and so do the body as sent and the dat path; its trade and task IDs as soon as it is submitted,
+     * when {@code entry} goes to the manifest as {@code submitted} ({@link #submitted}). Nothing is sent when the
+     * case's own file is missing or lacks its portfolios ({@link SeedData#requireOwnValues}).
      */
     private CreatedTrade live(SeedData.Trade trade, ObjectNode entry) throws Exception {
         SeedData.catalog().requireOwnValues(trade.caseId());
+        String what = trade.caseId() != null ? trade.caseId() : trade.setup();
         String request = SeedData.bookingRequest(trade, DateUtil.now());
         JsonNode basic = Json.parse(request).path("basic");
         for (String field : List.of("portfolioId", "riskPortfolio")) {
@@ -251,9 +258,10 @@ public class SeedSteps {
         // what is sent, for the report: the trade part of the request (its product ID set) and the dat file
         entry.set("request", Json.parse(request));
         entry.put("dat", trade.dat());
+        showSent(what + ": the trade part of the create request, sent with dat file " + trade.dat(),
+                entry.get("request"));
         CreatedTrade live = TradeApiClient.provisionLiveTradeWithBody(ctx.helper(), request, trade.productId(),
-                trade.dat(), trade.caseId() != null ? trade.caseId() : trade.setup(),
-                submitted -> submitted(entry, submitted));
+                trade.dat(), what, submitted -> submitted(entry, submitted));
         ctx.set("createdTradeId", live.tradeId());
         return live;
     }
@@ -298,7 +306,17 @@ public class SeedSteps {
         ctx.write("[seed] " + summary(entry));
     }
 
-    /** {@code entry} without the bodies it sent, for the scenario log: the manifest keeps them. */
+    /**
+     * Shows {@code body}, about to be sent, as {@code what}: pretty, in the scenario log (the step's output in the
+     * report) and the run's log, before the request, so a request that fails shows it too.
+     */
+    private void showSent(String what, JsonNode body) {
+        String message = "[seed] " + what + ":\n" + Json.pretty(body);
+        log.info("{}", message);
+        ctx.write(message);
+    }
+
+    /** {@code entry} without the bodies it sent, for its line in the scenario log: {@link #showSent} showed them. */
     private static String summary(ObjectNode entry) {
         ObjectNode copy = entry.deepCopy();
         copy.remove(List.of("request", "eventRequest"));
