@@ -1,26 +1,28 @@
+# A trade shows in the blotter of its status: Pending Approval (PARV), Validation (any status but DRFT and PARV); a
+# Draft trade only in the Draft blotter, which the default preferences do not load, so it is checked on its page.
 @When "^approves the pending trade from trade portal$"
-    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
+    When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Pending Approval Blotter
     And page trade portal approve action button is visible
     And page trade portal clicks approve action for current trade
-    And page trade portal confirms approval or reject trade and waits for New Today Blotter to reload
+    And page trade portal confirms approval or reject trade and waits for Pending Approval Blotter to reload
 
 @When "^rejects the pending trade from trade portal$"
-    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
+    When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Pending Approval Blotter
     And page trade portal reject action button is visible
     And page trade portal clicks reject action for current trade
-    And page trade portal confirms approval or reject trade and waits for New Today Blotter to reload
+    And page trade portal confirms approval or reject trade and waits for Pending Approval Blotter to reload
 
 @When "^selects all pending cancellation trades and submits a bulk approval$"
     When page trade portal filters trade by product type as 'FX_TRF'
     And page trade portal filters trade by trade status as 'Pending Approval'
     And page trade portal filters trade by event status as 'Cancelled'
-    And page trade portal selects trade stored as 'createdTradeId1' for bulk action
-    And page trade portal selects trade stored as 'createdTradeId2' for bulk action
-    And page trade portal clicks bulk approve for selected trades
-    And page trade portal confirms approval or reject trade and waits for New Today Blotter to reload
+    And page trade portal selects trade stored as 'createdTradeId1' in the Pending Approval Blotter for bulk action
+    And page trade portal selects trade stored as 'createdTradeId2' in the Pending Approval Blotter for bulk action
+    And page trade portal clicks bulk approve for selected trades in the Pending Approval Blotter
+    And page trade portal confirms approval or reject trade and waits for Pending Approval Blotter to reload
 
 @Then "^cannot approve or reject the Pending Approval trade$"
-    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
+    When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Pending Approval Blotter
     Then page trade portal approve action is not available for current trade
     And page trade portal reject action is not available for current trade
     And page trade portal view details action is available for current trade
@@ -28,6 +30,6 @@
     And page trade portal lifecycle event actions are not available for current trade
 
 @Then "^can perform lifecycle actions on the Live trade$"
-    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
+    When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Validation Blotter
     Then page trade portal view details action is available for current trade
     And page trade portal lifecycle event actions are available for current trade

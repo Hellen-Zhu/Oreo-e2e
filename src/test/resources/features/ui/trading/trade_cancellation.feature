@@ -38,7 +38,7 @@ Feature: Trade Cancellation E2E
   Scenario: [TC-TRADE-CANCELLATION-UI-002] Cancellation option is available for a Draft Pending Approval trade for maker
     Given a Draft Pending Approval 'FX_TRF' trade exists in the blotter
     And maker is logged in to the trade portal
-    Then the Cancellation option is available for the trade
+    Then the Cancellation option is available for the Pending Approval trade
 
 
   @ADO#positive @ADO#regression
@@ -57,4 +57,4 @@ Feature: Trade Cancellation E2E
   Scenario: [TC-TRADE-CANCELLATION-UI-006] Cancellation option is not available for a Dead trade for maker
     Given a Dead 'FX_TRF' trade exists in the blotter
     And maker is logged in to the trade portal
-    Then the Cancellation option is not available for the trade
+    Then the Cancellation option is not available for the Dead trade

@@ -4,6 +4,7 @@ import com.example.module.oreo.config.TestUser;
 import com.example.module.oreo.testdata.Json;
 import com.example.module.oreo.utils.TradeApiClient;
 import com.example.module.oreo.playwright.PlaywrightServiceResolver;
+import com.microsoft.playwright.Page;
 import com.microsoft.playwright.TimeoutError;
 import cucumber.api.Scenario;
 import cucumber.api.java.Before;
@@ -58,8 +59,10 @@ public class LoginSteps {
      * ({@code fx-auth-mode=legacy}) is the user held in local storage; the context gets it before the portal loads.
      * The preferences come from the server: a role that needs the defaults gets them before it signs in
      * ({@code atomic preferences of '<role>' are set to application defaults}).
-     * Written once per tab: after a logout the portal stays signed out, and signing in again goes through the login
-     * page ({@code login through the login page as '<role>'}). Then opens the portal.
+     * The first sign-in of a tab is written once, before the portal loads: after a logout the portal stays signed out,
+     * and signing in again goes through the login page ({@code login through the login page as '<role>'}). A tab that
+     * already shows the portal (another role signed in earlier in the scenario) gets the new user written into the
+     * page itself, which the first sign-in's script, done once, never overwrites. Then opens the portal.
      *
      * <pre>Given page login signs in as 'maker' through the browser storage</pre>
      */
@@ -72,14 +75,19 @@ public class LoginSteps {
         entries.put("fx-auth-session-version", "1");
         entries.put("fx-portal-user", Json.compact(Json.MAPPER.createObjectNode()
                 .put("email", email).put("name", user.role())));
-        String values = Json.compact(Json.MAPPER.valueToTree(entries));
-        // about:blank has no storage: the try leaves it alone, the portal's first page writes the entries
-        ctx.service().getPage().context().addInitScript("(() => { try {"
-                + " if (window.sessionStorage.getItem('" + SIGNED_IN_MARK + "')) return;"
-                + " const entries = " + values + ";"
+        String write = " const entries = " + Json.compact(Json.MAPPER.valueToTree(entries)) + ";"
                 + " for (const key of Object.keys(entries)) window.localStorage.setItem(key, entries[key]);"
-                + " window.sessionStorage.setItem('" + SIGNED_IN_MARK + "', '1');"
-                + " } catch (e) { } })();");
+                + " window.sessionStorage.setItem('" + SIGNED_IN_MARK + "', '1');";
+        Page page = ctx.service().getPage();
+        if (page.url().startsWith("http")) {
+            page.evaluate("() => {" + write + " }");
+        } else {
+            // about:blank has no storage: the try leaves it alone, the portal's first page writes the entries
+            page.context().addInitScript("(() => { try {"
+                    + " if (window.sessionStorage.getItem('" + SIGNED_IN_MARK + "')) return;"
+                    + write
+                    + " } catch (e) { } })();");
+        }
         ctx.navigateToPath("/");
         ctx.write("Signed in as " + user.role() + " (" + email + ") through the browser storage");
     }

@@ -226,7 +226,7 @@ Feature files are business specifications: a reviewer who does not read Java mus
   the blotter`). They provision through the API and neither log in nor navigate; they are Java steps the scenario calls
   directly, listed in the `ui` step index with the flows.
 - One step = one user intent or one business-visible assertion: `creates a new '<product_type>' trade`,
-  `the trade has status 'Live' and event status 'New' in the blotter`.
+  `the trade has status 'LIVE' and event status 'New' in the Validation blotter`.
 - Outcome wording: `completed successfully` (lifecycle event), `approved successfully` / `rejected successfully`
   (checker decision), `submitted successfully` (into pending approval only), `request is rejected with an error`
   (negative execution).

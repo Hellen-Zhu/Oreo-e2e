@@ -206,7 +206,12 @@ public final class PlaywrightServiceResolver {
 
         /** {@link #clickUsingRiskEngineMode(String, List)} with a double click (a blotter row opening its trade). */
         public void doubleClickUsingRiskEngineMode(String locatorKey, List<RiskCall> riskCalls) {
-            usingRiskEngineMode(() -> service.getLocator(locatorKey).dblclick(), riskCalls);
+            doubleClickUsingRiskEngineMode(service.getLocator(locatorKey), riskCalls);
+        }
+
+        /** {@link #doubleClickUsingRiskEngineMode(String, List)} on a located element (the row of one trade). */
+        public void doubleClickUsingRiskEngineMode(Locator locator, List<RiskCall> riskCalls) {
+            usingRiskEngineMode(locator::dblclick, riskCalls);
         }
 
         /** {@link #clickUsingRiskEngineMode(String, List)} for {@link #navigateToPath}{@code (path)}. */
@@ -248,6 +253,8 @@ public final class PlaywrightServiceResolver {
         public void assertEventuallyContains(Locator locator, String text) {
             assertions.assertEventuallyContains(locator, text);
         }
+        /** Polls until the whole text of {@code locator} is exactly {@code text} (white space normalized). */
+        public void assertEventuallyText(Locator locator, String text) { assertions.assertEventuallyText(locator, text); }
         public void assertHasValue(Locator locator, String value) { assertions.assertHasValue(locator, value); }
         /** Polls until {@code locator} matches exactly {@code count} elements. */
         public void assertEventuallyCount(Locator locator, int count) {

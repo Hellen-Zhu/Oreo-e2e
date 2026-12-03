@@ -1,9 +1,9 @@
 {
-  "_comment": "The default user preferences: put on the server for maker and checker before they sign in (they verify on the New Today blotter), and for user by 'user preferences are set to application defaults'",
+  "_comment": "The default user preferences: put on the server for maker and checker before they sign in, and for user by 'user preferences are set to application defaults'. The blotters are those a trade is looked for in: Pending Approval (PARV trades) and Validation (every status but DRFT and PARV); a Draft trade is checked on its trade detail page",
   "request": {
     "theme": "light",
     "numberFormat": "en-US",
     "dateFormat": "MM/DD/YYYY",
-    "activeBlotters": ["BLT-DEFAULT-NEW-TODAY"]
+    "activeBlotters": ["OREO-SYSTEM-PENDING-APPROVAL", "BLT-DEFAULT-VALIDATION"]
   }
 }

@@ -34,7 +34,7 @@
     And page new trade book and captures trade id as 'createdTradeId'
 
 @When "^book trade from the draft '([^']*)' trade$"
-    When opens trade detail for current trade from trade portal
+    When opens trade detail for current Draft trade
     And trade detail page book trade
     And page trade detail header card contains from stored variable 'createdTradeId'
 
@@ -60,19 +60,19 @@
     Then the trade is reverted to Draft in trade details
 
 @Then "^the newly created trade is pending checker approval$"
-    Then the trade has status 'PARV' and event status 'New' in the blotter
+    Then the trade has status 'PARV' and event status 'New' in the Pending Approval blotter
 
 @Then "^the StepIn Full trade is pending checker approval$"
-    Then the trade has status 'PARV' and event status 'StepInFull' in the blotter
+    Then the trade has status 'PARV' and event status 'StepInFull' in the Pending Approval blotter
 
 @Then "^the StepIn Partial trade is pending checker approval$"
-    Then the trade has status 'PARV' and event status 'StepInPartial' in the blotter
+    Then the trade has status 'PARV' and event status 'StepInPartial' in the Pending Approval blotter
 
 @Then "^the StepIn Partial trade is reverted to Draft$"
-    Then the trade has status 'DRFT' and event status 'StepInPartial' in the blotter
+    Then the trade is Draft in its trade details
 
 @Then "^the rejected trade submission is reverted to Draft$"
-    Then trade status is updated to 'DRFT' and event status is updated to 'New' in the trade portal page
+    Then the trade is Draft in its trade details
 
 @Then "^the StepIn Full trade is Live after checker approval$"
-    Then trade status is updated to 'LIVE' and event status is updated to 'StepInFull' in the trade portal page
+    Then trade status is updated to 'LIVE' and event status is updated to 'StepInFull' in the Validation blotter

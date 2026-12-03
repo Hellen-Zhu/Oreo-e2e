@@ -125,6 +125,13 @@ final class EventualAssertions {
                 new LocatorAssertions.HasTextOptions().setTimeout(timeoutMs));
     }
 
+    /** Polls until the whole text of {@code locator} is exactly {@code text} (white space normalized). */
+    void assertEventuallyText(Locator locator, String text) {
+        PlaywrightAssertions.assertThat(locator).hasText(
+                text,
+                new LocatorAssertions.HasTextOptions().setTimeout(timeoutMillis()));
+    }
+
     /** Polls until the whole text of {@code locator} is no longer {@code text}. */
     void assertEventuallyNotText(Locator locator, String text, double timeoutMs) {
         PlaywrightAssertions.assertThat(locator).not().hasText(

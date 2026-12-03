@@ -9,19 +9,19 @@
     When trade detail page save trade
 
 @When "^perform amendment for Deal Date on the trade$"
-    When opens trade detail for current trade from trade portal
+    When opens trade detail for current trade from the Validation Blotter
     And store today plus 1 business day as 'dealDate' with format 'yyyy-MM-dd'
     And store today plus 1 business day as 'actualDate' with format 'dd MMM yyyy'
     And page trade detail fills deal date from stored variable 'dealDate'
     And submits amendment change and waits for trade update
 
 @When "^perform amendment for Counterparty for the draft trade$"
-    When opens trade detail for current trade from trade portal
+    When opens trade detail for current Draft trade
     And page trade detail selects counterparty from stored variable 'newCounterpartyName'
     And save amendment and waits for trade update
 
 @When "^perform amendment for Counterparty on the trade$"
-    When opens trade detail for current trade from trade portal
+    When opens trade detail for current trade from the Validation Blotter
     And page trade detail selects counterparty from stored variable 'newCounterpartyName'
     And submits amendment change and waits for trade update
 
@@ -46,15 +46,17 @@
 @Then "^the trade details show the original Counterparty value$"
     Then page trade detail counterparty field shows value from stored variable 'originalCounterpartyName'
 
+# The trade's status is not given here: it is opened by its URL.
 @Then "^the checker cannot amend the trade without maker permission$"
-    When opens trade detail for current trade from trade portal
+    When navigate to trade details for stored trade 'createdTradeId'
+    And page trade detail container is visible
     Then page trade detail fields are disabled for amendment
 
 @Then "^the amendment request is pending checker approval$"
-    Then trade status is updated to 'PARV' and event status is updated to 'Amended' in the trade portal page
+    Then trade status is updated to 'PARV' and event status is updated to 'Amended' in the Pending Approval blotter
 
 @Then "^the rejected amendment is reverted to Live$"
-    Then trade status is updated to 'LIVE' and event status is updated to 'New' in the trade portal page
+    Then trade status is updated to 'LIVE' and event status is updated to 'New' in the Validation blotter
 
 @Then "^the amendment is submitted successfully$"
     Then assert toast notification with type 'success' and title as 'Trade updated successfully'

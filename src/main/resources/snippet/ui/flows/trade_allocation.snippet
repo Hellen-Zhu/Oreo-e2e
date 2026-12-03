@@ -12,7 +12,7 @@
     When confirm allocation form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
     And component trade change confirmation types comments from stored variable 'comments'
-    And page trade portal confirms trade change, captures response as 'allocationResponse' and waits for New Today Blotter to reload
+    And page trade portal confirms trade change, captures response as 'allocationResponse' and waits for Validation Blotter to reload
     And store e2e response list 'data.results[0].childTradeIds' from stored variable 'allocationResponse' as numbered 'allocatedTradeId'
 
 @Then "^the allocation is completed successfully$"

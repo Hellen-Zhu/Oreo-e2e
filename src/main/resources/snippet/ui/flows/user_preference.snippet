@@ -3,8 +3,10 @@
 @Given "^user preferences are set to application defaults$"
     Given atomic preferences of 'user' are set to application defaults
 
+# Closes the blotters of the default preferences (Pending Approval, Validation)
 @When "^none blotter view is visible in the application$"
-    When page trade portal closes New Today Blotter view
+    When page trade portal closes Pending Approval Blotter view
+    And page trade portal closes Validation Blotter view
     Then page trade portal New Today Blotter view is not visible
     And page trade portal Validation Blotter view is not visible
     And page trade portal Pending Approval Blotter view is not visible
@@ -38,9 +40,9 @@
     And the configured Trades blotter view preference is applied in the settings
 
 @Then "^the number format is applied for '([^']*)' and date format is applied for '([^']*)' in the blotter$"
-    Then page trade portal searches and views trade stored as 'createdTradeId'
-    And page trade portal blotter row of trade stored as 'createdTradeId' column 'trade.basic.premiumAmount' matches stored variable '$1.premiumAmount'
-    And page trade portal blotter row of trade stored as 'createdTradeId' column 'trade.basic.valueDate' matches stored variable '$2.expectedValueDateLabel'
+    Then page trade portal searches and views trade stored as 'createdTradeId' in the Validation Blotter
+    And page trade portal row of trade stored as 'createdTradeId' in the Validation Blotter column 'trade.basic.premiumAmount' matches stored variable '$1.premiumAmount'
+    And page trade portal row of trade stored as 'createdTradeId' in the Validation Blotter column 'trade.basic.valueDate' matches stored variable '$2.expectedValueDateLabel'
 
 @Then "^the number and date format preferences persist after refresh for '([^']*)'$"
     Then atomic refresh webpage and wait for page ready

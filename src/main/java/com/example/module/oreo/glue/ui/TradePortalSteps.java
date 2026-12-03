@@ -14,21 +14,46 @@ import com.example.module.oreo.utils.TradeApiClient;
 import com.example.module.oreo.playwright.PlaywrightServiceResolver;
 
 import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
 
+/**
+ * The trade portal's blotters. A step names its blotter ({@code 'Validation'}, {@code 'Pending Approval'}, ...); the
+ * trade is the row whose {@code id} cell shows exactly its ID, inside the blotter view {@code trade_portal.blotter_view}
+ * of that blotter's ID.
+ */
 public class TradePortalSteps {
 
     private static final Logger log = LoggerFactory.getLogger(TradePortalSteps.class);
+
+    /**
+     * The blotters a trade is looked for in, by the name the steps give them, and their blotter IDs. A trade shows in
+     * the blotters of its status (docs/standards/bdd-feature-implementation-standards.md, 3.1); a new blotter is one
+     * entry here.
+     */
+    private static final Map<String, String> BLOTTER_IDS = Map.of(
+            "New Today", "BLT-DEFAULT-NEW-TODAY",
+            "Validation", "BLT-DEFAULT-VALIDATION",
+            "Pending Approval", "OREO-SYSTEM-PENDING-APPROVAL",
+            "Draft", "OREO-SYSTEM-DRAFT");
 
     private PlaywrightServiceResolver.Context ctx;
 
     @Before({"@playwright"})
     public void beforeScenario(Scenario scenario) { this.ctx = PlaywrightServiceResolver.from(scenario); }
 
+    /** The ID of blotter {@code name} ({@code Validation} gives {@code BLT-DEFAULT-VALIDATION}). */
+    static String blotterId(String name) {
+        String id = BLOTTER_IDS.get(name);
+        if (id == null) {
+            throw new IllegalArgumentException("Unknown blotter '" + name + "'; known: " + new TreeSet<>(BLOTTER_IDS.keySet()));
+        }
+        return id;
+    }
 
-    @Then("^the trade row action menu for '([^']*)' contains the event '([^']*)'$")
-    public void assertTradeRowActionMenuContainsEvent(String ctxKey, String eventName) {
-        // Open the menu using the existing shared step
-        openActionMenuForAllTrades(ctxKey);
+    @Then("^the trade row action menu for '([^']*)' in blotter '([^']*)' contains the event '([^']*)'$")
+    public void assertTradeRowActionMenuContainsEvent(String ctxKey, String blotter, String eventName) {
+        openActionMenu(ctxKey, blotter);
 
         // Resolve menu item from element repo — element name = trade_portal.row_action_{eventnamelowercase}
         String elementKey = "trade_portal.row_action_" + eventName.toLowerCase().replaceAll("\\s+", "");
@@ -45,93 +70,75 @@ public class TradePortalSteps {
                 TradeDetailSteps.openingCalls(ctx.get(ctxKey)));
     }
 
-    /** Opens the trade detail page by double-clicking the row and waits for its trade and risk metrics. */
-    @When("^double click to navigate to trade detail and wait for page ready for stored variable '([^']*)'$")
-    public void doubleClickToViewTradeDetail(String ctxKey) {
-        ctx.doubleClickUsingRiskEngineMode("trade_portal.all_trades_blotter_row",
-                TradeDetailSteps.openingCalls(ctx.get(ctxKey)));
+    /** Opens the trade detail page by double-clicking the trade's row and waits for its trade and risk metrics. */
+    @When("^double click to navigate to trade detail and wait for page ready for stored variable '([^']*)' in blotter '([^']*)'$")
+    public void doubleClickToViewTradeDetail(String ctxKey, String blotter) {
+        String tradeId = ctx.get(ctxKey);
+        ctx.doubleClickUsingRiskEngineMode(tradeRow(blotter, tradeId), TradeDetailSteps.openingCalls(tradeId));
     }
 
     /**
-     * Refreshes and waits until blotter {@code blotterId} ({@code BLT-DEFAULT-NEW-TODAY}, ...) shows the refreshed
-     * trades: the request the click sent, its whole body, then its "Refreshing..." gone. The indicator alone could be
-     * checked before it appears, the response alone ends before the blotter redraws.
+     * Refreshes and waits until blotter {@code blotter} ({@code Validation}, ...) shows the refreshed trades: the
+     * request the click sent, its whole body, then its "Refreshing..." gone. The indicator alone could be checked
+     * before it appears, the response alone ends before the blotter redraws.
      */
     @When("^refresh trade blotter and wait for blotter '([^']*)' to be ready$")
-    public void refreshTradeBlotterAndWaitFor(String blotterId) {
+    public void refreshTradeBlotterAndWaitFor(String blotter) {
         ctx.clickAndWaitForResponse("trade_portal.refresh_btn", TradeApiClient.BLOTTER_TRADES_PATH, "POST");
-        ctx.assertEventuallyHidden(ctx.getLocatorWithParam("trade_portal.blotter_view_refreshing_state", blotterId));
+        ctx.assertEventuallyHidden(ctx.getLocatorWithParam("trade_portal.blotter_view_refreshing_state",
+                blotterId(blotter)));
     }
 
-
-    @When("^open action menu item for new today blotter from stored variable '([^']*)'$")
-    public void openActionMenuForAllTrades(String ctxKey) {
+    /** Right-clicks the trade's row in blotter {@code blotter}: its action menu opens. */
+    @When("^open action menu of trade stored as '([^']*)' in blotter '([^']*)'$")
+    public void openActionMenu(String ctxKey, String blotter) {
         String tradeId = ctx.get(ctxKey);
-        log.info("[TradePortalSteps] Right-clicking trade row in Validation Blotter for ctxKey='{}', tradeId='{}'", ctxKey, tradeId);
-        ctx.write("Right-clicking trade row in Validation Blotter for ctxKey='" + ctxKey + "', tradeId='" + tradeId + "'.");
-        openActionMenuInBlotter("trade_portal.all_trade_blotter", tradeId);
+        ctx.write("Opening the action menu of trade ctx['" + ctxKey + "'] = '" + tradeId + "' in the " + blotter
+                + " blotter.");
+        Locator row = tradeRow(blotter, tradeId);
+        row.scrollIntoViewIfNeeded();
+        ctx.waitForVisible(row);
+        row.click(new Locator.ClickOptions().setButton(MouseButton.RIGHT));
     }
 
-
-    @When("^select trade stored as '([^']*)' in blotter for bulk action$")
-    public void selectTradeForBulkAction(String ctxKey) {
+    /** Ctrl-clicks the trade's row in blotter {@code blotter}; stores its ID as {@code lastBulkSelectedTradeId}. */
+    @When("^select trade stored as '([^']*)' in blotter '([^']*)' for bulk action$")
+    public void selectTradeForBulkAction(String ctxKey, String blotter) {
         String tradeId = ctx.get(ctxKey);
-        selectTradeRowForBulkAction("trade_portal.all_trade_blotter", tradeId);
+        Locator row = tradeRow(blotter, tradeId);
+        ctx.waitForVisible(row);
+        row.scrollIntoViewIfNeeded();
+        row.click(new Locator.ClickOptions().setModifiers(List.of(KeyboardModifier.CONTROL)));
         ctx.set("lastBulkSelectedTradeId", tradeId);
     }
 
-
-    @When("^search for trade stored as '([^']*)' in blotter$")
-    public void searchForTradeInBlotter(String ctxKey) {
+    /**
+     * Types the trade's ID into the blotter search and waits until blotter {@code blotter} shows its row: the steps
+     * after it find the row by that ID, in whichever blotter its status shows it.
+     */
+    @When("^search for trade stored as '([^']*)' in blotter '([^']*)'$")
+    public void searchForTradeInBlotter(String ctxKey, String blotter) {
         String tradeId = ctx.get(ctxKey);
-        ctx.write("Searching for trade in blotter with ctx['" + ctxKey + "'] = '" + tradeId + "'.");
-        log.info("[TradePortalSteps] Typing ctx['{}']='{}' into blotter search", ctxKey, tradeId);
-        fillBlotterSearchInput(tradeId);
-    }
-
-    /**
-     * Fills the search and waits until the blotter has filtered: the first row is the searched trade. The row
-     * assertions read row 0 once, so returning before the filter applies would read another trade.
-     */
-    private void fillBlotterSearchInput(String tradeId) {
+        ctx.write("Searching for trade ctx['" + ctxKey + "'] = '" + tradeId + "' in the " + blotter + " blotter.");
         ctx.innerInput("trade_portal.search_input").fill(tradeId);
-        Locator firstRow = ctx.service().getLocator("trade_portal.all_trades_blotter_row").first();
-        ctx.assertEventuallyContains(firstRow, tradeId);
+        ctx.waitForVisible(tradeRow(blotter, tradeId));
     }
 
     /**
-     * Asserts the text of cell {@code column} in the row whose {@code keyColumn} cell shows exactly the value of
-     * stored variable {@code keyCtxKey}. Columns are {@code data-col} values ({@code id}, {@code trade.basic.eventStatus}).
+     * Asserts that cell {@code column} ({@code data-col}: {@code trade.basic.status}, ...) of the trade's row in
+     * blotter {@code blotter} eventually shows exactly {@code expected}: a blotter still reloading after an action
+     * shows the new value once it has redrawn.
      */
-    @Then("^blotter '([^']*)' row with column '([^']*)' from stored variable '([^']*)' has column '([^']*)' as '([^']*)'$")
-    public void assertBlotterCellText(String rowKey, String keyColumn, String keyCtxKey, String column, String expected) {
-        Locator cell = cellOfRow(rowKey, keyColumn, keyCtxKey, column);
-        assertCellValue(rowKey, keyColumn, keyCtxKey, column, expected, ctx.text(cell));
+    @Then("^trade stored as '([^']*)' in blotter '([^']*)' has column '([^']*)' as '([^']*)'$")
+    public void assertTradeCellText(String ctxKey, String blotter, String column, String expected) {
+        assertTradeCell(ctxKey, blotter, column, expected);
     }
 
     /** As the text step, with the expected value from stored variable {@code expectedCtxKey}. */
-    @Then("^blotter '([^']*)' row with column '([^']*)' from stored variable '([^']*)' has column '([^']*)' as stored variable '([^']*)'$")
-    public void assertBlotterCellTextFromStoredVariable(String rowKey, String keyColumn, String keyCtxKey, String column,
-                                                        String expectedCtxKey) {
-        String expected = ctx.get(expectedCtxKey);
-        Locator cell = cellOfRow(rowKey, keyColumn, keyCtxKey, column);
-        assertCellValue(rowKey, keyColumn, keyCtxKey, column, expected, ctx.text(cell));
-    }
-
-    private Locator cellOfRow(String rowKey, String keyColumn, String keyCtxKey, String column) {
-        Locator row = ctx.rowWithCell(rowKey, "trade_portal.blotter_cell", keyColumn, ctx.get(keyCtxKey));
-        return ctx.cellOf(row, "trade_portal.blotter_cell", column);
-    }
-
-    private void assertCellValue(String rowKey, String keyColumn, String keyCtxKey, String column, String expected,
-                                 String actual) {
-        String key = ctx.get(keyCtxKey);
-        ctx.write(String.format("Blotter row %s='%s' column '%s' = '%s'", keyColumn, key, column, actual));
-        if (!expected.equals(actual)) {
-            throw new AssertionError(String.format(
-                    "[TradePortalSteps] blotter '%s' row %s='%s' column '%s': expected '%s' but got '%s'",
-                    rowKey, keyColumn, key, column, expected, actual));
-        }
+    @Then("^trade stored as '([^']*)' in blotter '([^']*)' has column '([^']*)' as stored variable '([^']*)'$")
+    public void assertTradeCellTextFromStoredVariable(String ctxKey, String blotter, String column,
+                                                      String expectedCtxKey) {
+        assertTradeCell(ctxKey, blotter, column, ctx.get(expectedCtxKey));
     }
 
     /**
@@ -148,34 +155,20 @@ public class TradePortalSteps {
 
     // ── Private helpers ─────────────────────────────────────────────
 
-    /**
-     * Finds the first visible row containing {@code tradeId} in the given blotter and
-     * right-clicks that row to open the action menu.
-     */
-    private void openActionMenuInBlotter(String blotterTestId, String tradeId) {
-        Locator matchedRow = ctx.service().getLocator(blotterTestId)
+    /** The row of trade {@code tradeId} in blotter {@code blotter}: its {@code id} cell shows exactly the ID. */
+    private Locator tradeRow(String blotter, String tradeId) {
+        Locator idCell = ctx.getLocatorWithParam("trade_portal.blotter_cell", "id")
+                .getByText(tradeId, new Locator.GetByTextOptions().setExact(true));
+        return ctx.getLocatorWithParam("trade_portal.blotter_view", blotterId(blotter))
                 .getByRole(AriaRole.ROW)
-                .filter(new Locator.FilterOptions().setHasText(tradeId))
+                .filter(new Locator.FilterOptions().setHas(idCell))
                 .first();
-
-        matchedRow.scrollIntoViewIfNeeded();
-
-        ctx.waitForVisible(matchedRow);
-
-        matchedRow.click(new Locator.ClickOptions().setButton(MouseButton.RIGHT));
     }
 
-    private void selectTradeRowForBulkAction(String blotterTestId, String tradeId) {
-        Locator row = ctx.service().getLocator(blotterTestId)
-                .getByRole(AriaRole.ROW)
-                .filter(new Locator.FilterOptions().setHasText(tradeId))
-                .first();
-        ctx.waitForVisible(row);
-        row.scrollIntoViewIfNeeded();
-
-        Locator.ClickOptions clickOptions = new Locator.ClickOptions();
-        clickOptions.setModifiers(List.of(KeyboardModifier.CONTROL));
-
-        row.click(clickOptions);
+    private void assertTradeCell(String ctxKey, String blotter, String column, String expected) {
+        String tradeId = ctx.get(ctxKey);
+        ctx.write(String.format("%s blotter, trade '%s': column '%s' is expected to show '%s'", blotter, tradeId,
+                column, expected));
+        ctx.assertEventuallyText(ctx.cellOf(tradeRow(blotter, tradeId), "trade_portal.blotter_cell", column), expected);
     }
 }

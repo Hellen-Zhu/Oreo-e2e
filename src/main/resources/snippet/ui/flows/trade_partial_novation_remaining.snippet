@@ -22,7 +22,7 @@
 # Started from the blotter: the page reloads the blotter by itself once trigger-event is answered.
 @When "^confirms Partial Novation Remaining event from the blotter and stores new trade id$"
     When component trade change confirmation dialog is visible
-    And page trade portal confirms trade change, captures response as 'partialNovationRemainingResponse' and waits for New Today Blotter to reload
+    And page trade portal confirms trade change, captures response as 'partialNovationRemainingResponse' and waits for Validation Blotter to reload
     And store e2e response field 'data.results[0].childTradeIds[0]' from stored variable 'partialNovationRemainingResponse' as 'newTradeId'
 
 # Started from trade details: no blotter on the page to reload.

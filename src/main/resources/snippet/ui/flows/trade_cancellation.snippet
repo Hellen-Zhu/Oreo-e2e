@@ -15,16 +15,16 @@
 # ── MAKER ACTIONS ──────────────────────────────────────────────────────────────
 
 @When "^perform cancellation for the trade from trade portal$"
-    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
+    When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Validation Blotter
     And page trade portal cancellation action button is visible
     And trigger cancellation for trade using configured risk engine mode from trade portal for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
     And component trade change confirmation selects reason option 'DEALER_ERROR'
     And component trade change confirmation types comments as 'cancellation for test'
-    And page trade portal confirms trade change and waits for New Today Blotter to reload
+    And page trade portal confirms trade change and waits for Validation Blotter to reload
 
 @When "^perform cancellation for the trade from trade detail page$"
-    When opens trade detail for current trade from trade portal
+    When opens trade detail for current trade from the Validation Blotter
     And page trade detail clicks more actions button
     And trigger cancellation for trade using configured risk engine mode from trade detail page for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
@@ -32,32 +32,36 @@
     And component trade change confirmation types comments as 'cancellation for test'
     And confirm lifecycle event trade change and wait for page ready
 
-@Then "^the Cancellation option is available for the trade$"
-    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
+@Then "^the Cancellation option is available for the Pending Approval trade$"
+    When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Pending Approval Blotter
     And page trade portal row action menu shows view details
     And page trade portal cancellation action button is visible
 
-@Then "^the Cancellation option is not available for the trade$"
-    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
+@Then "^the Cancellation option is not available for the Dead trade$"
+    When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Validation Blotter
     And page trade portal row action menu shows view details
     And page trade portal cancellation action button is hidden
 
+# Only a pending trade has the checker's actions: its row is in the Pending Approval blotter.
 @Then "^the Approve and Reject option is available for the trade$"
-    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
+    When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Pending Approval Blotter
     And page trade portal approve action button is visible
     And page trade portal reject action button is visible
 
 @Then "^the Approve and Reject option is not available for the trade$"
-    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
+    When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Pending Approval Blotter
     And page trade portal row action menu shows view details
     And page trade portal approve action button is hidden
     And page trade portal reject action button is hidden
 
+# Approved from the Pending Approval blotter: the Dead trades have left it for the Validation blotter, refreshed to show
+# them.
 @Then "^all selected trades are closed as cancelled in the blotter$"
-    Then search for trade stored as 'createdTradeId1' in blotter
-    And page trade portal blotter row of trade stored as 'createdTradeId1' shows status 'DEAD' and event status 'Cancelled'
-    And search for trade stored as 'createdTradeId2' in blotter
-    And page trade portal blotter row of trade stored as 'createdTradeId2' shows status 'DEAD' and event status 'Cancelled'
+    Then page trade portal refreshes and waits for Validation Blotter
+    And page trade portal searches and views trade stored as 'createdTradeId1' in the Validation Blotter
+    And page trade portal row of trade stored as 'createdTradeId1' in the Validation Blotter shows status 'DEAD' and event status 'Cancelled'
+    And page trade portal searches and views trade stored as 'createdTradeId2' in the Validation Blotter
+    And page trade portal row of trade stored as 'createdTradeId2' in the Validation Blotter shows status 'DEAD' and event status 'Cancelled'
 
 @Then "^the cancellation is submitted successfully$"
     Then assert toast notification with type 'success' and message 'Cancellation completed successfully'
@@ -68,10 +72,16 @@
 @Then "^the cancellation request is pending checker approval in trade details$"
     Then page trade detail status badge shows 'PARV'
 
-# After a cancellation from the blotter, which the page reloaded after it.
+# After a cancellation from the Validation blotter: the pending trade has left it for the Pending Approval blotter,
+# refreshed to show it.
 @Then "^the cancellation request is pending checker approval$"
-    Then page trade portal blotter row of trade stored as 'createdTradeId' shows status 'PARV' and event status 'Cancelled'
+    Then page trade portal refreshes and waits for Pending Approval Blotter
+    And page trade portal searches and views trade stored as 'createdTradeId' in the Pending Approval Blotter
+    And page trade portal row of trade stored as 'createdTradeId' in the Pending Approval Blotter shows status 'PARV' and event status 'Cancelled'
 
-# After the cancellation is approved from the blotter, which the page reloaded: the row is checked where it is.
+# After the cancellation is approved from the Pending Approval blotter: the Dead trade has left it for the Validation
+# blotter, refreshed to show it.
 @Then "^the trade is closed as Cancelled$"
-    Then page trade portal blotter row of trade stored as 'createdTradeId' shows status 'DEAD' and event status 'Cancelled'
+    Then page trade portal refreshes and waits for Validation Blotter
+    And page trade portal searches and views trade stored as 'createdTradeId' in the Validation Blotter
+    And page trade portal row of trade stored as 'createdTradeId' in the Validation Blotter shows status 'DEAD' and event status 'Cancelled'

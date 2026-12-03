@@ -35,9 +35,9 @@
     And assert that inner 'input' property of 'trade_detail.counterparty_combobox' is eventually disabled
     And assert that inner 'input' property of 'trade_detail.portfolio_combobox' is eventually disabled
 
-@When "^page trade detail navigates back to blotter view$"
+@When "^page trade detail navigates back to the ([A-Za-z ]+) Blotter$"
     When click 'trade_portal.nav_trades_tab'
-    And page trade portal refreshes and waits for New Today Blotter
+    And page trade portal refreshes and waits for $1 Blotter
 
 @Then "^page trade detail original td_bf value is populated correctly$"
     Then assert that 'trade_detail.trf_td_bf' eventually has inner 'input' property value from stored variable 'expected.original_td_bf'

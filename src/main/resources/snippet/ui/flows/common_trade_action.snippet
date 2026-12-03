@@ -1,18 +1,25 @@
-@Then "^the trade has status '([^']*)' and event status '([^']*)' in the blotter$"
+# The blotter is the one the trade's status shows it in (trade_portal.snippet).
+@Then "^the trade has status '([^']*)' and event status '([^']*)' in the ([A-Za-z ]+) blotter$"
     When page trade portal navigates to Trade Portal page
-    And page trade portal searches and views trade stored as 'createdTradeId'
-    And page trade portal blotter row of trade stored as 'createdTradeId' shows status '$1' and event status '$2'
+    And page trade portal searches and views trade stored as 'createdTradeId' in the $3 Blotter
+    And page trade portal row of trade stored as 'createdTradeId' in the $3 Blotter shows status '$1' and event status '$2'
 
-# After approve or reject from the blotter, which the page reloaded: the row is checked where it is.
+# After approve or reject from the Pending Approval blotter: the Live trade has left it for the Validation blotter,
+# refreshed to show it.
 @Then "^the trade is Live and marked as New$"
-    Then page trade portal blotter row of trade stored as 'createdTradeId' shows status 'LIVE' and event status 'New'
+    Then page trade portal refreshes and waits for Validation Blotter
+    And page trade portal searches and views trade stored as 'createdTradeId' in the Validation Blotter
+    And page trade portal row of trade stored as 'createdTradeId' in the Validation Blotter shows status 'LIVE' and event status 'New'
 
-@Then "^the trade is Draft and marked as New$"
-    Then page trade portal blotter row of trade stored as 'createdTradeId' shows status 'DRFT' and event status 'New'
+# A Draft trade shows only in the Draft blotter, which the default preferences do not load: it is checked on its page.
+@Then "^the trade is Draft in its trade details$"
+    When navigate to trade details for stored trade 'createdTradeId'
+    Then page trade detail header card contains from stored variable 'createdTradeId'
+    And page trade detail status badge shows 'DRFT'
 
-@Then "^trade status is updated to '([^']*)' and event status is updated to '([^']*)' in the trade portal page$"
-    When page trade detail navigates back to blotter view
-    Then the trade has status '$1' and event status '$2' in the blotter
+@Then "^trade status is updated to '([^']*)' and event status is updated to '([^']*)' in the ([A-Za-z ]+) blotter$"
+    When page trade detail navigates back to the $3 Blotter
+    Then the trade has status '$1' and event status '$2' in the $3 blotter
 
 @Then "^the trade is rejected successfully$"
     Then assert toast notification with type 'success' and title as 'Trade rejected successfully'

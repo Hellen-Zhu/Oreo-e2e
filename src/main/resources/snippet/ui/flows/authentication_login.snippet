@@ -4,20 +4,20 @@
 @Given "^login in application as '([^']*)'$"
     Given page login signs in as '$1' through the browser storage
     And page trade portal is displayed
-    And page trade portal New Today Blotter view is visible
 
 # The login page itself: a scenario about signing in, or signing in again after a logout
 @Given "^login through the login page as '([^']*)'$"
     Given navigate to login page
     And page login signs in as '$1'
     And page trade portal is displayed
-    And page trade portal New Today Blotter view is visible
 
-# Maker and checker verify on the New Today blotter: their preferences go back to the defaults (that blotter only)
-# before they sign in, whatever an earlier scenario changed
+# Maker and checker look for a trade in the blotter of its status: their preferences go back to the defaults (the
+# Pending Approval and Validation blotters) before they sign in, whatever an earlier scenario changed
 @When "^(maker|checker) is logged in to the trade portal$"
     Given atomic preferences of '$1' are set to application defaults
     When login in application as '$1'
+    And page trade portal Pending Approval Blotter view is visible
+    And page trade portal Validation Blotter view is visible
 
 @When "^(admin|user) is logged in to the trade portal$"
     When login in application as '$1'

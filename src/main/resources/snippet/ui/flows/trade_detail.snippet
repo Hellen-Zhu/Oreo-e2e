@@ -1,15 +1,22 @@
-@When "^opens trade detail for current trade from trade portal$"
-    When page trade portal searches and views trade stored as 'createdTradeId'
-    And double click to navigate to trade detail and wait for page ready for stored variable 'createdTradeId'
+# From the blotter the trade's status shows it in (trade_portal.snippet).
+@When "^opens trade detail for current trade from the ([A-Za-z ]+) Blotter$"
+    When page trade portal searches and views trade stored as 'createdTradeId' in the $1 Blotter
+    And double click to navigate to trade detail and wait for page ready for stored variable 'createdTradeId' in blotter '$1'
     And page trade detail container is visible
 
+# A Draft trade shows only in the Draft blotter, which the default preferences do not load: it is opened by its URL.
+@When "^opens trade detail for current Draft trade$"
+    When navigate to trade details for stored trade 'createdTradeId'
+    And page trade detail container is visible
+
+# Only a pending trade has the checker's actions: it is opened from the Pending Approval blotter.
 @When "^approves the trade from the trade detail page$"
-    When opens trade detail for current trade from trade portal
+    When opens trade detail for current trade from the Pending Approval Blotter
     And page trade detail clicks approve button
     And page trade detail confirms checker action and waits for page ready
 
 @When "^rejects the trade from the trade detail page$"
-    When opens trade detail for current trade from trade portal
+    When opens trade detail for current trade from the Pending Approval Blotter
     And page trade detail clicks reject button
     And page trade detail confirms checker action and waits for page ready
 

@@ -64,6 +64,13 @@ UI primitive and HTTP detail.
 - Flows orchestrate business actions and never contain element keys or UI primitives (`click`, `type`, `fill`,
   `select`, visible/hidden checks).
 - Page and component snippets own element keys and UI mechanics; they never call a flow.
+- A trade is looked for in the blotter of its status, which the flow names: Pending Approval for `PARV` (also a live
+  trade with a pending Cancellation or Amendment), Validation for every status but `DRFT` and `PARV`. A `DRFT` trade
+  shows only in the Draft blotter, which the default preferences do not load: its trade detail page is opened by its
+  URL. The default preferences of maker and checker (setup `user-preference-defaults`, the same for every scenario, so
+  parallel features never race on them) load Pending Approval and Validation; a scenario never shows or hides a blotter
+  to find a trade. When an action moves the trade to another blotter (an approval, a cancellation), the flow refreshes
+  and looks in the blotter of the new status. Blotter names and IDs: `TradePortalSteps`.
 
 ### 3.2 API snippets
 
@@ -158,7 +165,7 @@ Every element is registered in JSON and reached through it:
   trigger-event), wait for both in order (`ctx.clickAndWaitForResponses(...)`) and assert where the user is, instead
   of reloading or searching again. A response is not a redrawn page: after a refresh, also wait for the view's
   loading state to go. The
-  login waits for the trade portal and its New Today blotter, not for `blotter/trades`.
+  login waits for the trade portal (maker and checker also for their default blotters), not for `blotter/trades`.
 - An action that makes the page call the risk engine (save, book, an event's confirm, opening the trade detail page,
   which loads `/trades/{id}/risk-metrics`) goes through `ctx.clickUsingRiskEngineMode`,
   `ctx.doubleClickUsingRiskEngineMode` or `ctx.navigateUsingRiskEngineMode` with a `List<RiskCall>`: in `MOCK` mode

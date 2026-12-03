@@ -40,7 +40,7 @@ Feature: Trade Creation Approval E2E
     When checker is logged in to the trade portal
     When rejects the pending trade from trade portal
     Then the trade is rejected successfully
-    And the trade is Draft and marked as New
+    And the rejected trade submission is reverted to Draft
 
     Examples:
       | product_type    |

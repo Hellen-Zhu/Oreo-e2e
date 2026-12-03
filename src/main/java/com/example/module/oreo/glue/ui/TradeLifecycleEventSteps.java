@@ -201,39 +201,42 @@ public class TradeLifecycleEventSteps {
     /**
      * Clicks Confirm & Save in the TradeChangeConfirmation dialog and follows what the page does: waits for
      * {@code POST /trades/trigger-event}, then for the blotter reload the page sends after it
-     * ({@code POST /api/v1/blotter/trades}), then for blotter {@code blotterId} to finish refreshing.
+     * ({@code POST /api/v1/blotter/trades}), then for blotter {@code blotter} ({@code Validation}, ...) to finish
+     * refreshing.
      */
     @When("^confirm lifecycle event trade change and wait for blotter '([^']*)' to reload$")
-    public void confirmLifecycleEventTradeChangeAndWaitForBlotterReload(String blotterId) {
-        confirmTradeChangeAndWaitForBlotterReload(blotterId);
+    public void confirmLifecycleEventTradeChangeAndWaitForBlotterReload(String blotter) {
+        confirmTradeChangeAndWaitForBlotterReload(blotter);
     }
 
     /** As above, and stores the trigger-event response body under {@code responseCtxKey}. */
     @When("^confirm lifecycle event trade change, capture response as '([^']*)' and wait for blotter '([^']*)' to reload$")
-    public void confirmLifecycleEventTradeChangeCaptureAndWaitForBlotterReload(String responseCtxKey, String blotterId) {
-        ctx.set(responseCtxKey, confirmTradeChangeAndWaitForBlotterReload(blotterId));
+    public void confirmLifecycleEventTradeChangeCaptureAndWaitForBlotterReload(String responseCtxKey, String blotter) {
+        ctx.set(responseCtxKey, confirmTradeChangeAndWaitForBlotterReload(blotter));
     }
 
-    private String confirmTradeChangeAndWaitForBlotterReload(String blotterId) {
+    private String confirmTradeChangeAndWaitForBlotterReload(String blotter) {
         return clickAndWaitForBlotterReload("trade_change_confirmation.confirm_btn", TradeApiClient.TRIGGER_EVENT_PATH,
-                blotterId);
+                blotter);
     }
 
     /**
      * Clicks Confirm in the checker action dialog opened from the blotter (approve or reject, one trade or bulk) and
      * follows what the page does: waits for {@code POST /checker/tasks/...}, then for the blotter reload the page
-     * sends after it ({@code POST /api/v1/blotter/trades}), then for blotter {@code blotterId} to finish refreshing.
+     * sends after it ({@code POST /api/v1/blotter/trades}), then for blotter {@code blotter} ({@code Pending Approval},
+     * ...) to finish refreshing.
      */
     @When("^confirm checker action from the blotter and wait for blotter '([^']*)' to reload$")
-    public void confirmCheckerActionAndWaitForBlotterReload(String blotterId) {
-        clickAndWaitForBlotterReload("checker_action.confirm_btn", TradeApiClient.CHECKER_TASKS_PATH, blotterId);
+    public void confirmCheckerActionAndWaitForBlotterReload(String blotter) {
+        clickAndWaitForBlotterReload("checker_action.confirm_btn", TradeApiClient.CHECKER_TASKS_PATH, blotter);
     }
 
     /** Clicks {@code locatorKey}, waits for {@code POST urlFragment} and the blotter reload after it; returns the first body. */
-    private String clickAndWaitForBlotterReload(String locatorKey, String urlFragment, String blotterId) {
+    private String clickAndWaitForBlotterReload(String locatorKey, String urlFragment, String blotter) {
         String response = ctx.clickAndWaitForResponses(locatorKey, urlFragment, "POST",
                 TradeApiClient.BLOTTER_TRADES_PATH, "POST");
-        ctx.assertEventuallyHidden(ctx.getLocatorWithParam("trade_portal.blotter_view_refreshing_state", blotterId));
+        ctx.assertEventuallyHidden(ctx.getLocatorWithParam("trade_portal.blotter_view_refreshing_state",
+                TradePortalSteps.blotterId(blotter)));
         return response;
     }
 
