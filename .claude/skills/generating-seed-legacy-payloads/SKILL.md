@@ -42,7 +42,7 @@ Where the folder is not on this machine, give the command instead of running it.
 
 ## 3. Review `seed-payloads/report.csv`
 
-Report in the user's language, per trade:
+Report in the user's language, per trade (per case, for a Sample Trade several cases share):
 
 1. `error` rows: the trade is left out; say why and what to do (fetch again, give the Sample Trade instead of its
    package's own trade).

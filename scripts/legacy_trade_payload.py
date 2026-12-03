@@ -1,6 +1,6 @@
 """The seed cases' request values from the old system's trades (docs/sit-seed.md, "Values from the old system").
 
-legacy_trade_fetch.py writes a file per trade, <dir>/<case ID>_<trade ID>.json (<trade ID>.json with no case;
+legacy_trade_fetch.py writes a file per case, <dir>/<case ID>_<trade ID>.json (<trade ID>.json with no case;
 seed-response/ beside the scripts): the old system's response for the trade and, for a back-to-back trade, for its
 package. This script turns each trade given into the fields a case's request sets over the setup body, offline, into
 <out> (seed-payloads/ beside the scripts) and into each case's own file:
@@ -59,7 +59,9 @@ copy, and make the exit code 1. When the Sample Trades change, fetch them and lo
     python legacy_trade_payload.py --check
 
 The trades file is legacy_trade_fetch.py's: a trade given as the package of another trade given (the package ID the
-fetch writes after a trade ID) is skipped, its payload is that trade's. Python 3.9 or later, nothing to install.
+fetch writes after a trade ID) is skipped, its payload is that trade's. Cases sharing a Sample Trade get a payload,
+report rows and a case file each, and a trade given with no case is each case's its fetched files name. Python 3.9
+or later, nothing to install.
 Keep it beside legacy_trade_fetch.py: it reads the trades file with it, and <dir> is that script's seed-response/ by
 default. The files hold real trades: .gitignore keeps every seed-response/ and seed-payloads/ folder out of a commit,
 and every .xlsx and the CSV files beside the scripts (the seed Excel names real portfolios).
@@ -840,14 +842,37 @@ def cell(value):
         "" if value is None else value)
 
 
-def legacy_of(folder: Path, trade_id: str, packages: dict[str, list[dict]]) -> Legacy:
-    """The fetched trade trade_id of folder."""
-    files = trade_files(folder, trade_id)
+def legacy_of(folder: Path, trade_id: str, packages: dict[str, list[dict]], case: str = "") -> Legacy:
+    """The fetched trade trade_id of folder, from case's file when there is one (cases sharing a Sample Trade have a
+    file each, of the same trade), else from another of the trade's files."""
+    files = sorted(trade_files(folder, trade_id), key=lambda f: f.name != file_name(trade_id, case))
     fetched = read_json(files[0]) if files else None
     if not isinstance(fetched, dict):
         raise LookupError(f"not fetched: no {trade_id}.json or <case ID>_{trade_id}.json in {folder}"
                           " (legacy_trade_fetch.py first)")
     return Legacy(trade_id, fetched, packages)
+
+
+def with_fetched_cases(folder: Path, trades: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """trades, a trade given with no case once for each case its files in folder name (a Sample Trade several cases
+    share has a file each), else as it is."""
+    out = []
+    for trade_id, case in trades:
+        named = [] if case else [f.stem[:-len(trade_id) - 1] for f in trade_files(folder, trade_id)
+                                 if f.stem != trade_id]
+        out += [(trade_id, c) for c in named] or [(trade_id, case)]
+    return list(dict.fromkeys(out))
+
+
+def replaced_payloads(out: Path, trade_id: str, case: str) -> list[Path]:
+    """The payloads in out that the trade's payload for case replaces: with a case, the trade's of no case (the name
+    of an earlier run) and the case's of another trade (its Sample Trade changed); with none, the trade's of any
+    case. The payloads of the trade's other cases stay: cases may share a Sample Trade."""
+    name = file_name(trade_id, case)
+    if not case:
+        return [f for f in trade_files(out, trade_id) if f.name != name]
+    found = [out / file_name(trade_id, "")] + list(out.glob(f"{case}_*.json"))
+    return [f for f in found if f.is_file() and f.name != name]
 
 
 def fetched_trades(folder: Path) -> list[tuple[str, str]]:
@@ -919,7 +944,7 @@ def check(folder: Path, out: Path, known_file: Path, trades: list[tuple[str, str
         report.writerow(CHECK_COLUMNS)
         for trade_id, case in trades:
             try:
-                legacy = legacy_of(folder, trade_id, packages)
+                legacy = legacy_of(folder, trade_id, packages, case)
                 _, rows = rows_of(legacy)
             except LookupError as e:
                 failed += 1
@@ -1004,7 +1029,8 @@ def main() -> int:
         return 0
     if args.check:
         try:
-            trades = read_trades(args.file, args.trades) if args.file or args.trades else fetched_trades(args.dir)
+            trades = (with_fetched_cases(args.dir, read_trades(args.file, args.trades)) if args.file or args.trades
+                      else fetched_trades(args.dir))
         except (OSError, ValueError) as e:
             p.error(str(e))
         if not trades:
@@ -1041,7 +1067,7 @@ def main() -> int:
             p.error(str(e))
         return 0
     try:
-        trades = read_trades(args.file, args.trades)
+        trades = with_fetched_cases(args.dir, read_trades(args.file, args.trades))
     except (OSError, ValueError) as e:
         p.error(str(e))
     if not trades:
@@ -1059,7 +1085,7 @@ def main() -> int:
                 print(f"skipped {trade_id}: the package of {fetched_with[trade_id]}, whose payload it is")
                 continue
             try:
-                legacy = legacy_of(args.dir, trade_id, packages)
+                legacy = legacy_of(args.dir, trade_id, packages, case)
                 payload, rows = rows_of(legacy)
             except LookupError as e:
                 failed += 1
@@ -1073,7 +1099,7 @@ def main() -> int:
             if legacy.notes:
                 report.writerow([trade_id, case, legacy.package_id, "", "", "", "", "", "note", "; ".join(legacy.notes)])
             name = file_name(trade_id, case)
-            for other in trade_files(out, trade_id):     # the trade's payload under another case or an earlier name
+            for other in replaced_payloads(out, trade_id, case):   # an earlier name, the case's former trade
                 other.unlink()
             (out / name).write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             if case and args.cases:

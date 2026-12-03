@@ -10,10 +10,10 @@ the old system's trade query for each trade ID, as its blotter does, and keeps t
      a case takes its values from. The response may hold several elements of one trade ID (its versions, its
      sub-trades, ...): they must agree on the packageId, and the note names the fields that tell them apart.
   3. <out>/<case ID>_<trade ID>.json (<trade ID>.json for a trade with no case; a file of an earlier run is renamed
-     so): {"case" (when given), "tradeId", "packageId" (when queried), "error" (when a response is not as expected),
-     "note" (several elements of one trade), "fetchedAt", "trade": <response>, "package": <response> (when
-     queried)}; fetch-log.csv beside it, a line per trade. --show prints each request and
-     response, and writes them to <out>/api-log.txt.
+     so), a file per case of a trade several cases share: {"case" (when given), "tradeId", "packageId" (when
+     queried), "error" (when a response is not as expected), "note" (several elements of one trade), "fetchedAt",
+     "trade": <response>, "package": <response> (when queried)}; fetch-log.csv beside it, a line per trade and
+     case. --show prints each request and response, and writes them to <out>/api-log.txt.
 
 legacy_trade_payload.py then turns the responses into the cases' request fields, offline, into seed-payloads/. The
 responses go to seed-response/ beside this script (--out to change it): they hold real trades, and .gitignore keeps
@@ -36,8 +36,11 @@ userId and authenticationType.
 
 The trades file is the one of cortex_dat_export.py: trade IDs, one per line or several separated by commas or spaces;
 # starts a comment. A case ID first on a line (an argument <case ID>=<trade ID>) names the seed case of the line's
-first trade, which legacy_trade_payload.py needs. Each trade is fetched once; one already fetched is reused unless
---force or its file has an error, and a case given moves to that trade's file from any other. After the run, each
+first trade, which legacy_trade_payload.py needs; several cases may name one trade, a line each. Each trade is
+fetched once, whatever the number of its cases, and each case gets a file of the response; one already fetched is
+reused unless --force or one of its files has an error (then every file of the trade is written again), a case given
+later gets its file without a fetch, and a case given to another trade leaves its earlier trade (whose response stays
+in its other cases' files, else in <trade ID>.json); a file of another case of the trade stays. After the run, each
 back-to-back trade's package ID is written into the trades file after the trade ID (SEED-TRADE-001,<trade ID>,
 <package ID>): the dat export takes it as one more trade, and the next fetch skips it (a package ID given without a
 case, whose response is in the file of a trade given). Python 3.9 or later, nothing to install.
@@ -105,12 +108,14 @@ def write_config(file: Path) -> None:
 
 
 def read_trades(file: Path | None, args: list[str]) -> list[tuple[str, str]]:
-    """(trade ID, case ID or "") of the trades file and of the arguments, each trade once, in the order given."""
+    """(trade ID, case ID or "") of the trades file and of the arguments, in the order given: a trade once for each
+    case that names it (several cases may share a Sample Trade), once with "" when none does; a case names one
+    trade."""
     lines = []
     if file:
         lines += [line.split("#", 1)[0] for line in file.read_text(encoding="utf-8-sig").splitlines()]
     lines += [arg.replace("=", ",", 1) for arg in args]
-    trades: dict[str, str] = {}
+    pairs: dict[tuple[str, str], None] = {}
     cases: dict[str, str] = {}
     for line in lines:
         cells = [c for c in SEPARATORS.split(line.strip()) if c]
@@ -119,16 +124,12 @@ def read_trades(file: Path | None, args: list[str]) -> list[tuple[str, str]]:
         case = cells.pop(0) if CASE.match(cells[0]) else ""     # the case of the line's first trade
         if not cells or not all(TRADE_ID.match(c) and not CASE.match(c) for c in cells):
             raise ValueError(f"not [<case ID>,]<trade ID>[,<trade ID>...]: {line.strip()!r}")
-        pairs = [(cells[0], case)] + [(c, "") for c in cells[1:]]
-        for trade, case in pairs:
-            known = trades.setdefault(trade, case)
-            if case and known and known != case:
-                raise ValueError(f"trade {trade} is given two cases: {known} and {case}")
-            if case:
-                trades[trade] = case
-                if cases.setdefault(case, trade) != trade:
-                    raise ValueError(f"{case} is given two trades: {cases[case]} and {trade}")
-    return list(trades.items())
+        for trade, case in [(cells[0], case)] + [(c, "") for c in cells[1:]]:
+            if case and cases.setdefault(case, trade) != trade:
+                raise ValueError(f"{case} is given two trades: {cases[case]} and {trade}")
+            pairs[(trade, case)] = None
+    named = {trade for trade, case in pairs if case}
+    return [(trade, case) for trade, case in pairs if case or trade not in named]
 
 
 def add_packages(file: Path, packages: dict[str, str]) -> int:
@@ -214,14 +215,14 @@ def trade_files(folder: Path, trade_id: str) -> list[Path]:
 
 
 def save(out: Path, fetched: dict) -> Path:
-    """Writes fetched to its file in out, named by its case and trade ID; another file of the trade (its case
-    changed, or the name of an earlier run) goes."""
-    trade_id = str(fetched["tradeId"])
-    file = out / file_name(trade_id, fetched.get("case", ""))
+    """Writes fetched to its file in out, named by its case and trade ID; with a case, the trade's file of no case
+    (the name of an earlier run) goes. The files of the trade's other cases stay: cases may share a Sample Trade."""
+    trade_id, case = str(fetched["tradeId"]), fetched.get("case", "")
+    file = out / file_name(trade_id, case)
     file.write_text(json.dumps(fetched, indent=2, ensure_ascii=False), encoding="utf-8")
-    for other in trade_files(out, trade_id):
-        if other != file:
-            other.unlink()
+    bare = out / file_name(trade_id, "")
+    if case and bare.is_file():
+        bare.unlink()
     return file
 
 
@@ -239,14 +240,18 @@ def packages_of(out: Path, trades: list[tuple[str, str]]) -> dict[str, str]:
 
 
 def move_cases(out: Path, trades: list[tuple[str, str]]) -> None:
-    """Take from the files of out a case the trades given name for another trade: a case is in one file."""
+    """Take from the files of out a case the trades given name for another trade: a case is in one file. The trade's
+    response stays in the file of another of its cases, else in its file of no case."""
     given = {case: trade for trade, case in trades if case}
     for file in sorted(out.glob("*.json")):
         fetched = read_fetched(file)
         case = (fetched or {}).get("case")
         if case in given and fetched.get("tradeId") and str(fetched["tradeId"]) != given[case]:
-            save(out, with_case(fetched, ""))
-            print(f"moved   {case} from {fetched.get('tradeId')} to {given[case]}")
+            trade_id = str(fetched["tradeId"])
+            if not [f for f in trade_files(out, trade_id) if f != file and f.stem != trade_id]:
+                save(out, with_case(fetched, ""))               # its last case: the response stays, with no case
+            file.unlink()
+            print(f"moved   {case} from {trade_id} to {given[case]}")
 
 
 def masked(secret: str) -> str:
@@ -307,12 +312,11 @@ class OldSystem:
         except json.JSONDecodeError:
             raise RuntimeError(f"{key} {value}: not JSON: {text[:300]}") from None
 
-    def fetch(self, trade_id: str, case: str) -> dict:
-        """The trade's file: its response and, for a trade in a package of another ID, the package's. A failure
-        after the trade's response is the file's error, with the responses so far; several elements of one trade
-        are its note."""
-        head = {"case": case} if case else {}
-        head["tradeId"] = trade_id
+    def fetch(self, trade_id: str) -> dict:
+        """The trade's file, but its case (with_case): its response and, for a trade in a package of another ID, the
+        package's. A failure after the trade's response is the file's error, with the responses so far; several
+        elements of one trade are its note."""
+        head = {"tradeId": trade_id}
         fetched_at = time.strftime("%Y-%m-%dT%H:%M:%S%z")
         responses = {"trade": self.query("tradeId", trade_id)}
         notes = []
@@ -378,7 +382,12 @@ def main() -> int:
         p.error("give at least one trade ID, or --file")
     template = json.loads(args.template.read_text(encoding="utf-8-sig"))
     old = OldSystem(url, template, token, csrf, args.timeout, args.ca)
-    print(f"{len(trades)} trade(s) to fetch to {args.out}")
+    by_trade: dict[str, list[str]] = {}                         # each trade's cases given ("" for none), in order
+    for trade_id, case in trades:
+        by_trade.setdefault(trade_id, []).append(case)
+    shared = sum(len(cases) > 1 for cases in by_trade.values())
+    print(f"{len(by_trade)} trade(s) to fetch to {args.out}"
+          + (f", {shared} of them the Sample Trade of several cases (fetched once, a file each)" if shared else ""))
 
     args.out.mkdir(parents=True, exist_ok=True)
     move_cases(args.out, trades)
@@ -395,43 +404,49 @@ def main() -> int:
             old.show = show
         log = csv.writer(log_file)
         log.writerow(["tradeId", "case", "packageId", "status", "error", "note"])
-        for trade_id, case in trades:
-            if not case and trade_id in package_of:
+        for trade_id, given in by_trade.items():
+            if given == [""] and trade_id in package_of:
                 skipped += 1
                 old_file = args.out / file_name(trade_id, "")
                 print(f"skipped {trade_id}: the package of {package_of[trade_id]}, its response in that trade's file"
                       + (f" ({old_file.name} of an earlier run can go)" if old_file.is_file() else ""))
                 continue
-            files = trade_files(args.out, trade_id)
-            before = read_fetched(files[0]) if files else None
+            before = {f.name: read_fetched(f) for f in trade_files(args.out, trade_id)}
+            # Its cases, a file each: those given, then those of its files of an earlier run (named by their case)
+            cases = list(dict.fromkeys([c for c in given if c] + [n[:-len(trade_id) - 6] for n in before
+                                                                  if n != file_name(trade_id, "")]))
+            good = next((b for b in before.values() if b and "error" not in b
+                         and str(b.get("tradeId")) == trade_id), None)
+            again = args.force or good is None or any(not b or "error" in b or str(b.get("tradeId")) != trade_id
+                                                     for b in before.values())
             try:
-                if (before and not args.force and "error" not in before
-                        and str(before.get("tradeId")) == trade_id):
-                    fetched, status = (with_case(before, case) if case else before), "reused"
-                    named = file_name(trade_id, fetched.get("case", ""))
-                    if fetched != before or len(files) > 1 or files[0].name != named:
-                        save(args.out, fetched)                 # a case given, or a name of an earlier run
-                else:
-                    fetched = old.fetch(trade_id, case or (before or {}).get("case", ""))
-                    save(args.out, fetched)
-                    status = "failed" if "error" in fetched else "fetched"
+                fetched, status = (old.fetch(trade_id), "") if again else (good, "reused")
+                for case in cases or [""]:                      # fetched again: every file; reused: a new case's
+                    if again or file_name(trade_id, case) not in before:
+                        save(args.out, with_case(fetched, case))
+                bare = args.out / file_name(trade_id, "")
+                if cases and bare.is_file():
+                    bare.unlink()                               # the name of an earlier run, its case given now
                 error = fetched.get("error", "")
+                status = status or ("failed" if error else "fetched")
             except KeyboardInterrupt:
                 print("stopped")
                 break
             except Exception as e:                              # one trade's failure does not stop the others
-                fetched, status, error = {"case": case}, "failed", str(e)
+                fetched, status, error = {}, "failed", str(e)
             done, failed = done + 1, failed + (status == "failed")
-            case, package, note = fetched.get("case", ""), fetched.get("packageId", ""), fetched.get("note", "")
-            print(f"{status:7} {trade_id}" + (f" {case}" if case else "") + (f" (package {package})" if package else "")
-                  + (f": {error}" if error else "") + (f"\n        note: {note}" if note else ""))
-            log.writerow([trade_id, case, package, status, error[:300], note])
+            package, note = fetched.get("packageId", ""), fetched.get("note", "")
+            for case in cases or [""]:                          # a line per case: each has its own file
+                print(f"{status:7} {trade_id}" + (f" {case}" if case else "")
+                      + (f" (package {package})" if package else "") + (f": {error}" if error else "")
+                      + (f"\n        note: {note}" if note else ""))
+                log.writerow([trade_id, case, package, status, error[:300], note])
             if package:
                 packages[trade_id] = package
                 if "package" in fetched:
                     package_of.setdefault(package, trade_id)
     print(f"{done - failed} fetched or reused, {failed} failed"
-          + (f", {skipped} package(s) skipped" if skipped else "") + f" of {len(trades)}; log {log_path}")
+          + (f", {skipped} package(s) skipped" if skipped else "") + f" of {len(by_trade)} trade(s); log {log_path}")
     if args.file and packages:
         added = add_packages(args.file, packages)
         print(f"{args.file}: {added} package ID(s) written after their trade" if added

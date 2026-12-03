@@ -20,7 +20,7 @@ data). When the API changes, one fix serves both.
 | Each seed case's dat file and whether it is still to export | `TestDataTool seed-dats` → `target/seed/seed-dats.csv`, new trades then events and step-ins |
 | Export dat files from Cortex by trade ID (Windows, pywinauto) | `scripts/cortex_dat_export.py` |
 | Fetch the Sample Trades by trade ID from the old system's trade query, a back-to-back trade's package too (Python, nothing to install) | `scripts/legacy_trade_fetch.py` |
-| The fetched trades as the cases' request values, a payload per trade, a report for MO and each case's own file; its `RULES` map each request field to the old system's (Python, offline) | `scripts/legacy_trade_payload.py` → `<dir>/payloads/` |
+| The fetched trades as the cases' request values, a payload per case, a report for MO and each case's own file; its `RULES` map each request field to the old system's (Python, offline) | `scripts/legacy_trade_payload.py` → `<dir>/payloads/` |
 | The gaps its `--check` expects in the old system's trades, each with its why (committed) | `scripts/legacy_known_gaps.json` |
 
 The seed features are outside `features/`: `OreoTest`, `check` and `sync-examples` do not see them.
@@ -309,7 +309,8 @@ too, from the old system's trade query (the one its blotter calls).
 
 1. On the company machine, fetch the Sample Trades, with a list of trade IDs beside the scripts: the
    `trades.txt` of the dat export (one per line or several separated by commas, `#` starts a comment). A case ID
-   first on a line (`<case ID>,<trade ID>`) names the seed case of the line's first trade, which step 2 needs:
+   first on a line (`<case ID>,<trade ID>`) names the seed case of the line's first trade, which step 2 needs; several
+   cases may share a Sample Trade, a line each:
 
    ```
    python legacy_trade_fetch.py --template <tradesQuery.json> --file <trades.txt>
@@ -329,19 +330,22 @@ too, from the old system's trade query (the one its blotter calls).
    `authtype` are its `authToken`'s `userId` and `authenticationType`. A back-to-back trade, whose `packageId` is not
    its trade ID, is queried again by `packageId` (set in the template in the place of `tradeId`): the case takes the
    values of the package's own trade. `<out>/<case ID>_<trade ID>.json` (`seed-response/` beside the script by
-   default; `<trade ID>.json` for a trade with no case), sorting by case, keeps the trade's response and its
-   package's as returned, with the case and an `error` when a response has not the trade asked for (a dead trade's
-   is empty). A file follows its case: a case given to another trade renames both files, and a run renames a file
-   of an earlier run (named by the trade only) without fetching it again. The template's `includeTradeHistory` and
-   `includeAutobooked` are `false`, as the blotter queries by default: with `true`, an amended trade or one with
-   auto-booked trades comes back as several elements of its trade ID. Several elements of one trade ID must agree on
-   the `packageId`, and the file's `note` names the fields that tell them apart. `fetch-log.csv` has a line per trade; `--show` prints each request and
-   response (the tokens shortened) and writes them to `api-log.txt`. A trade is fetched once; one already fetched is
-   reused unless `--force` or its file has an error, a case given later is written into its file without fetching it
-   again, and one trade's failure does not stop the others. After the run, each back-to-back trade's package ID is
-   written into the trades file after its trade ID (`SEED-TRADE-001,<trade ID>,<package ID>`, the comments aligned
-   again): the dat export exports the package's dat too. The next fetch skips it: its response is in its trade's
-   file already (a package ID given a case of its own is fetched as any trade).
+   default; `<trade ID>.json` for a trade with no case; a file per case of a trade several cases share), sorting by
+   case, keeps the trade's response and its package's as returned, with the case and an `error` when a response has
+   not the trade asked for (a dead trade's is empty). A file follows its case: a case given to another trade leaves
+   its earlier trade's file (whose response stays in the file of another of its cases, else in `<trade ID>.json`),
+   and a run renames a file of an earlier run (named by the trade only) without fetching it again. A file of a case
+   no longer given stays: delete it by hand. The template's `includeTradeHistory` and `includeAutobooked` are
+   `false`, as the blotter queries by default: with `true`, an amended trade or one with auto-booked trades comes
+   back as several elements of its trade ID. Several elements of one trade ID must agree on the `packageId`, and the
+   file's `note` names the fields that tell them apart. `fetch-log.csv` has a line per trade and case; `--show`
+   prints each request and response (the tokens shortened) and writes them to `api-log.txt`. A trade is fetched
+   once, whatever the number of its cases; one already fetched is reused unless `--force` or one of its files has an
+   error (then every file of the trade is written again), a case given later gets its file without fetching the
+   trade again, and one trade's failure does not stop the others. After the run, each back-to-back trade's package
+   ID is written into the trades file after its trade ID (`SEED-TRADE-001,<trade ID>,<package ID>`, the comments
+   aligned again): the dat export exports the package's dat too. The next fetch skips it: its response is in its
+   trade's file already (a package ID given a case of its own is fetched as any trade).
    `.gitignore` keeps every `seed-response/` and `seed-payloads/` folder, `trades.txt` and `tradesQuery.json` out of a
    commit wherever they are in the project.
 
@@ -354,11 +358,14 @@ too, from the old system's trade query (the one its blotter calls).
 
    Keep it beside `legacy_trade_fetch.py`, the project's or a copy: it reads the trades file with it, and `<dir>`
    (`--dir`) is that script's `seed-response/` by default, where the fetch wrote. It reads a trade's file there by
-   either name and writes into `<out>` (`--out`, `seed-payloads/` beside the script by default):
+   either name, the case's own first, and writes into `<out>` (`--out`, `seed-payloads/` beside the script by
+   default) for each case, so each case of a shared Sample Trade gets its payload, rows and case file; a trade
+   given with no case is each case's its fetched files name:
    - `<case ID>_<trade ID>.json`, named as its response, `{"basic": {...}}`: the fields the trade's case sets over
-     the setup body, in the booking page's order, then `basic.udf`;
-   - `report.csv`, a row per trade and field: the value sent, the old system's value as read, where from, a status
-     and a note. It goes to MO with the seed report;
+     the setup body, in the booking page's order, then `basic.udf`. It replaces the trade's payload of no case and
+     the case's of another trade, never another case's;
+   - `report.csv`, a row per trade, case and field: the value sent, the old system's value as read, where from, a
+     status and a note. It goes to MO with the seed report;
    - for each trade with a case, its case file `seed/cases/<case ID>.json` (`--cases` names another folder):
      the payload merged over the file's own `request` (objects merge, anything else replaces; the fields in the
      payload's order, so a new one sits beside its neighbours; a field set by hand and not in the payload stays,
