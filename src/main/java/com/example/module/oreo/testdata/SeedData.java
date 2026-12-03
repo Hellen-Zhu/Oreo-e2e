@@ -58,7 +58,7 @@ import java.util.regex.Pattern;
  *       the case's portfolio and risk portfolio, and as {@code comment} its case ID and Sample Trade
  *       ({@link #comment}, {@link #requireOwnValues}); an event case needs none: its trade is its body's, with
  *       {@link #comment}, and its event the E2E case's request, each with what its file gives over it, when it
- *       has one (its event's backdated {@code effectiveFrom}, its trade's {@code effectiveTimestamp}).</li>
+ *       has one (any field: its trade's backdated times, its event's {@code effectiveFrom}).</li>
  *   <li>A variant ({@code variants}, by name: {@code {"setup": ...}}) books a pair with another body: StepIn Full,
  *       StepIn Partial.</li>
  *   <li>An event row is a seed case too ({@code SEED-EVENT-001}): its event is booked with the request of an E2E
@@ -81,8 +81,6 @@ public final class SeedData {
      * goes over their trade's body ({@code request}) and their event's request ({@code eventRequest}).
      */
     static final String EVENT_CASE = "SEED-EVENT-";
-    /** The time an event is effective from, top-level in every event's request; a seed case backdates it. */
-    static final String EFFECTIVE_FROM = "effectiveFrom";
     public static final String DEFAULT_SETUP = "trade-create";
     /**
      * The seed's setups, {@code seed/setup/<name>.json}, which may extend the E2E's ({@code data/setup/}); a name
@@ -325,9 +323,9 @@ public final class SeedData {
      * case and Sample Trade. An event case ({@code SEED-EVENT-...}) needs no file: its trade is booked with its
      * body's portfolios ({@code trade-create}'s by composition, the SIT ones on the company copy, as the E2E trades)
      * and {@link #comment}, its event with its E2E case's request, and a file it has goes over them as it is (its
-     * {@code request} over the body, its {@code eventRequest} over the event's: a backdated
-     * {@code effectiveFrom}). Called before a booking (the seed steps), never by {@link #forCase}: the offline
-     * checks resolve every case where none has a file (the public copy).
+     * {@code request} over the body, its {@code eventRequest} over the event's, any field of either). Called
+     * before a booking (the seed steps), never by {@link #forCase}: the offline checks resolve every case where
+     * none has a file (the public copy).
      *
      * @throws IllegalStateException naming the file and what it lacks
      */
@@ -671,17 +669,12 @@ public final class SeedData {
 
     /**
      * The request of {@code event} on {@code trade}: its E2E case's merged request for the trade's composition, with
-     * the seed case's {@code eventRequest} merged over it (objects deeply, {@code null} deletes). Its
-     * {@code effectiveFrom}, when it has one, is sent as the trade ticket sends it ({@code 2026-08-03T10:49:38.000Z}).
+     * the seed case's {@code eventRequest} merged over it (objects deeply, {@code null} deletes): any field, sent as
+     * it is given.
      *
-     * @throws IllegalStateException when the composition is not registered, the case has no request, or its
-     *                               {@code effectiveFrom} is not an ISO instant
+     * @throws IllegalStateException when the composition is not registered or the case has no request
      */
     public static String eventRequest(Event event, Trade trade) {
-        return withEffectiveFrom(mergedEventRequest(event, trade), trade);
-    }
-
-    private static String mergedEventRequest(Event event, Trade trade) {
         if (!trade.registered()) {
             throw new IllegalStateException("[Seed] event '" + event.name() + "' on " + key(trade.composition(),
                     trade.productId(), trade.taxonomy()) + ": an event needs a registered composition (its case data is per"
@@ -695,20 +688,6 @@ public final class SeedData {
         if (trade.caseEventRequest().isEmpty()) return data.request();
         ObjectNode body = (ObjectNode) Json.parse(data.request());
         return Json.compact(JsonLayers.merge(body, trade.caseEventRequest()));
-    }
-
-    /** {@code request} with its {@code effectiveFrom}, when it has one, as the trade ticket sends it. */
-    private static String withEffectiveFrom(String request, Trade trade) {
-        JsonNode body = Json.parse(request);
-        if (!(body instanceof ObjectNode object) || !object.hasNonNull(EFFECTIVE_FROM)) return request;
-        String given = object.get(EFFECTIVE_FROM).asText();
-        try {
-            object.put(EFFECTIVE_FROM, MIFID.format(Instant.parse(given)));
-        } catch (DateTimeParseException e) {
-            throw new IllegalStateException("[Seed] " + (trade.caseId() != null ? trade.caseId() : trade.setup())
-                    + ": " + EFFECTIVE_FROM + " is not an ISO instant (2026-08-03T10:49:38Z): '" + given + "'", e);
-        }
-        return Json.compact(object);
     }
 
     // ── Manifest ─────────────────────────────────────────────────────────────

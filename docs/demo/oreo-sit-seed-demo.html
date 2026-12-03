@@ -260,7 +260,7 @@ body.script-only .pipe, body.script-only .stats, body.script-only .mock { displa
       <div class="say">
         <p>事件用例覆盖 <strong>10 类事件</strong>，在 FX_TRF 和 FX_PSCRIPT_TRF 两个产品上各做一遍，一共 20 个。每个用例都会先下一笔新的 live 交易，再在这笔交易上发事件；事件产生审批任务的，由 checker 自动审批，生成的子交易（比如 Allocation 拆出来的两笔）也一起记下来。</p>
         <p>事件的请求直接复用 <strong>E2E 正向用例的数据</strong>，不再维护第二份。比如 Allocation 在 E2E 里写的是“按名义本金 50% / 50% 拆分”，造数时会先读这笔交易的实际名义本金，换算成金额再发，和 E2E 的做法完全一致。</p>
-        <p>每类事件在 catalog 里<strong>写一次自己的 dat 文件名</strong>（比如 <code>termination.dat</code>），每个产品从自己的 <code>seed/dat/&lt;composition&gt;/</code> 里取；某个用例要用别的文件才单独写。事件用例<strong>可以没有自己的 case 文件</strong>：交易用 setup（portfolio 是 setup 里这个产品的，公司副本上就是 E2E 下单用的 SIT portfolio，Comment 自动写成用例编号），事件用模板（E2E 用例的请求）。有 case 文件时就盖在上面：<code>request</code> 覆盖 setup（比如 backdate 交易的 <code>effectiveTimestamp</code>），<code>eventRequest</code> 覆盖模板（比如 backdate 事件的 <code>effectiveFrom</code>）。Step-in full / partial 和新交易一样，仍然要自己的 case 文件，放在事件这一组里一起跑、一起出报告。</p>
+        <p>每类事件在 catalog 里<strong>写一次自己的 dat 文件名</strong>（比如 <code>termination.dat</code>），每个产品从自己的 <code>seed/dat/&lt;composition&gt;/</code> 里取；某个用例要用别的文件才单独写。事件用例<strong>可以没有自己的 case 文件</strong>：交易用 setup（portfolio 是 setup 里这个产品的，公司副本上就是 E2E 下单用的 SIT portfolio，Comment 自动写成用例编号），事件用模板（E2E 用例的请求）。有 case 文件时就盖在上面，写什么字段就原样覆盖什么字段，没有必填项：<code>request</code> 覆盖 setup（比如 backdate 交易的 <code>effectiveTimestamp</code>），<code>eventRequest</code> 覆盖模板（比如 backdate 事件的 <code>effectiveFrom</code>）。Step-in full / partial 和新交易一样，仍然要自己的 case 文件，放在事件这一组里一起跑、一起出报告。</p>
       </div>
       <div class="tbl"><table class="t">
         <thead><tr><th>事件</th><th>发送方式</th></tr></thead>

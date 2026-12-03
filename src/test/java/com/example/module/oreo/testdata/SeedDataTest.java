@@ -607,9 +607,8 @@ public class SeedDataTest {
                 "SEED-EVENT-007", Json.parse("""
                         {"sampleTrade": "T7",
                          "request": {"basic": {"portfolioId": "P7", "effectiveTimestamp": "2026-08-01T09:00:00Z"}},
-                         "eventRequest": {"effectiveFrom": "2026-08-03T10:49:38Z", "reason": "Seed reason"}}"""),
-                "SEED-EVENT-010", Json.parse("""
-                        {"eventRequest": {"effectiveFrom": "2026-08-03"}}"""));
+                         "eventRequest": {"effectiveFrom": "2026-08-03T10:49:38.000Z", "reason": "Seed reason",
+                                          "anyField": {"of": "its own"}}}"""));
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
                  "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001",
@@ -627,7 +626,7 @@ public class SeedDataTest {
         assertEquals("its case ID as the trade's Comment", "SEED-EVENT-004", basic.path("comment").asText());
         assertEquals("the booking's time", "2026-12-03T00:00:00Z", basic.path("effectiveTimestamp").asText());
         assertEquals(template, Json.parse(SeedData.eventRequest(termination, four)));
-        // its file's request over the body, its eventRequest over the template, effectiveFrom as the ticket sends it
+        // its file's request over the body, its eventRequest over the template: any field, as it is given
         catalog.requireOwnValues("SEED-EVENT-007");
         SeedData.Trade seven = catalog.forEvent("SEED-EVENT-007", "termination", "FX_TRF", "FX_TRF");
         JsonNode own = Json.parse(SeedData.bookingRequest(seven, at)).path("basic");
@@ -639,17 +638,12 @@ public class SeedDataTest {
         JsonNode event = Json.parse(SeedData.eventRequest(termination, seven));
         assertEquals("2026-08-03T10:49:38.000Z", event.path("effectiveFrom").asText());
         assertEquals("Seed reason", event.path("reason").asText());
+        assertEquals(Json.parse("{\"of\": \"its own\"}"), event.path("anyField"));
         assertEquals("the rest is the template's", template.path("data"), event.path("data"));
         // a comment of its own is kept
         assertEquals("SEED-EVENT-005 note", Json.parse(SeedData.bookingRequest(
                 catalog.forEvent("SEED-EVENT-005", "termination", "FX_TRF", "FX_TRF"), at)).path("basic")
                 .path("comment").asText());
-        try {
-            SeedData.eventRequest(termination, catalog.forEvent("SEED-EVENT-010", "termination", "FX_TRF", "FX_TRF"));
-            fail("an effectiveFrom that is not an instant is refused before the trade is booked");
-        } catch (IllegalStateException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("SEED-EVENT-010: effectiveFrom is not an ISO instant"));
-        }
         // a trade case still needs its file
         try {
             catalog.requireOwnValues("SEED-TRADE-001");
