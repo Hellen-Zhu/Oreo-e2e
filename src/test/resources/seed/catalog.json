@@ -51,6 +51,7 @@
     "stepin-full": { "setup": "trade-create-stepin-full" },
     "stepin-partial": { "setup": "trade-create-stepin-partial" }
   },
+  "eventSetup": "seed-event-trade",
   "events": {
     "allocation-full": { "case": "TC-TRADE-ALLOCATION-<product_type>-API-001" },
     "amendment": { "case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "via": "update" },
