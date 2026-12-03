@@ -1,11 +1,16 @@
 {
-  "_comment": "SEED-EVENT-011 (allocation-full): the booking UI's Allocation request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. tradeIds is set by the seed.",
+  "_comment": "SEED-EVENT-011 (allocation-full): the booking UI's Allocation request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. notionalAmounts and premiumAmounts are shares, sent as the amounts of the trade's notional and premium. tradeIds is set by the seed.",
   "eventRequest": {
     "eventType": "Allocation",
     "effectiveFrom": "2026-08-03T10:43:42.000Z",
     "data": [
       {
         "key": "notionalAmounts",
+        "value": "[50%, 50%]",
+        "type": "Numeric Array"
+      },
+      {
+        "key": "premiumAmounts",
         "value": "[50%, 50%]",
         "type": "Numeric Array"
       },

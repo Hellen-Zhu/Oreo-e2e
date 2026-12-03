@@ -209,7 +209,7 @@ public class ApiResponseAssertionSteps {
 
     /** The values of the sent request's {@code data} entry {@code key}: its {@code value} is a JSON array as text. */
     private List<JsonNode> requestDataArray(String key) {
-        // what was sent (shares of the notional resolved to amounts), else the case data
+        // what was sent (shares of the notional or premium resolved to amounts), else the case data
         String sent = ctx.find("_tc.sentRequest");
         JsonNode request = Json.parse(sent != null ? sent : TestData.forCase(ctx.find("_tc.key")).request());
         for (JsonNode entry : request.path("data")) {

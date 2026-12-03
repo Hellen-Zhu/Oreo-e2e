@@ -216,14 +216,16 @@ public class SeedSteps {
     }
 
     /**
-     * {@code request} with its shares of the notional ({@code [50%, 50%]}) replaced by the amounts of the notional of
-     * trade {@code tradeId}, as the E2E event step sends them; {@code request} itself when it gives none.
+     * {@code request} with its shares ({@code [50%, 50%]}) replaced by the amounts of trade {@code tradeId}'s notional
+     * (its premium for {@code premiumAmounts}), as the E2E event step sends them; {@code request} itself when it gives
+     * none.
      */
     private String withAmounts(String request, String tradeId, SeedData.Trade trade) throws Exception {
         JsonNode body = Json.parse(request);
         if (!ApiRequestSteps.hasShares(body)) return request;
         ObjectNode withAmounts = (ObjectNode) body;
-        ApiRequestSteps.putAmounts(withAmounts, ApiRequestSteps.notionalOf(ctx.helper(), tradeId, trade.caseId()));
+        ApiRequestSteps.putAmounts(withAmounts, ApiRequestSteps.basicOf(ctx.helper(), tradeId), tradeId,
+                trade.caseId());
         return Json.MAPPER.writeValueAsString(withAmounts);
     }
 

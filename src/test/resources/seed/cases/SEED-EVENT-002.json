@@ -1,0 +1,19 @@
+{
+  "_comment": "SEED-EVENT-002 (amendment): the booking UI's AMEND request (update?tradeAction=AMEND), its counterparty and risk portfolio placeholders; give the SIT ones on the company copy. The trade's ID is the update's path, not given here.",
+  "eventRequest": {
+    "trade": {
+      "basic": {
+        "tradeDate": "2026-05-18",
+        "counterparty": "EXAMPLE COUNTERPARTY C",
+        "riskPortfolio": "EXAMPLE_PORTFOLIO_A",
+        "premiumAmount": 200,
+        "premiumDirection": "REC",
+        "breakClause": "N",
+        "tradeAction": "AMEND"
+      }
+    },
+    "updateReason": "ECON_CHANGE",
+    "updateComments": "",
+    "effectiveFrom": "2026-08-03T14:14:56.000Z"
+  }
+}
