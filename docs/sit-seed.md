@@ -121,8 +121,8 @@ case sends of its own:
   `failed`, saying what is missing (`SeedData.requireOwnValues`); the setup body's portfolio is never booked. An
   event case (`SEED-EVENT-...`) needs no file (above): one it has is merged as it is. The
   offline checks do not ask for the files, which the public copy has none of; a file there must give its own case
-  ID and Sample Trade as comment (`SeedDataTest`: a file copied from another case's, or written before the comment
-  named the Sample Trade: write it again). The files are written on the company copy, from each case's Sample
+  ID and Sample Trade as comment, or none for an event case (the seed sets it) (`SeedDataTest`: a file copied from
+  another case's, or written before the comment named the Sample Trade: write it again). The files are written on the company copy, from each case's Sample
   Trade. Each file must be `<case ID>.json` of a row of the features, and a value starting with `TODO` refuses its
   booking (`SeedDataTest`). A case file or setup `byProduct` that still sets `scbEntity` sends it: delete it there.
 - **Times**: every booking sends `basic.effectiveTimestamp` as the booking's time (`2026-11-20T11:42:59Z`) and

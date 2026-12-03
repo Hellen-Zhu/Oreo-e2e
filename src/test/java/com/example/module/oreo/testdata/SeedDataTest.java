@@ -160,6 +160,9 @@ public class SeedDataTest {
                         + " of a row of the seed features", name.endsWith(SeedData.LOCAL)
                         && (cases.contains(caseId) || commentedOut.contains(caseId)));
                 JsonNode own = Json.parse(Files.readString(file));
+                JsonNode comment = own.path("request").path("basic").path("comment");
+                // an event case's file may give none: the seed sets its case ID and Sample Trade
+                if (caseId.startsWith(SeedData.EVENT_CASE) && comment.isMissingNode()) continue;
                 assertEquals(SeedData.LOCAL_CASES + name + ": request.basic.comment is its case ID and Sample Trade,"
                         + " the booked trade's Comment (a file copied from another case's?)",
                         SeedData.comment(caseId, own.path("sampleTrade").asText(null)),
