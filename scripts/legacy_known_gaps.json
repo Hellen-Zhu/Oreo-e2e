@@ -1,8 +1,0 @@
-{
-  "_comment": "The gaps legacy_trade_payload.py --check expects in the old system's trades, so that it shows only a new one (docs/sit-seed.md). Each entry: gap (the report's field, or tag:<name> for a user-defined tag no rule or label reads) and why, both required; status (missing, invalid, warning, open), case (seed case IDs), tradeType (the old trade's) and legacy (the old value as read, for a marker such as \"0\") narrow it, one value or a list; package true or false: the trade in a package or in none. The first entry that covers a gap is its why. Committed: field and tag names, statuses, case IDs and trade types only, never a trade's ID, portfolio, account or other value",
-  "known": [
-    { "gap": "btbType", "status": "missing", "package": false, "why": "a trade in no package has no BTB type" },
-    { "gap": "btbPortfolio", "status": "missing", "package": false, "why": "a trade in no package has no BTB portfolio" },
-    { "gap": "logicalPackageId", "status": "missing", "legacy": "0", "why": "STRUCT_ID 0 is none: in no structure (the user)" }
-  ]
-}

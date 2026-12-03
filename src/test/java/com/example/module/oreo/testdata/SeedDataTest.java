@@ -554,7 +554,7 @@ public class SeedDataTest {
                 {"SEED-TRADE-002", "seed/cases/SEED-TRADE-002.json gives no request.basic.riskPortfolio"},
                 {"SEED-TRADE-003", "seed/cases/SEED-TRADE-003.json gives no request.basic.portfolioId"},
                 {"SEED-TRADE-004", "SEED-TRADE-004: no seed/cases/SEED-TRADE-004.json"},
-                // as legacy_trade_payload.py writes a portfolio its map does not give
+                // a portfolio given as null
                 {"SEED-TRADE-005", "seed/cases/SEED-TRADE-005.json gives no request.basic.portfolioId"},
                 {"SEED-TRADE-006", "seed/cases/SEED-TRADE-006.json gives request.basic.comment none, not its case ID"},
                 // a file copied from another case's

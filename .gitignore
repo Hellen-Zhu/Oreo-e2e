@@ -29,9 +29,9 @@ settings.xml
 # is the whole folder; *.local.json the rest (cases.local.json)
 **/*.local.json
 src/test/resources/seed/cases/
-# The old system's trades for the seed (docs/sit-seed.md): the list of real trade IDs, the query template (it names
-# the user), and what legacy_trade_fetch.py and legacy_trade_payload.py write (seed-response/ and seed-payloads/
-# beside them by default; seed-legacy/ of earlier runs)
+# The Sample Trades of the seed, wherever they are in the project (/scripts/ of earlier checkouts, whole): the list
+# of real trade IDs, the old system's query template (it names the user), its responses and the payloads made of
+# them
 **/seed-response/
 **/seed-payloads/
 **/seed-legacy/
@@ -39,9 +39,8 @@ src/test/resources/seed/cases/
 **/tradesQuery.json
 **/api-log.txt
 **/fetch-log.csv
-# The seed Excel (its portfolio map, --portfolios of legacy_trade_payload.py) and any sheet saved as CSV beside
-# the scripts: real portfolios
+# The seed Excel and any of its sheets saved as CSV: real portfolios
 *.xlsx
 *.xlsm
 *.xls
-scripts/*.csv
+/scripts/

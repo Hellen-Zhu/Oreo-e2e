@@ -261,8 +261,8 @@ final class SeedReport {
 
     /**
      * {@code seed-dats}: every seed case of the features (commented-out rows too), the dat file it books and whether
-     * that file is still to be exported; writes {@code target/seed/seed-dats.csv}, which the Cortex export script
-     * reads ({@code docs/sit-seed.md}).
+     * that file is still to be exported from Cortex; writes {@code target/seed/seed-dats.csv}
+     * ({@code docs/sit-seed.md}).
      */
     static int dats() throws IOException {
         Path root = ProjectPaths.projectRoot();

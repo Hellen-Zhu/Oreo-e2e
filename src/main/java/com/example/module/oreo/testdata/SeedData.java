@@ -291,7 +291,7 @@ public final class SeedData {
     /**
      * The {@code comment} of seed case {@code caseId}'s own file, the booked trade's Comment: the case ID and the old
      * system's trade it copies, {@code SEED-TRADE-024 (Sample Trade <trade ID>)}, or the case ID alone when the file
-     * gives no {@code sampleTrade}. {@code scripts/legacy_trade_payload.py} writes the same ({@code comment()}).
+     * gives no {@code sampleTrade}.
      */
     public static String comment(String caseId, String sampleTrade) {
         return sampleTrade == null || sampleTrade.isBlank() ? caseId

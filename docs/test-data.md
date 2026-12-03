@@ -495,8 +495,7 @@ or with `-U`.
   booking with its trade ID, Itradeable Type, portfolio and risk portfolio; never fails on a failed booking, it
   lists it.
 - `seed-dats`: each seed case's dat path and its state (to export, real, the E2E default, shared with an earlier
-  case), `target/seed/seed-dats.csv`, read by `scripts/cortex_dat_export.py` ([sit-seed.md](sit-seed.md), "Dat
-  files from Cortex").
+  case), `target/seed/seed-dats.csv` ([sit-seed.md](sit-seed.md), "Dat files from Cortex").
 - `seed-payload <case ID>` or `seed-payload all`: what a seed case's booking sends, its trade part as the seed sends
   it (`SeedData.bookingRequest`) and its dat file, `target/seed/payload/<case ID>.json`, printed for one case; a
   case its own file does not let book is written with why ([sit-seed.md](sit-seed.md)). Fails only on a case

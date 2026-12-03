@@ -90,12 +90,9 @@ table.t { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 
 table.t th, table.t td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.t th { font-weight: 500; color: var(--muted); font-size: 13px; letter-spacing: .04em; white-space: nowrap; }
 table.t td:first-child { min-width: 9em; }
-.flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 20px; font-size: 14px; }
-.flow span.n { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
-.flow span.a { color: var(--muted); }
 .qa { background: var(--accent-soft); border-radius: 8px; padding: 14px 18px; margin: 4px 0 20px; max-width: 42em; }
 .qa p { margin: 0 0 .6em; }
-body.script-only .cue, body.script-only pre.code, body.script-only .diagram, body.script-only .tbl, body.script-only .flow { display: none; }
+body.script-only .cue, body.script-only pre.code, body.script-only .diagram, body.script-only .tbl { display: none; }
 @media (max-width: 860px) {
   .wrap { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-block: 24px 60px; }
   nav.rail { position: static; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
@@ -160,7 +157,7 @@ body.script-only .pipe, body.script-only .stats, body.script-only .mock { displa
 
 <div class="wrap">
   <nav class="rail" aria-label="讲解顺序">
-    <h2>讲解顺序 · 约 17 分钟</h2>
+    <h2>讲解顺序 · 约 15 分钟</h2>
     <ol>
       <li><a href="#s0"><span>开场：UAT 要什么数据</span><span class="min">1′</span></a></li>
       <li><a href="#s1"><span>一页看全流程</span><span class="min">2′</span></a></li>
@@ -170,7 +167,6 @@ body.script-only .pipe, body.script-only .stats, body.script-only .mock { displa
       <li><a href="#s4"><span>Manifest：每一笔都有记录</span><span class="min">2′</span></a></li>
       <li><a href="#s5"><span>失败只重跑失败的</span><span class="min">1′</span></a></li>
       <li><a href="#s6"><span>给 UAT 的报告</span><span class="min">2′</span></a></li>
-      <li><a href="#s7"><span>Cortex dat 自动导出</span><span class="min">2′</span></a></li>
       <li class="part">怎么保证可靠</li>
       <li><a href="#s8"><span>数据安全与质量</span><span class="min">1′</span></a></li>
       <li><a href="#s9"><span>收益、待办与下一步</span><span class="min">2′</span></a></li>
@@ -222,14 +218,14 @@ body.script-only .pipe, body.script-only .stats, body.script-only .mock { displa
           <span class="lbl">dat 文件 · 在 Cortex 上</span>
           <div class="step"><b>seed-dats</b><small>每个用例该用哪个 dat、还缺哪些</small></div>
           <span class="arrow" aria-hidden="true">→</span>
-          <div class="step key"><b>Cortex 导出脚本</b><small>给一批 trade ID，自动点完导出流程</small></div>
+          <div class="step key"><b>Cortex 导出</b><small>按用例的 Sample Trade 导出 dat</small></div>
           <span class="arrow" aria-hidden="true">→</span>
           <div class="step"><b>dat 文件</b><small>放回用例对应的路径，下一轮下单就用它</small></div>
         </div>
       </div>
       <div class="say">
         <p>上面一路在 SIT 上造单：清单里每一行是一个<strong>种子用例</strong>，SeedTest 读清单，通过和 E2E 测试同一个 API 客户端下单、审批，把每一笔的结果写进 manifest，最后生成一份给 UAT 的报告。</p>
-        <p>下面一路解决 dat 文件：先列出每个用例需要哪个 dat、哪些还没有，再用脚本到 Cortex 里按 trade ID 批量导出。</p>
+        <p>下面一路解决 dat 文件：先列出每个用例需要哪个 dat、哪些还没有，再到 Cortex 里按 Sample Trade 导出。</p>
         <p>关键的设计是<strong>复用</strong>：造数和 E2E 用例用同一套请求体、同一套事件数据、同一个 API 客户端。API 改了，修一处，两边都好。</p>
       </div>
     </section>
@@ -412,30 +408,8 @@ mvn -Ptest-data process-test-classes "-Dexec.args=seed-report 20261120-153000.."
       </div>
     </section>
 
-    <section id="s7">
-      <div class="sec-head"><span class="sec-no">07</span><h2 class="sec">Cortex dat 自动导出</h2><span class="dur">2 分钟</span></div>
-      <div class="cue"><span class="tag">屏幕</span>在装有 Cortex 的 Windows 机器上，打开 TDS Browser，运行脚本，让大家看它自己点完流程。</div>
-      <div class="flow">
-        <span class="n">TDS Browser 输入 trade ID，F9 加载</span><span class="a">→</span>
-        <span class="n">打开交易，Export › View</span><span class="a">→</span>
-        <span class="n">只显示 INSTRUMENT 列，打开 ITradeable</span><span class="a">→</span>
-        <span class="n">Export › Save As，存成 &lt;trade ID&gt;.dat</span>
-      </div>
-      <pre class="code"><code>python scripts/cortex_dat_export.py --file trades.txt</code></pre>
-      <div class="say">
-        <p>dat 文件以前要在 Cortex 里一笔一笔点出来。现在给脚本一个 trade ID 列表，它会<strong>自己完成整套点击流程</strong>，逐笔保存成 dat 文件。</p>
-        <p>脚本会先关掉上一次留下的窗口，等窗口稳定了再操作；已经导出过的会跳过，一笔失败不影响后面的，每笔结果写进一份日志。导出的文件放在项目外面，因为里面是真实数据。</p>
-        <p>dat 一致之后，MO 还要拿新系统造的单和老系统的 Sample Trade 逐笔对比，所以 portfolio、premium 这些字段也要和老单一致。做法是两步：先用 <code>scripts/legacy_trade_fetch.py</code> 按同一批 trade ID（导 dat 用的那份 trades.txt）调老系统的 trade query，每笔存成一个 <code>&lt;caseId&gt;_&lt;tradeId&gt;.json</code>（没有 case 的就是 <code>&lt;tradeId&gt;.json</code>，按 case 排序，一眼就能对上；几个 case 共用同一笔 Sample Trade 时只查一次，每个 case 各存一份，互不覆盖），放在脚本旁边的 <code>seed-response/</code>，响应原样保存（有 packageId 的单（BTB 的腿 packageId 和 tradeId 不一样；它本身就是 package 那笔时 packageId 就是自己的 tradeId）都再用 packageId 查一次，一起存进同一个文件；package ID 会写回 trades.txt 给导 dat 用，下次 fetch 跳过它，不会再单独存一份）；再离线跑 <code>scripts/legacy_trade_payload.py</code>，按脚本里的 <code>RULES</code> 给每个 case 生成一个 payload（用例 request 里要覆盖的字段，文件名和它的 response 一样），存到 <code>seed-payloads/</code>，外加一张给 MO 的对照表 <code>report.csv</code>（发的值、老值、出处、状态），并把每个 case 的真实值直接写进它自己的文件 <code>src/test/resources/seed/cases/&lt;caseId&gt;.json</code>（一个 case 一个文件，整个 cases 文件夹 git 忽略，seed 运行时合并到 catalog 的条目上；catalog 只放结构，没有任何 SIT 值，公司副本不用再改它，pull 不冲突）。BTB 的单：BTB portfolio 取 package 那笔（tradeId 就是 packageId 的那条腿）的 portfolio，不看名字；risk portfolio 取另外两条腿里和它不同的那个（两条腿的 portfolio 不一样、Sample Trade 又是 package 那笔时，取 tag <code>ta_legType</code> 为 <code>riskLeg</code> 的那条腿的）；方向看 package 那笔 quantity 的正负；premium 看老单的 tag ta_premiumAmount，负数是 REC、正数是 PAY，金额取绝对值；CI 是 AR + NR，xvaSuppression 默认 false（老单有名字像 XVA、SUPPRESS 的字段就报 warning，人工再对）。UDF 按两边页面上的标签对上。portfolio 不能直接用老系统的名字：payload 和 report.csv 保留老系统的值（MO 拿它和老单对比），写 case 文件时才替换。脚本要带上 <code>--portfolios &lt;seed Excel&gt;</code>，它在 Excel 里找表头是 <code>Oreo port</code> 的那张表（左边一列是老系统的 portfolio，右边是 OREO 的），把 case 文件里的 portfolioId、riskPortfolio、btbPortfolio 换成 OREO 的；表里没有、或者一个老 portfolio 对应两个新的，就在 case 文件里写 <code>null</code>，这个用例下单会被拦下，补上映射重跑就好。case 文件里的 <code>comment</code> 固定写用例编号加 Sample Trade 编号，形如 <code>SEED-TRADE-024 (Sample Trade &lt;tradeId&gt;)</code>（没有 Sample Trade 的文件只写用例编号；老单的 comments 只留在 payload 和 report 里），这样 SIT 里每笔单的 Comment 都能看出是哪个 seed case、照着老系统哪笔单造的；从别的用例复制文件忘了改，离线检查和下单前都会拦下。这几个文件夹都被 <code>.gitignore</code> 挡在提交外面。</p>
-      </div>
-      <p>老系统的 query URL 和两个 token（<code>accesstoken</code>、<code>x-csrf-token</code>）填在脚本旁边的 <code>scripts/legacy-fetch.local.properties</code>（第一次运行会生成空模板）。这个文件被 git 忽略，换 token 只改它，pull 时不会冲突。</p>
-      <p>换一批 Sample Trade 时，不用再逐笔人工对：先跑 <code>--check</code>，它把这批单全部过一遍 <code>RULES</code>，按字段汇总"规则找不到值"的地方（missing、invalid、warning，以及没有规则也没有标签对应的用户自定义 tag），写出 <code>seed-payloads/check.csv</code>。已知、预期之内的缺口（比如不在 package 里的单没有 BTB Type）配在 <code>scripts/legacy_known_gaps.json</code>，每条写明原因，可以按 case、tradeType、是否在 package 里、老值收窄；这份文件只放字段名、tag 名、状态、case ID 和 tradeType，没有真实数据，会提交进仓库。屏幕上只把新的缺口列在前面，附几笔 trade 和一段可以直接复制的配置；某个字段在所有单里都找不到，会提示先查规则的来源是不是写错了。有新缺口时退出码是 1。</p>
-      <pre class="code"><code>python scripts/legacy_trade_fetch.py --template scripts/tradesQuery.json --file scripts/trades.txt
-python scripts/legacy_trade_payload.py --check --file scripts/trades.txt
-python scripts/legacy_trade_payload.py --file scripts/trades.txt</code></pre>
-    </section>
-
     <section id="s8">
-      <div class="sec-head"><span class="sec-no">08</span><h2 class="sec">数据安全与质量</h2><span class="dur">1 分钟</span></div>
+      <div class="sec-head"><span class="sec-no">07</span><h2 class="sec">数据安全与质量</h2><span class="dur">1 分钟</span></div>
       <div class="say">
         <p><strong>真实数据不进代码库。</strong>trade ID、dat 文件在仓库里都是占位符，种子的 portfolio 仓库里根本没有；真实值只在公司副本或本地被 git 忽略的文件里。</p>
         <p><strong>错了就早点停。</strong>清单里还写着 TODO 的值、没点名 dat 文件的事件用例、编号重复、找不到的产品，都会在下单前就报错，而不是造出一笔错误的单。</p>
@@ -444,7 +418,7 @@ python scripts/legacy_trade_payload.py --file scripts/trades.txt</code></pre>
     </section>
 
     <section id="s9">
-      <div class="sec-head"><span class="sec-no">09</span><h2 class="sec">收益、待办与下一步</h2><span class="dur">2 分钟</span></div>
+      <div class="sec-head"><span class="sec-no">08</span><h2 class="sec">收益、待办与下一步</h2><span class="dur">2 分钟</span></div>
       <div class="stats">
         <div class="stat"><div class="k">一次命令覆盖</div><div class="v">60</div></div>
         <div class="stat"><div class="k">产品 composition</div><div class="v">18</div></div>
@@ -452,15 +426,14 @@ python scripts/legacy_trade_payload.py --file scripts/trades.txt</code></pre>
         <div class="stat"><div class="k">离线检查</div><div class="v">184</div></div>
       </div>
       <div class="say">
-        <p><strong>收益</strong>：整套 UAT 数据一条命令就能重建，每个 sprint、每次 SIT 刷新之后都能照样再来一遍；每一笔造了什么、成没成功，都有记录和报告；失败的只补跑失败的；dat 导出不再靠手点。</p>
+        <p><strong>收益</strong>：整套 UAT 数据一条命令就能重建，每个 sprint、每次 SIT 刷新之后都能照样再来一遍；每一笔造了什么、成没成功，都有记录和报告；失败的只补跑失败的。</p>
         <p><strong>还没做完的</strong>，如实列在这里：</p>
       </div>
       <div class="tbl"><table class="t">
         <thead><tr><th>事项</th><th>现状</th></tr></thead>
         <tbody>
-          <tr><td>真实 portfolio</td><td>每个用例一个 <code>seed/cases/&lt;用例编号&gt;.json</code>，只在公司副本里；payload 脚本写有 Sample Trade 的用例，其余的手写。comment 固定写用例编号加 Sample Trade 编号；没有这个文件、缺 portfolio，或者 comment 对不上自己的用例编号和 Sample Trade，就不下单</td></tr>
-          <tr><td>dat 文件</td><td>用导出脚本从 Cortex 导出后放回对应路径；<code>seed-dats</code> 列出还缺哪些</td></tr>
-          <tr><td>老系统字段对应</td><td>规则在 <code>legacy_trade_payload.py</code> 的 <code>RULES</code>（按 book 页面顺序，<code>--rules</code> 打印成表）：portfolio、方向、premium 金额、BTB Type、trader、CI、xvaSuppression 等已定；按标签对上的 UDF、CVA/FVA、BC、AR/NR、日期、marketer 等要和 MO 确认；counterpartyFmId 的来源（counterpartyName 已定为 customerCode）、marketer ID 要不要 <code>ae_</code> 前缀、settlementMethod / manualConfo 的来源要确认（MARKETERS 是 <code>[[ID, 占比]]</code>，老页面 book 的一笔已看清；WM_DECISION_ID 的 tag 叫 DECISION_MAKER）；cva / fva 直接取老单的 cva / fva，contractTypology / accountingTypology 不发（OREO 不需要，老单的 strategy / typology 不再读），shellId 不发；productId 在 payload 里取老单的 productId（case 文件不带，seed 照旧用 case 自己的 product ID），effectiveTimestamp 原样取老单的 dealDate（本身就是 UTC；只有日期没有时间就用 book 的时间）；写 case 文件时，dealDate 晚于 2026-09-01 的单子改成 2026-08-30（周日）成交：effectiveTimestamp、mifidExeTime 的日期部分一起改成 2026-08-30（时间不变），premiumDate 等于 dealDate 的改成 2026-08-30、等于 dealDate +2 的改成之后第 2 个工作日 2026-09-01，其他的保留并提示手工改（payload 和报告保留老单的日期），Logical Package ID 取老单的 STRUCT_ID（<code>logicalPackageId</code>，OREO 已经没有 structureId）；premium 收付发 premiumDirection：老单 tag ta_premiumAmount 为负是 REC、为正是 PAY，premiumAmount 取它的绝对值，premiumCurrency / premiumDate 取老单自己的字段</td></tr>
+          <tr><td>真实 portfolio</td><td>每个用例一个 <code>seed/cases/&lt;用例编号&gt;.json</code>，只在公司副本里。comment 固定写用例编号加 Sample Trade 编号；没有这个文件、缺 portfolio，或者 comment 对不上自己的用例编号和 Sample Trade，就不下单</td></tr>
+          <tr><td>dat 文件</td><td>从 Cortex 导出后放回对应路径；<code>seed-dats</code> 列出还缺哪些</td></tr>
           <tr><td>Excel 第 39–41 行</td><td>FX_VOLOPTION、FX_AMER_OPT 等待确认 composition 和 taxonomy</td></tr>
           <tr><td>OptionEvent_knockout</td><td>需要能触发敲出的市场数据，暂不纳入</td></tr>
           <tr><td>RemainingParty 等事件的映射</td><td>待和业务确认对应的事件类型</td></tr>
@@ -470,7 +443,7 @@ python scripts/legacy_trade_payload.py --file scripts/trades.txt</code></pre>
       <div class="say">
         <p><strong>下一步</strong>可以把它接到流水线上做成手动或定时任务，参数选环境和要跑的范围，每次的报告按版本留存。</p>
       </div>
-      <div class="qa"><p><strong>Q&amp;A</strong></p><p>为什么放在 E2E 项目里？—— 因为请求、数据、API 客户端都和 E2E 用例共用，API 一变两边一起修，不会出现两套数据慢慢对不上的问题。</p><p>报告里的 payload 会不会泄露真实数据？—— 报告和 manifest 只生成在公司机器的 target 目录，从不提交；对外发送前要注意里面有真实的 portfolio。</p><p>数据过期了怎么办？—— 交易的日期是相对下单当天算的（T+N），SIT 上别人也会改动这些交易，所以造好的数据会慢慢过期。办法是重新跑一遍：每个 sprint 或每次 SIT 刷新后整套重建，新的一轮按当天时间下单；也可以按标签或用例编号只重建一部分。每一轮的报告和对应的版本一起留存，过期的旧单不用去修。</p><p>怎么新增一个产品的造数？—— 不用写代码，改三处数据：在 catalog 里登记这个 composition 对应的 Itradeable Type；在新交易的 feature 里加一行，用例编号接着往后排（SEED-TRADE-039），写上 composition、product ID 和 taxonomy；在 catalog 的 cases 里给这个编号写 portfolio，需要的话再点名 dat 文件。dat 用导出脚本从 Cortex 导出来放到对应路径，离线检查通过后按用例编号单独跑一次。要给这个产品也造生命周期事件，前提是它已经接入 E2E 用例，因为事件的请求复用 E2E 的数据。</p><p>会不会重复造单？—— 补跑只跑指定的用例；报告合并时同一用例只保留最新结果。</p></div>
+      <div class="qa"><p><strong>Q&amp;A</strong></p><p>为什么放在 E2E 项目里？—— 因为请求、数据、API 客户端都和 E2E 用例共用，API 一变两边一起修，不会出现两套数据慢慢对不上的问题。</p><p>报告里的 payload 会不会泄露真实数据？—— 报告和 manifest 只生成在公司机器的 target 目录，从不提交；对外发送前要注意里面有真实的 portfolio。</p><p>数据过期了怎么办？—— 交易的日期是相对下单当天算的（T+N），SIT 上别人也会改动这些交易，所以造好的数据会慢慢过期。办法是重新跑一遍：每个 sprint 或每次 SIT 刷新后整套重建，新的一轮按当天时间下单；也可以按标签或用例编号只重建一部分。每一轮的报告和对应的版本一起留存，过期的旧单不用去修。</p><p>怎么新增一个产品的造数？—— 不用写代码，改三处数据：在 catalog 里登记这个 composition 对应的 Itradeable Type；在新交易的 feature 里加一行，用例编号接着往后排（SEED-TRADE-039），写上 composition、product ID 和 taxonomy；在 catalog 的 cases 里给这个编号写 portfolio，需要的话再点名 dat 文件。dat 从 Cortex 导出来放到对应路径，离线检查通过后按用例编号单独跑一次。要给这个产品也造生命周期事件，前提是它已经接入 E2E 用例，因为事件的请求复用 E2E 的数据。</p><p>会不会重复造单？—— 补跑只跑指定的用例；报告合并时同一用例只保留最新结果。</p></div>
     </section>
   </main>
 </div>
