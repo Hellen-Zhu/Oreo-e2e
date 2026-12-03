@@ -1,0 +1,27 @@
+# Everything the tools read or write but the scripts holds real trades, portfolios, credentials or the user's
+# context (README.md): never committed, wherever it is in this folder
+*.local.properties
+*.local.json
+**/seed-response/
+**/seed-payloads/
+**/seed-legacy/
+**/seed-dats/
+**/trades.txt
+**/tradesQuery.json
+**/api-log.txt
+**/fetch-log.csv
+**/export-log.csv
+**/inspect-*.txt
+*.dat
+# The seed Excel (its portfolio map, --portfolios) and any sheet saved as CSV
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+# Local metadata
+.DS_Store
+__pycache__/
+*.pyc
+.claude/settings.local.json
+.idea/
+.vscode/
