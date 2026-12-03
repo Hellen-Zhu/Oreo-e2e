@@ -65,7 +65,8 @@ import java.util.regex.Pattern;
  *       {@code trigger-event} (the default, the body's {@code tradeIds} replaced) or {@code update} (the amendment,
  *       posted to the trade's update path). The pair's composition must be registered: the case's product. Its
  *       {@code "setup"} is the body of the trade every case of the event books (over the pair's; a case's own
- *       {@code setup} wins), one place for all its compositions.</li>
+ *       {@code setup} wins), one place for all its compositions; the catalog's {@code eventSetup}, that of every
+ *       event without one, one place for all the events.</li>
  * </ul>
  */
 public final class SeedData {
@@ -107,7 +108,7 @@ public final class SeedData {
 
     /**
      * A lifecycle event of the catalog, booked with the request of the E2E case {@code caseId} through {@code via}
-     * on a trade of body {@code setup} ({@code null}: the pair's).
+     * on a trade of body {@code setup}: its own, else the catalog's {@code eventSetup} ({@code null}: the pair's).
      */
     public record Event(String name, String caseId, String via, String setup) {}
 
@@ -273,8 +274,15 @@ public final class SeedData {
             if (setup == null) throw new IllegalStateException(at + ": \"setup\" is the variant's body");
             variants.put(e.getKey(), setup);
         });
+        JsonNode defaultSetup = root.path("eventSetup");
+        if (!defaultSetup.isMissingNode() && !defaultSetup.isNull() && !defaultSetup.isTextual()) {
+            throw new IllegalStateException("[Seed] " + resource + " eventSetup: the name of the setup every event"
+                    + " without its own books its trade with");
+        }
+        String eventSetup = text(root, "eventSetup");
         Map<String, Event> events = new LinkedHashMap<>();
-        root.path("events").properties().forEach(e -> events.put(e.getKey(), event(resource, e.getKey(), e.getValue())));
+        root.path("events").properties().forEach(e ->
+                events.put(e.getKey(), event(resource, e.getKey(), e.getValue(), eventSetup)));
         return new SeedData(Collections.unmodifiableMap(itradeableTypes), Collections.unmodifiableMap(overrides),
                 Collections.unmodifiableMap(cases), Collections.unmodifiableMap(variants),
                 Collections.unmodifiableMap(events), localFiles);
@@ -378,7 +386,8 @@ public final class SeedData {
         return null;
     }
 
-    private static Event event(String resource, String name, JsonNode node) {
+    /** Event {@code name}, whose body is its own {@code setup}, else the catalog's {@code eventSetup} (or none). */
+    private static Event event(String resource, String name, JsonNode node, String eventSetup) {
         String at = "[Seed] " + resource + " events." + name;
         checkName(at, name);
         String caseId = text(node, "case");
@@ -391,7 +400,8 @@ public final class SeedData {
         if (!via.equals(TRIGGER_EVENT) && !via.equals(UPDATE)) {
             throw new IllegalStateException(at + ": \"via\" is " + TRIGGER_EVENT + " (the default) or " + UPDATE);
         }
-        return new Event(name, caseId, via, text(node, "setup"));
+        String setup = text(node, "setup");
+        return new Event(name, caseId, via, setup != null ? setup : eventSetup);
     }
 
     /** {@link #trade(String, String, String, String)} with no taxonomy. */
@@ -413,8 +423,9 @@ public final class SeedData {
     /**
      * What seed case {@code caseId} books its event {@code event} on: {@link #forCase}, whose dat file is the one the
      * case names in {@code cases} ({@code dat}, under {@code seed/dat/<C>/}), and whose body is the event's
-     * {@code setup} when it has one (a case's own {@code setup} wins). An event case must name a dat file: without
-     * it the booking would take the pair's new-trade file, {@code <productId>.dat}.
+     * {@code setup}, else the catalog's {@code eventSetup}, when there is one (a case's own {@code setup} wins). An
+     * event case must name a dat file: without it the booking would take the pair's new-trade file,
+     * {@code <productId>.dat}.
      *
      * @throws IllegalStateException when the event is not one, the case names no dat file, or as {@link #forCase}
      */

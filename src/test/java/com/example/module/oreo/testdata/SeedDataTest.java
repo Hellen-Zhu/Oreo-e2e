@@ -320,6 +320,38 @@ public class SeedDataTest {
     }
 
     @Test
+    public void theCatalogsEventSetupIsTheBodyOfEveryEventWithoutItsOwn() {
+        SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
+                {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF",
+                                     "FX_PSCRIPT_TRF": "Cortex.Finance.Tradeable.PayoffScript.Ctrl.TRFGeneric"},
+                 "trades": [{"composition": "FX_TRF", "productId": "FX_TRF", "setup": "pair-body"}],
+                 "eventSetup": "events-body",
+                 "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001",
+                                            "setup": "event-body"},
+                            "withdrawal": {"case": "TC-TRADE-CANCELLATION-<product_type>-API-001"}},
+                 "cases": {"SEED-EVENT-003": {"dat": "withdrawal.dat"},
+                           "SEED-EVENT-013": {"dat": "withdrawal.dat"},
+                           "SEED-EVENT-004": {"dat": "termination.dat"},
+                           "SEED-EVENT-005": {"dat": "withdrawal.dat", "setup": "case-body"}}}"""));
+        assertEquals("events-body", catalog.event("withdrawal").setup());
+        assertEquals("over the pair's", "events-body",
+                catalog.forEvent("SEED-EVENT-003", "withdrawal", "FX_TRF", "FX_TRF").setup());
+        assertEquals("one place for every composition", "events-body",
+                catalog.forEvent("SEED-EVENT-013", "withdrawal", "FX_PSCRIPT_TRF", "FX_PSCRIPT").setup());
+        assertEquals("an event's own wins", "event-body",
+                catalog.forEvent("SEED-EVENT-004", "termination", "FX_TRF", "FX_TRF").setup());
+        assertEquals("a case's own wins", "case-body",
+                catalog.forEvent("SEED-EVENT-005", "withdrawal", "FX_TRF", "FX_TRF").setup());
+        assertEquals("a trade case never takes it", "pair-body",
+                catalog.forCase("SEED-TRADE-001", "FX_TRF", "FX_TRF", null).setup());
+        assertEquals("nor a variant", "trade-create-stepin-full", SeedData.fromJson("t.json", Json.parse("""
+                {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"}, "eventSetup": "events-body",
+                 "variants": {"stepin-full": {"setup": "trade-create-stepin-full"}},
+                 "cases": {"SEED-STEPIN-001": {"dat": "stepin-full.dat"}}}"""))
+                .forVariant("SEED-STEPIN-001", "stepin-full", "FX_TRF", "FX_TRF").setup());
+    }
+
+    @Test
     public void anEventCaseBooksItsOwnDatFileAndItsE2eCasesRequest() {
         SeedData catalog = SeedData.load(SeedData.CATALOG);    // the catalog alone, no local file
         for (String caseId : List.of("SEED-EVENT-001", "SEED-EVENT-011")) {
@@ -376,6 +408,8 @@ public class SeedDataTest {
                 {"events": {"e": {"case": "TC-TRADE-X-FX_TRF-API-001"}}}""", "events.e");
         bad("""
                 {"events": {"e": {"case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "via": "put"}}}""", "\"via\"");
+        bad("""
+                {"eventSetup": {"setup": "x"}}""", "eventSetup");
         bad("""
                 {"trades": [{"composition": "FX_X", "productId": "P", "taxonomy": "Complex Exotic"}]}""",
                 "\"taxonomy\"");

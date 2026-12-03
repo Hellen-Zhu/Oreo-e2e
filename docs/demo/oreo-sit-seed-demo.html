@@ -242,7 +242,7 @@ body.script-only .pipe, body.script-only .stats, body.script-only .mock { displa
       <div class="say">
         <p>Excel 清单的每一行，在这里就是 feature 里的一行，有一个固定的<strong>用例编号</strong>，比如 SEED-TRADE-024。UAT 认的就是这个编号，所以编号只往后加，不重排。</p>
         <p>这一行要发的 SIT 值（portfolio、risk portfolio，以及从老系统对过来的字段）放在它自己的文件里，git 不跟踪，只在公司副本里有；entity 不发送。没写的部分，就用和 E2E 一样的默认请求体。</p>
-        <p><code>seed/catalog.json</code> 只放大家共用的结构：哪个用例用自己的 dat 文件、哪个 variant 用哪个请求体、每类事件复用哪个 E2E 用例、事件 book 交易用哪个 setup（seed 自己的 setup 放在 <code>seed/setup/</code>，可以 extends E2E 的，E2E 用例读不到它）。它不放任何 SIT 值，连占位 portfolio 也不放。一个用例<strong>没有自己的文件，或者文件里没有 portfolio 和 risk portfolio</strong>，就直接报错不下单，不会带着假值去 SIT。</p>
+        <p><code>seed/catalog.json</code> 只放大家共用的结构：哪个用例用自己的 dat 文件、哪个 variant 用哪个请求体、每类事件复用哪个 E2E 用例、事件 book 交易用哪个 setup（所有事件共用的写一次 <code>eventSetup</code>，TRF 和 TRF Generic 在它的 <code>byProduct</code> 里按 composition 分开；seed 自己的 setup 放在 <code>seed/setup/</code>，可以 extends E2E 的，E2E 用例读不到它）。它不放任何 SIT 值，连占位 portfolio 也不放。一个用例<strong>没有自己的文件，或者文件里没有 portfolio 和 risk portfolio</strong>，就直接报错不下单，不会带着假值去 SIT。</p>
       </div>
       <div class="tbl"><table class="t">
         <thead><tr><th>类型</th><th>编号</th><th>数量</th><th>每笔做什么</th></tr></thead>

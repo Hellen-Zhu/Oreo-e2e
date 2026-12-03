@@ -63,8 +63,9 @@ case sends of its own:
   "variants": {
     "stepin-full": { "setup": "trade-create-stepin-full" }
   },
+  "eventSetup": "seed-event-trade",
   "events": {
-    "termination": { "case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001", "setup": "seed-event-trade" },
+    "termination": { "case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001", "setup": "seed-termination-trade" },
     "amendment": { "case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "via": "update" }
   }
 }
@@ -131,6 +132,12 @@ case sends of its own:
   is sent: `trigger-event` (the default, `POST /trades/trigger-event`, its `tradeIds` replaced) or `update` (the
   amendment, `POST /trades/<id>/update`, its task read from `msg`). The pair's composition must be registered,
   because the case data is per composition.
+- **`eventSetup`** (optional): the `setup` of every event without its own, one place for all the events; an event's
+  own `setup` wins over it, and a case's own over both. Trade and variant cases never book it. Its `byProduct` gives
+  each composition its body, the row's composition choosing: with `"eventSetup": "seed-event-trade"`,
+  `seed/setup/seed-event-trade.json` holds in `request` what every event trade sends, in `byProduct.FX_TRF` the TRF
+  trade of `SEED-EVENT-001` to `010` and in `byProduct.FX_PSCRIPT_TRF` the TRF Generic one of `011` to `020`. The
+  body names no product ID (the row's is set) and no portfolio (each case's own file gives it).
 
 **A new product** is its Itradeable Type in `itradeableTypes` (when the composition is new), a row (next case ID,
 composition, product ID, taxonomy) in `seed_new_trades.feature`, plus its dat file in
