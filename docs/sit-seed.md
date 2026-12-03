@@ -101,10 +101,12 @@ case sends of its own:
   that needs another names it. Placeholders until exported from Cortex. `seed-dats` and the manifest show the file
   each case books. Every case
   listed must be a row of the features (`SeedDataTest`), and a value starting with `TODO`
-  stops the catalog from loading. An event case needs no value of its own: it books its new trade with its body's
-  portfolios (`trade-create`'s, by composition: the SIT ones on the company copy, as for the E2E trades) and its case
-  ID as Comment, its own file over them when it has one, and its event sends its E2E case's request. The manifest
-  and the report carry the portfolio and risk portfolio each booking sent.
+  stops the catalog from loading. An event case needs no file of its own: it books its new trade with its body
+  (its portfolios `trade-create`'s, by composition: the SIT ones on the company copy, as for the E2E trades) and its
+  case ID as Comment, and its event with its E2E case's request, the template. A file it has goes over them: its
+  `request` over the body (its trade's times, portfolios, Comment), its `eventRequest` over the template (the
+  event's backdated `effectiveFrom`, Times, below), and its `sampleTrade` into the Comment. The manifest and the
+  report carry the portfolio and risk portfolio each booking sent.
 - **A case's real values: `seed/cases/<case ID>.json`**, one file per case, git-ignored (the whole folder), never
   in the catalog: `{"sampleTrade": "<the old system's trade ID>", "request": {"basic": {..., "comment":
   "<case ID> (Sample Trade <trade ID>)"}}, "eventRequest": {...}}`. The seed
@@ -117,7 +119,7 @@ case sends of its own:
   portfolio from the portfolio; the API takes it as sent; the comment is the booked trade's Comment, which names its
   seed case and the old trade it copies in SIT): without them nothing is sent and the manifest has the booking as
   `failed`, saying what is missing (`SeedData.requireOwnValues`); the setup body's portfolio is never booked. An
-  event case (`SEED-EVENT-...`) is the exception: it needs no file (above), and one it has is merged as it is. The
+  event case (`SEED-EVENT-...`) needs no file (above): one it has is merged as it is. The
   offline checks do not ask for the files, which the public copy has none of; a file there must give its own case
   ID and Sample Trade as comment (`SeedDataTest`: a file copied from another case's, or written before the comment
   named the Sample Trade: write it again). The files are written on the company copy, from each case's Sample
@@ -125,7 +127,11 @@ case sends of its own:
   booking (`SeedDataTest`). A case file or setup `byProduct` that still sets `scbEntity` sends it: delete it there.
 - **Times**: every booking sends `basic.effectiveTimestamp` as the booking's time (`2026-11-20T11:42:59Z`) and
   `basic.mifidExeTime` as the same instant (`2026-11-20T11:42:59.000Z`), as the trade ticket does. A case's `request`
-  that gives either keeps it; `mifidExeTime` follows a given `effectiveTimestamp`.
+  that gives either keeps it; `mifidExeTime` follows a given `effectiveTimestamp`. Every event's request has a
+  top-level `effectiveFrom`, the time the event is effective from: the template's, unless an event case's own file
+  backdates it, with its trade's time, `{"request": {"basic": {"effectiveTimestamp": "2026-08-01T09:00:00Z"}},
+  "eventRequest": {"effectiveFrom": "2026-08-03T10:49:38Z"}}`. Any ISO instant is sent as the ticket sends it
+  (`2026-08-03T10:49:38.000Z`); another value fails before anything is sent (`SeedData.eventRequest`).
 - **`variants`**: another body for any pair, by name (StepIn Full, StepIn Partial), the `variant` column. A step-in
   case (`SEED-STEPIN-001`) is booked with it and its own entry in `cases`: its dat file (`"dat": "stepin-full.dat"`,
   as for an event case, without an event's), and the portfolio and risk portfolio of its own file.
@@ -190,7 +196,7 @@ Pick the cases of a run with `--name` (one case, `^\[SEED-TRADE-001\].*$`, or se
 or `--tags`, not by editing the features. A row commented out (`# | SEED-TRADE-002 | ...`) is left out of the run and
 still counts as the row of its `cases` entry. A trade or step-in case books only with its own file,
 `seed/cases/<case ID>.json`, giving its portfolio, risk portfolio and its case ID and Sample Trade as comment: one
-without fails before anything is sent. An event case needs none.
+without fails before anything is sent. An event case's file is optional.
 `seed-report` reports what a run booked, however few cases it ran.
 `-Ptest-data` runs the test data's unit tests before the tool; `-DskipTests` skips them when only the report is
 wanted.

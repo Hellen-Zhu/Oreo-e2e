@@ -600,27 +600,56 @@ public class SeedDataTest {
     }
 
     @Test
-    public void anEventCaseNeedsNoValuesOfItsOwnItsBodysPortfoliosAndItsCaseIdAsComment() {
-        Map<String, JsonNode> files = Map.of("SEED-EVENT-005", Json.parse("""
-                {"request": {"basic": {"portfolioId": "P5", "riskPortfolio": "R5",
-                                       "comment": "SEED-EVENT-005 note"}}}"""));
+    public void anEventCaseBooksItsBodyAndItsTemplateItsOwnFileOverThemWhenItHasOne() {
+        Map<String, JsonNode> files = Map.of(
+                "SEED-EVENT-005", Json.parse("""
+                        {"request": {"basic": {"comment": "SEED-EVENT-005 note"}}}"""),
+                "SEED-EVENT-007", Json.parse("""
+                        {"sampleTrade": "T7",
+                         "request": {"basic": {"portfolioId": "P7", "effectiveTimestamp": "2026-08-01T09:00:00Z"}},
+                         "eventRequest": {"effectiveFrom": "2026-08-03T10:49:38Z", "reason": "Seed reason"}}"""),
+                "SEED-EVENT-010", Json.parse("""
+                        {"eventRequest": {"effectiveFrom": "2026-08-03"}}"""));
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
                  "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001",
                                             "dat": "termination.dat"}}}"""), files::get);
-        catalog.requireOwnValues("SEED-EVENT-004");                         // no file: nothing refused
+        SeedData.Event termination = catalog.event("termination");
         Instant at = Instant.parse("2026-12-03T00:00:00Z");
-        JsonNode basic = Json.parse(SeedData.bookingRequest(
-                catalog.forEvent("SEED-EVENT-004", "termination", "FX_TRF", "FX_TRF"), at)).path("basic");
         JsonNode body = Json.parse(TestData.setup(SeedData.DEFAULT_SETUP).forProduct("FX_TRF").request()).path("basic");
+        JsonNode template = Json.parse(TestData.forCase("TC-TRADE-EARLY-TERMINATION-FX_TRF-API-001").request());
+        // no file: its body's trade, its case ID as Comment, the template's event
+        catalog.requireOwnValues("SEED-EVENT-004");
+        SeedData.Trade four = catalog.forEvent("SEED-EVENT-004", "termination", "FX_TRF", "FX_TRF");
+        JsonNode basic = Json.parse(SeedData.bookingRequest(four, at)).path("basic");
         assertEquals("its body's portfolio", body.path("portfolioId"), basic.path("portfolioId"));
         assertEquals("its body's risk portfolio", body.path("riskPortfolio"), basic.path("riskPortfolio"));
         assertEquals("its case ID as the trade's Comment", "SEED-EVENT-004", basic.path("comment").asText());
-        // a file of its own, when it has one, goes over its body as it is
-        JsonNode own = Json.parse(SeedData.bookingRequest(
-                catalog.forEvent("SEED-EVENT-005", "termination", "FX_TRF", "FX_TRF"), at)).path("basic");
-        assertEquals("P5", own.path("portfolioId").asText());
-        assertEquals("SEED-EVENT-005 note", own.path("comment").asText());
+        assertEquals("the booking's time", "2026-12-03T00:00:00Z", basic.path("effectiveTimestamp").asText());
+        assertEquals(template, Json.parse(SeedData.eventRequest(termination, four)));
+        // its file's request over the body, its eventRequest over the template, effectiveFrom as the ticket sends it
+        catalog.requireOwnValues("SEED-EVENT-007");
+        SeedData.Trade seven = catalog.forEvent("SEED-EVENT-007", "termination", "FX_TRF", "FX_TRF");
+        JsonNode own = Json.parse(SeedData.bookingRequest(seven, at)).path("basic");
+        assertEquals("P7", own.path("portfolioId").asText());
+        assertEquals("its body's risk portfolio", body.path("riskPortfolio"), own.path("riskPortfolio"));
+        assertEquals("SEED-EVENT-007 (Sample Trade T7)", own.path("comment").asText());
+        assertEquals("2026-08-01T09:00:00Z", own.path("effectiveTimestamp").asText());
+        assertEquals("2026-08-01T09:00:00.000Z", own.path("mifidExeTime").asText());
+        JsonNode event = Json.parse(SeedData.eventRequest(termination, seven));
+        assertEquals("2026-08-03T10:49:38.000Z", event.path("effectiveFrom").asText());
+        assertEquals("Seed reason", event.path("reason").asText());
+        assertEquals("the rest is the template's", template.path("data"), event.path("data"));
+        // a comment of its own is kept
+        assertEquals("SEED-EVENT-005 note", Json.parse(SeedData.bookingRequest(
+                catalog.forEvent("SEED-EVENT-005", "termination", "FX_TRF", "FX_TRF"), at)).path("basic")
+                .path("comment").asText());
+        try {
+            SeedData.eventRequest(termination, catalog.forEvent("SEED-EVENT-010", "termination", "FX_TRF", "FX_TRF"));
+            fail("an effectiveFrom that is not an instant is refused before the trade is booked");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("SEED-EVENT-010: effectiveFrom is not an ISO instant"));
+        }
         // a trade case still needs its file
         try {
             catalog.requireOwnValues("SEED-TRADE-001");
