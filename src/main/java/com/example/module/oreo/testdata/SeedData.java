@@ -56,7 +56,7 @@ import java.util.regex.Pattern;
  *       {"sampleTrade"?, "request"?, "eventRequest"?}}, whose {@code request} and {@code eventRequest} go over the
  *       entry's ({@link #catalog()} only; {@link #load} reads the catalog alone). A booking needs that file, with
  *       the case's portfolio and risk portfolio, and as {@code comment} its case ID and Sample Trade
- *       ({@link #comment}, {@link #requireOwnValues}).</li>
+ *       ({@link #comment}, {@link #requireOwnValues}); an event case does not: its body's portfolios, its case ID.</li>
  *   <li>A variant ({@code variants}, by name: {@code {"setup": ...}}) books a pair with another body: StepIn Full,
  *       StepIn Partial.</li>
  *   <li>An event row is a seed case too ({@code SEED-EVENT-001}): its event is booked with the request of an E2E
@@ -74,6 +74,8 @@ import java.util.regex.Pattern;
 public final class SeedData {
 
     public static final String CATALOG = "seed/catalog.json";
+    /** The case IDs of the lifecycle events ({@code SEED-EVENT-001}), which need no SIT value of their own. */
+    static final String EVENT_CASE = "SEED-EVENT-";
     public static final String DEFAULT_SETUP = "trade-create";
     /**
      * The seed's setups, {@code seed/setup/<name>.json}, which may extend the E2E's ({@code data/setup/}); a name
@@ -313,13 +315,16 @@ public final class SeedData {
      * Refuses booking seed case {@code caseId} unless its own file ({@link #LOCAL_CASES}) gives its portfolio and risk
      * portfolio ({@code request.basic}): the catalog holds no SIT value, so without them the booking would send the
      * setup body's; and its {@code comment}, {@link #comment}'s, so that the booked trade's Comment names its seed
-     * case and Sample Trade.
+     * case and Sample Trade. An event case ({@code SEED-EVENT-...}) needs no value of its own: its trade is booked
+     * with its body's portfolios ({@code trade-create}'s by composition, the SIT ones on the company copy, as the E2E
+     * trades), its own file merged over them when it has one, and its case ID as comment ({@link #bookingRequest}).
      * Called before a booking (the seed steps), never by {@link #forCase}: the offline checks resolve every case
      * where none has a file (the public copy).
      *
      * @throws IllegalStateException naming the file and what it lacks
      */
     public void requireOwnValues(String caseId) {
+        if (caseId != null && caseId.startsWith(EVENT_CASE)) return;
         String file = LOCAL_CASES + caseId + LOCAL;
         CaseEntry own = local(caseId);
         if (own == NO_LOCAL) {
@@ -557,12 +562,16 @@ public final class SeedData {
 
     /**
      * The trade part of the booking of {@code trade} at {@code at}, sent beside its dat file: {@link #request} with
-     * its times ({@link #withTimes}) and {@code basic.productId} the trade's (a body names no product). The seed books
-     * with it and {@code TestDataTool seed-payload} prints it, so what is printed is what a booking sends.
+     * its times ({@link #withTimes}), {@code basic.productId} the trade's (a body names no product) and, when neither
+     * the body nor the case gives one, {@code basic.comment} its case ID (an event case without a file of its own).
+     * The seed books with it and {@code TestDataTool seed-payload} prints it, so what is printed is what a booking
+     * sends.
      */
     public static String bookingRequest(Trade trade, Instant at) {
         ObjectNode body = (ObjectNode) Json.parse(withTimes(request(trade), at));
-        ((ObjectNode) body.get("basic")).put("productId", trade.productId());
+        ObjectNode basic = (ObjectNode) body.get("basic");
+        basic.put("productId", trade.productId());
+        if (trade.caseId() != null && !basic.hasNonNull("comment")) basic.put("comment", comment(trade.caseId(), null));
         return Json.compact(body);
     }
 

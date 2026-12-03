@@ -600,6 +600,37 @@ public class SeedDataTest {
     }
 
     @Test
+    public void anEventCaseNeedsNoValuesOfItsOwnItsBodysPortfoliosAndItsCaseIdAsComment() {
+        Map<String, JsonNode> files = Map.of("SEED-EVENT-005", Json.parse("""
+                {"request": {"basic": {"portfolioId": "P5", "riskPortfolio": "R5",
+                                       "comment": "SEED-EVENT-005 note"}}}"""));
+        SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
+                {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
+                 "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001",
+                                            "dat": "termination.dat"}}}"""), files::get);
+        catalog.requireOwnValues("SEED-EVENT-004");                         // no file: nothing refused
+        Instant at = Instant.parse("2026-12-03T00:00:00Z");
+        JsonNode basic = Json.parse(SeedData.bookingRequest(
+                catalog.forEvent("SEED-EVENT-004", "termination", "FX_TRF", "FX_TRF"), at)).path("basic");
+        JsonNode body = Json.parse(TestData.setup(SeedData.DEFAULT_SETUP).forProduct("FX_TRF").request()).path("basic");
+        assertEquals("its body's portfolio", body.path("portfolioId"), basic.path("portfolioId"));
+        assertEquals("its body's risk portfolio", body.path("riskPortfolio"), basic.path("riskPortfolio"));
+        assertEquals("its case ID as the trade's Comment", "SEED-EVENT-004", basic.path("comment").asText());
+        // a file of its own, when it has one, goes over its body as it is
+        JsonNode own = Json.parse(SeedData.bookingRequest(
+                catalog.forEvent("SEED-EVENT-005", "termination", "FX_TRF", "FX_TRF"), at)).path("basic");
+        assertEquals("P5", own.path("portfolioId").asText());
+        assertEquals("SEED-EVENT-005 note", own.path("comment").asText());
+        // a trade case still needs its file
+        try {
+            catalog.requireOwnValues("SEED-TRADE-001");
+            fail("a trade case without its own file is refused");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("no seed/cases/SEED-TRADE-001.json"));
+        }
+    }
+
+    @Test
     public void aBookingNeedsItsCasesOwnPortfoliosAndItsCaseAndSampleTradeAsComment() throws Exception {
         Map<String, JsonNode> files = Map.of(
                 "SEED-TRADE-001", Json.parse("""

@@ -1,5 +1,5 @@
 {
-  "_comment": "The new live trade each lifecycle event of the SIT seed is booked on (seed/catalog.json eventSetup, docs/sit-seed.md): trade-create, with each composition's own request, the row's composition choosing. byProduct only names the file that holds a composition's request (seed-trade-<composition>.json, a request only); a new product is one line here and its file. No product ID (the row's is set), no portfolio or risk portfolio (each case's own file, seed/cases/<case ID>.json, gives them) and no real value. Only the seed reads it.",
+  "_comment": "The new live trade each lifecycle event of the SIT seed is booked on (seed/catalog.json eventSetup, docs/sit-seed.md): trade-create, with each composition's own request, the row's composition choosing. byProduct only names the file that holds a composition's request (seed-trade-<composition>.json, a request only); a new product is one line here and its file. No product ID (the row's is set), no portfolio or risk portfolio (trade-create's byProduct gives each composition's: the SIT ones on the company copy, as for the E2E trades; an event case's own file, when it has one, over them) and no real value. Only the seed reads it.",
   "extends": "trade-create",
   "byProduct": {
     "FX_TRF": { "extends": "seed-trade-fx-trf" },

@@ -89,10 +89,11 @@ case sends of its own:
 - **`cases`**: what one seed case books of its own that every copy shares, by case ID, over `trades`; a case with
   none has no entry. `request` is merged over the setup body (objects deeply, arrays and values replaced, `null`
   deletes a field). The catalog holds no SIT value: a case's portfolio (`basic.portfolioId`) and risk portfolio
-  (`basic.riskPortfolio`) are in its own file (next item), never here (`SeedDataTest`). No booking of the seed sends
-  an entity (`basic.scbEntity`): neither the catalog nor the setup body has one (`SeedDataTest`). `dat` and `setup`
-  replace the pair's. An event case (`SEED-EVENT-...`) books its trade with them too, and its `eventRequest` is
-  merged the same way over its event's request (the E2E case's): the fields one event booking needs of its own.
+  (`basic.riskPortfolio`) are in its own file (next item; an event case's are its body's), never here
+  (`SeedDataTest`). No booking of the seed sends an entity (`basic.scbEntity`): neither the catalog nor the setup
+  body has one (`SeedDataTest`). `dat` and `setup` replace the pair's. An event case (`SEED-EVENT-...`) books its
+  trade with them too, and its `eventRequest` is merged the same way over its event's request (the E2E case's): the
+  fields one event booking needs of its own.
   **Dat file**, always a file of `seed/dat/<C>/`, never `data/dat`, the first given of: the case's own (`dat`
   here), its event's (`events`), its body's (a seed setup's `dat`, by product: `eventSetup` below), the pair's
   (`trades`, else `<productId>.dat`, the new trade's). The catalog gives each event its file, named after it:
@@ -100,9 +101,10 @@ case sends of its own:
   that needs another names it. Placeholders until exported from Cortex. `seed-dats` and the manifest show the file
   each case books. Every case
   listed must be a row of the features (`SeedDataTest`), and a value starting with `TODO`
-  stops the catalog from loading. An event case books its new trade with the portfolios of its own file, and its
-  event sends its E2E case's request. The manifest and the report carry the portfolio and risk portfolio each booking
-  sent.
+  stops the catalog from loading. An event case needs no value of its own: it books its new trade with its body's
+  portfolios (`trade-create`'s, by composition: the SIT ones on the company copy, as for the E2E trades) and its case
+  ID as Comment, its own file over them when it has one, and its event sends its E2E case's request. The manifest
+  and the report carry the portfolio and risk portfolio each booking sent.
 - **A case's real values: `seed/cases/<case ID>.json`**, one file per case, git-ignored (the whole folder), never
   in the catalog: `{"sampleTrade": "<the old system's trade ID>", "request": {"basic": {..., "comment":
   "<case ID> (Sample Trade <trade ID>)"}}, "eventRequest": {...}}`. The seed
@@ -114,7 +116,8 @@ case sends of its own:
   Trade <trade ID>)`, the case ID alone for a file with no `sampleTrade`: `SeedData.comment`; the UI fills the risk
   portfolio from the portfolio; the API takes it as sent; the comment is the booked trade's Comment, which names its
   seed case and the old trade it copies in SIT): without them nothing is sent and the manifest has the booking as
-  `failed`, saying what is missing (`SeedData.requireOwnValues`); the setup body's portfolio is never booked. The
+  `failed`, saying what is missing (`SeedData.requireOwnValues`); the setup body's portfolio is never booked. An
+  event case (`SEED-EVENT-...`) is the exception: it needs no file (above), and one it has is merged as it is. The
   offline checks do not ask for the files, which the public copy has none of; a file there must give its own case
   ID and Sample Trade as comment (`SeedDataTest`: a file copied from another case's, or written before the comment
   named the Sample Trade: write it again). The files are written on the company copy, from each case's Sample
@@ -141,11 +144,11 @@ case sends of its own:
   `trade-create` and only names each composition's file (`docs/test-data.md`, "Setup data"):
   `"FX_TRF": { "extends": "seed-trade-fx-trf" }` (the TRF trade of `SEED-EVENT-001` to `010`), `FX_PSCRIPT_TRF` the
   TRF Generic one of `011` to `020`. A product's request is `seed/setup/seed-trade-<composition>.json`, the fields it
-  sends over `trade-create` and nothing else: no product ID (the row's is set), no portfolio (each case's own file
-  gives it), no real value. It may also name the dat file its trade is booked with, `"dat": "<file>.dat"` in
-  `seed/dat/<C>/`: the dat of every event case of the product whose case and event name none. A new product's
-  events are then one line in `seed-event-trade` and its file, with no entry in `cases`. An event case whose
-  product ID needs another body than its composition's names its own `setup` (`cases`).
+  sends over `trade-create` and nothing else: no product ID (the row's is set), no portfolio (`trade-create`'s
+  `byProduct` gives each composition's), no real value. It may also name the dat file its trade is booked with,
+  `"dat": "<file>.dat"` in `seed/dat/<C>/`: the dat of every event case of the product whose case and event name
+  none. A new product's events are then one line in `seed-event-trade` and its file, with no entry in `cases`. An
+  event case whose product ID needs another body than its composition's names its own `setup` (`cases`).
 
 **A new product** is its Itradeable Type in `itradeableTypes` (when the composition is new), a row (next case ID,
 composition, product ID, taxonomy) in `seed_new_trades.feature`, plus its dat file in
@@ -185,9 +188,9 @@ mvn -Ptest-data process-test-classes -DskipTests "-Dexec.args=seed-report"
 
 Pick the cases of a run with `--name` (one case, `^\[SEED-TRADE-001\].*$`, or several, `^\[SEED-TRADE-(001|007)\].*$`)
 or `--tags`, not by editing the features. A row commented out (`# | SEED-TRADE-002 | ...`) is left out of the run and
-still counts as the row of its `cases` entry. A case books only with its own file, `seed/cases/<case ID>.json`,
-giving its portfolio, risk portfolio and its case ID and Sample Trade as comment: one without fails before
-anything is sent.
+still counts as the row of its `cases` entry. A trade or step-in case books only with its own file,
+`seed/cases/<case ID>.json`, giving its portfolio, risk portfolio and its case ID and Sample Trade as comment: one
+without fails before anything is sent. An event case needs none.
 `seed-report` reports what a run booked, however few cases it ran.
 `-Ptest-data` runs the test data's unit tests before the tool; `-DskipTests` skips them when only the report is
 wanted.
@@ -240,10 +243,10 @@ others, so the trade is booked as a user would book it. Same case IDs, case file
 Given seed case 'SEED-TRADE-024' books a live trade of composition 'FX_PSCRIPT_TRF' and product ID 'FX_PSCRIPT' with taxonomy 'ComplexExotic' via ui
 ```
 
-1. `SeedSteps` reads the case as the API booking does (catalog entry and own file, refused without its portfolios) and
-   stores every value of the file by its dot path (`basic.counterpartyName`, `basic.marketers[0].marketerId`,
-   `basic.udf[0].key`), the product ID as `productId`, the dat file's classpath path as `seed.dat`. The setup body is
-   not used: a field the case's file does not give stays as the page has it.
+1. `SeedSteps` reads the case as the API booking does (catalog entry and own file, a trade or step-in case refused
+   without its portfolios) and stores every value of the file by its dot path (`basic.counterpartyName`,
+   `basic.marketers[0].marketerId`, `basic.udf[0].key`), the product ID as `productId`, the dat file's classpath
+   path as `seed.dat`. The setup body is not used: a field the case's file does not give stays as the page has it.
 2. The maker signs in and opens New Trade. `page new trade fills in the stored trade basic` has one line per field of
    the page, in its order, each `... if it is set`: nothing happens when the case has no value. A combobox is typed
    into and its option of the same text clicked; a date or date-time is set as the file has it; a switch is turned on
