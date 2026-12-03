@@ -71,7 +71,7 @@ UI primitive and HTTP detail.
   parallel features never race on them) load Pending Approval and Validation; a scenario never shows or hides a blotter
   to find a trade. When an action moves the trade to another blotter (an approval, a cancellation), the flow refreshes
   and looks in the blotter of the new status. Blotter names, IDs and row elements (each blotter has its own row test
-  ID: `new-today-row`, `validation-blotter-row`, `pending-approval-row`): `TradePortalSteps`.
+  ID: `new-today-row`, `validation-blotter-row`, `pending-approval-row`, `draft-row`): `TradePortalSteps`.
 
 ### 3.2 API snippets
 

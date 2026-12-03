@@ -37,13 +37,13 @@ public class TradePortalSteps {
 
     /**
      * The element of each blotter's trade rows ({@code elements/pages/trade_portal_page.json}): every blotter has its
-     * own row test ID. The Draft blotter's is not known yet: no step looks for a row there (a Draft trade is checked on
-     * its detail page).
+     * own row test ID.
      */
     private static final Map<String, String> ROW_ELEMENTS = Map.of(
             "New Today", "trade_portal.all_trades_blotter_row",
             "Validation", "trade_portal.live_trades_blotter_row",
-            "Pending Approval", "trade_portal.pending_approval_blotter_row");
+            "Pending Approval", "trade_portal.pending_approval_blotter_row",
+            "Draft", "trade_portal.draft_blotter_row");
 
     private PlaywrightServiceResolver.Context ctx;
 

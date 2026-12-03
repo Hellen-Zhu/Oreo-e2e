@@ -31,6 +31,7 @@
   {"name": "trade_portal.live_trades_blotter","lookupDetails": {"findBy": "testId","value": "blotter-table-validation-blotter"}},
   {"name": "trade_portal.live_trades_blotter_row","lookupDetails": {"findBy": "testId","value": "validation-blotter-row"}},
   {"name": "trade_portal.draft_blotter","lookupDetails": {"findBy": "testId","value": "blotter-view-OREO-SYSTEM-DRAFT"}},
+  {"name": "trade_portal.draft_blotter_row","lookupDetails": {"findBy": "testId","value": "draft-row"}},
   {"name": "trade_portal.blotter_view_pending_approval","lookupDetails": {"findBy": "testId","value": "blotter-view-OREO-SYSTEM-PENDING-APPROVAL"}},
   {"name": "trade_portal.blotter_view_pending_approval_swap_up_btn","lookupDetails": {"findBy": "testId","value": "blotter-view-OREO-SYSTEM-PENDING-APPROVAL-swap-up-btn"}},
   {"name": "trade_portal.blotter_view_pending_approval_swap_right_btn","lookupDetails": {"findBy": "testId","value": "blotter-view-OREO-SYSTEM-PENDING-APPROVAL-swap-right-btn"}},
