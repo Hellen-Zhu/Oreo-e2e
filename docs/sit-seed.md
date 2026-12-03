@@ -137,14 +137,14 @@ case sends of its own:
   case (`SEED-STEPIN-001`) is booked with it and its own entry in `cases`: its dat file (`"dat": "stepin-full.dat"`,
   as for an event case, without an event's), and the portfolio and risk portfolio of its own file.
 - **`events`**: sent on a new live trade of the pair with the request of an E2E positive case (`case`, the Outline's
-  ID), the seed case's `eventRequest` over it, its shares (`[50%, 50%]`) sent as amounts of the live trade's
-  notional (`premiumAmounts`: its premium) as the E2E step sends them, and the checker approves the task when the
-  event creates one. `setup` is the body of the new trade every case of the event books, in every composition (with
-  the setup's `byProduct`): one place, over the pair's `trades` entry, a case's own `setup` winning; none books the
-  pair's. `dat` is the dat file of each of its cases that names none, in its composition's folder (`termination.dat`).
-  `via` is how it is sent: `trigger-event` (the default, `POST /trades/trigger-event`, its `tradeIds` replaced) or
-  `update` (the amendment, `POST /trades/<id>/update`, its task read from `msg`). The pair's composition must be
-  registered, because the case data is per composition.
+  ID), the seed case's `eventRequest` over it, its shares of the notional (`[50%, 50%]`) sent as amounts of the live
+  trade's notional as the E2E step sends them, and the checker approves the task when the event creates one. `setup`
+  is the body of the new trade every case of the event books, in every composition (with the setup's `byProduct`):
+  one place, over the pair's `trades` entry, a case's own `setup` winning; none books the pair's. `dat` is the dat
+  file of each of its cases that names none, in its composition's folder (`termination.dat`). `via` is how it
+  is sent: `trigger-event` (the default, `POST /trades/trigger-event`, its `tradeIds` replaced) or `update` (the
+  amendment, `POST /trades/<id>/update`, its task read from `msg`). The pair's composition must be registered,
+  because the case data is per composition.
 - **`eventSetup`** (optional): the `setup` of every event without its own, one place for all the events; an event's
   own `setup` wins over it, and a case's own over both. Trade and variant cases never book it. Its `byProduct` gives
   each composition its body, the row's composition choosing. The catalog's is `seed-event-trade`, which extends

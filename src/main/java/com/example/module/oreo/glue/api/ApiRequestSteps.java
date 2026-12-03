@@ -28,7 +28,7 @@ public class ApiRequestSteps {
 
     private static final Logger log = LoggerFactory.getLogger(ApiRequestSteps.class);
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    /** A share of the trade's notional or premium in a case request's data value: {@code 50%}. */
+    /** A share of the trade's notional in a case request's data value: {@code 50%}. */
     private static final Pattern SHARE = Pattern.compile("^\\s*(-?\\d+(?:\\.\\d+)?)\\s*%\\s*$");
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -202,61 +202,46 @@ public class ApiRequestSteps {
     }
 
     /**
-     * When the case request gives an amount as a share of the trade's notional or premium ({@code "50%"},
-     * {@code "[60%, 30%, 10%]"} in a {@code data} value), reads the stored trade's {@code data.trade.basic} for the
-     * body step to compute the amounts from; else does nothing. A step of its own, before the request is started: the
-     * read is a request too.
+     * When the case request gives an amount as a share of the trade's notional ({@code "50%"}, {@code "[60%, 30%,
+     * 10%]"} in a {@code data} value), reads the notional of the stored trade ({@code data.trade.basic.notionalAmount})
+     * for the body step to compute the amounts from; else does nothing. A step of its own, before the request is
+     * started: the read is a request too.
      *
-     * <pre>
-     * Given the amounts of the trade stored as 'createdTradeId' are read when the request gives shares of them
-     * </pre>
+     * <pre>Given the notional of the trade stored as 'createdTradeId' is read when the request gives shares of it</pre>
      */
-    @Given("^the amounts of the trade stored as '([^']*)' are read when the request gives shares of them$")
-    public void readAmountsForShares(String varName) throws Exception {
+    @Given("^the notional of the trade stored as '([^']*)' is read when the request gives shares of it$")
+    public void readNotionalForShares(String varName) throws Exception {
         String request = ctx.find("_tc.request");
         if (request == null || request.isBlank() || !hasShares(MAPPER.readTree(request))) {
             return;
         }
         String tradeId = ctx.get(varName);
-        JsonNode basic = basicOf(ctx.helper(), tradeId);
-        ctx.set(basicKey(tradeId), basic.toString());
-        ctx.write("[request] notional and premium of trade " + tradeId + " = " + basic.path("notionalAmount") + ", "
-                + basic.path("premiumAmount"));
-    }
-
-    /** The {@code data.trade.basic} of trade {@code tradeId}, read as the maker: what a request's shares are of. */
-    static JsonNode basicOf(RequestResponseHelper helper, String tradeId) {
-        return RestApiUtil.get(helper, TradeApiClient.tradePath(tradeId), TestUser.MAKER.email())
-                .path("data").path("trade").path("basic");
+        BigDecimal notional = notionalOf(ctx.helper(), tradeId, ctx.get("_tc.key"));
+        ctx.set(notionalKey(tradeId), notional.toPlainString());
+        ctx.write("[request] notional of trade " + tradeId + " = " + notional.toPlainString());
     }
 
     /**
-     * The field of the trade's {@code data.trade.basic} that the shares of {@code data} entry {@code key} are of:
-     * {@code premiumAmounts}, the premium, which an allocation splits with the notional; any other entry, the notional
-     * (an event's amounts that have no field of their own: a fee, a new or remaining notional).
+     * The notional of trade {@code tradeId} ({@code data.trade.basic.notionalAmount}), read as the maker, for
+     * {@code request} (a label) to give shares of.
      */
-    static String shareBase(String key) {
-        return "premiumAmounts".equals(key) ? "premiumAmount" : "notionalAmount";
+    static BigDecimal notionalOf(RequestResponseHelper helper, String tradeId, String request) {
+        JsonNode notional = RestApiUtil.get(helper, TradeApiClient.tradePath(tradeId), TestUser.MAKER.email())
+                .path("data").path("trade").path("basic").path("notionalAmount");
+        if (!notional.isNumber()) {
+            throw new AssertionError("[ApiRequestSteps] the request of " + request + " gives shares of the"
+                    + " notional, and trade " + tradeId + " has no numeric data.trade.basic.notionalAmount: " + notional);
+        }
+        return notional.decimalValue();
     }
 
-    /**
-     * Replaces each share in {@code body}'s {@code data} values by its amount of the field of {@code basic}, trade
-     * {@code tradeId}'s {@code data.trade.basic}, it is a share of ({@link #shareBase}); {@code request} (a label) and
-     * {@code tradeId} name them when that field is not a number.
-     */
-    static void putAmounts(ObjectNode body, JsonNode basic, String tradeId, String request) {
+    /** Replaces each share of the notional in {@code body}'s {@code data} values by its amount of {@code notional}. */
+    static void putAmounts(ObjectNode body, BigDecimal notional) {
         for (JsonNode entry : body.path("data")) {
             String value = entry.path("value").asText();
-            if (!isShares(value)) continue;
-            String key = entry.path("key").asText();
-            String field = shareBase(key);
-            JsonNode total = basic.path(field);
-            if (!total.isNumber()) {
-                throw new AssertionError("[ApiRequestSteps] the request of " + request + " gives " + key
-                        + " as shares of data.trade.basic." + field + ", and trade " + tradeId + " has no numeric "
-                        + field + ": " + total);
+            if (isShares(value)) {
+                ((ObjectNode) entry).put("value", amountsOfShares(value, notional));
             }
-            ((ObjectNode) entry).put("value", amountsOfShares(value, total.decimalValue()));
         }
     }
 
@@ -421,13 +406,13 @@ public class ApiRequestSteps {
             ObjectNode body = (ObjectNode) MAPPER.readTree(requestBody);
             body.putArray("tradeIds").add(tradeId);
             if (hasShares(body)) {
-                String basic = ctx.find(basicKey(tradeId));
-                if (basic == null) {
-                    throw new AssertionError("[ApiRequestSteps] the request gives shares of the amounts of trade "
-                            + tradeId + ", which were not read: build the request with 'build json request from"
+                String notional = ctx.find(notionalKey(tradeId));
+                if (notional == null) {
+                    throw new AssertionError("[ApiRequestSteps] the request gives shares of the notional of trade "
+                            + tradeId + ", which was not read: build the request with 'build json request from"
                             + " current scenario with trade id from stored variable ...'");
                 }
-                putAmounts(body, MAPPER.readTree(basic), tradeId, sourceLabel);
+                putAmounts(body, new BigDecimal(notional));
             }
             String finalRequestBody = MAPPER.writeValueAsString(body);
             // what was sent, amounts included: the assertions on the event compare with it
@@ -444,11 +429,11 @@ public class ApiRequestSteps {
         }
     }
 
-    private static String basicKey(String tradeId) {
-        return "_basic." + tradeId;
+    private static String notionalKey(String tradeId) {
+        return "_notional." + tradeId;
     }
 
-    /** Whether a {@code data} value of the request is a share or a list of shares of an amount of the trade. */
+    /** Whether a {@code data} value of the request is a share or a list of shares of the notional. */
     static boolean hasShares(JsonNode request) {
         for (JsonNode entry : request.path("data")) {
             if (isShares(entry.path("value").asText())) return true;
@@ -468,13 +453,13 @@ public class ApiRequestSteps {
     }
 
     /**
-     * The amounts of {@code value}'s shares of {@code total} (a notional, a premium), as the request writes numbers
-     * ({@code 35000}, {@code 3468.75}): each rounded to the cent; when a list's shares sum to 100%, its last amount is
-     * the rest of the total rounded to the cent, so that the amounts sum to it.
+     * The amounts of {@code value}'s shares of {@code notional}, as the request writes numbers ({@code 35000},
+     * {@code 3468.75}): each rounded to the cent; when a list's shares sum to 100%, its last amount is the rest of the
+     * notional rounded to the cent, so that the amounts sum to it.
      */
-    static String amountsOfShares(String value, BigDecimal total) {
+    static String amountsOfShares(String value, BigDecimal notional) {
         List<String> items = listItems(value);
-        if (items == null) return plain(share(value, total));
+        if (items == null) return plain(share(value, notional));
         List<BigDecimal> percents = new ArrayList<>();
         for (String item : items) percents.add(percent(item));
         boolean whole = percents.stream().reduce(BigDecimal.ZERO, BigDecimal::add).compareTo(HUNDRED) == 0;
@@ -482,8 +467,8 @@ public class ApiRequestSteps {
         BigDecimal allocated = BigDecimal.ZERO;
         for (int i = 0; i < items.size(); i++) {
             BigDecimal amount = whole && i == items.size() - 1
-                    ? total.setScale(2, RoundingMode.HALF_UP).subtract(allocated)
-                    : share(items.get(i), total);
+                    ? notional.setScale(2, RoundingMode.HALF_UP).subtract(allocated)
+                    : share(items.get(i), notional);
             allocated = allocated.add(amount);
             amounts.add(plain(amount));
         }
@@ -503,12 +488,12 @@ public class ApiRequestSteps {
 
     private static BigDecimal percent(String share) {
         Matcher m = SHARE.matcher(share);
-        if (!m.matches()) throw new AssertionError("[ApiRequestSteps] not a share: " + share);
+        if (!m.matches()) throw new AssertionError("[ApiRequestSteps] not a share of the notional: " + share);
         return new BigDecimal(m.group(1));
     }
 
-    private static BigDecimal share(String share, BigDecimal total) {
-        return total.multiply(percent(share)).divide(HUNDRED).setScale(2, RoundingMode.HALF_UP);
+    private static BigDecimal share(String share, BigDecimal notional) {
+        return notional.multiply(percent(share)).divide(HUNDRED).setScale(2, RoundingMode.HALF_UP);
     }
 
     private static String plain(BigDecimal amount) {
