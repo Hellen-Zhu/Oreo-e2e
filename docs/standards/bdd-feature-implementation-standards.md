@@ -70,7 +70,8 @@ UI primitive and HTTP detail.
   URL. The default preferences of maker and checker (setup `user-preference-defaults`, the same for every scenario, so
   parallel features never race on them) load Pending Approval and Validation; a scenario never shows or hides a blotter
   to find a trade. When an action moves the trade to another blotter (an approval, a cancellation), the flow refreshes
-  and looks in the blotter of the new status. Blotter names and IDs: `TradePortalSteps`.
+  and looks in the blotter of the new status. Blotter names, IDs and row elements (each blotter has its own row test
+  ID: `new-today-row`, `validation-blotter-row`, `pending-approval-row`): `TradePortalSteps`.
 
 ### 3.2 API snippets
 

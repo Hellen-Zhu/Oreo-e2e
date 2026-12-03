@@ -1,7 +1,6 @@
 package com.example.module.oreo.glue.ui;
 
 import com.microsoft.playwright.Locator;
-import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.KeyboardModifier;
 import com.microsoft.playwright.options.MouseButton;
 import cucumber.api.Scenario;
@@ -19,8 +18,7 @@ import java.util.TreeSet;
 
 /**
  * The trade portal's blotters. A step names its blotter ({@code 'Validation'}, {@code 'Pending Approval'}, ...); the
- * trade is the row whose {@code id} cell shows exactly its ID, inside the blotter view {@code trade_portal.blotter_view}
- * of that blotter's ID.
+ * trade is the row of that blotter's row element whose {@code id} cell shows exactly its ID.
  */
 public class TradePortalSteps {
 
@@ -29,13 +27,23 @@ public class TradePortalSteps {
     /**
      * The blotters a trade is looked for in, by the name the steps give them, and their blotter IDs. A trade shows in
      * the blotters of its status (docs/standards/bdd-feature-implementation-standards.md, 3.1); a new blotter is one
-     * entry here.
+     * entry here and one in {@link #ROW_ELEMENTS}.
      */
     private static final Map<String, String> BLOTTER_IDS = Map.of(
             "New Today", "BLT-DEFAULT-NEW-TODAY",
             "Validation", "BLT-DEFAULT-VALIDATION",
             "Pending Approval", "OREO-SYSTEM-PENDING-APPROVAL",
             "Draft", "OREO-SYSTEM-DRAFT");
+
+    /**
+     * The element of each blotter's trade rows ({@code elements/pages/trade_portal_page.json}): every blotter has its
+     * own row test ID. The Draft blotter's is not known yet: no step looks for a row there (a Draft trade is checked on
+     * its detail page).
+     */
+    private static final Map<String, String> ROW_ELEMENTS = Map.of(
+            "New Today", "trade_portal.all_trades_blotter_row",
+            "Validation", "trade_portal.live_trades_blotter_row",
+            "Pending Approval", "trade_portal.pending_approval_blotter_row");
 
     private PlaywrightServiceResolver.Context ctx;
 
@@ -155,14 +163,22 @@ public class TradePortalSteps {
 
     // ── Private helpers ─────────────────────────────────────────────
 
-    /** The row of trade {@code tradeId} in blotter {@code blotter}: its {@code id} cell shows exactly the ID. */
+    /**
+     * The row of trade {@code tradeId} in blotter {@code blotter}: the blotter's row whose {@code id} cell shows exactly
+     * the ID. Two such rows fail when the row is used.
+     */
     private Locator tradeRow(String blotter, String tradeId) {
-        Locator idCell = ctx.getLocatorWithParam("trade_portal.blotter_cell", "id")
-                .getByText(tradeId, new Locator.GetByTextOptions().setExact(true));
-        return ctx.getLocatorWithParam("trade_portal.blotter_view", blotterId(blotter))
-                .getByRole(AriaRole.ROW)
-                .filter(new Locator.FilterOptions().setHas(idCell))
-                .first();
+        return ctx.rowWithCell(rowElement(blotter), "trade_portal.blotter_cell", "id", tradeId);
+    }
+
+    private static String rowElement(String blotter) {
+        blotterId(blotter);
+        String element = ROW_ELEMENTS.get(blotter);
+        if (element == null) {
+            throw new IllegalArgumentException("The rows of blotter '" + blotter + "' have no element yet: add its row"
+                    + " test ID to elements/pages/trade_portal_page.json and to TradePortalSteps.ROW_ELEMENTS");
+        }
+        return element;
     }
 
     private void assertTradeCell(String ctxKey, String blotter, String column, String expected) {
