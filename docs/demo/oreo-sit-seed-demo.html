@@ -260,7 +260,7 @@ body.script-only .pipe, body.script-only .stats, body.script-only .mock { displa
       <div class="say">
         <p>事件用例覆盖 <strong>10 类事件</strong>，在 FX_TRF 和 FX_PSCRIPT_TRF 两个产品上各做一遍，一共 20 个。每个用例都会先下一笔新的 live 交易，再在这笔交易上发事件；事件产生审批任务的，由 checker 自动审批，生成的子交易（比如 Allocation 拆出来的两笔）也一起记下来。</p>
         <p>事件的请求直接复用 <strong>E2E 正向用例的数据</strong>，不再维护第二份。比如 Allocation 在 E2E 里写的是“按名义本金 50% / 50% 拆分”，造数时会先读这笔交易的实际名义本金，换算成金额再发，和 E2E 的做法完全一致。</p>
-        <p>每个事件用例在 catalog 里都<strong>点名自己的 dat 文件</strong>，portfolio 来自它自己的文件；Step-in full / partial 也一样，放在事件这一组里一起跑、一起出报告。</p>
+        <p>每类事件在 catalog 里<strong>写一次自己的 dat 文件名</strong>（比如 <code>termination.dat</code>），每个产品从自己的 <code>seed/dat/&lt;composition&gt;/</code> 里取；某个用例要用别的文件才单独写。portfolio 来自它自己的文件；Step-in full / partial 也一样，放在事件这一组里一起跑、一起出报告。</p>
       </div>
       <div class="tbl"><table class="t">
         <thead><tr><th>事件</th><th>发送方式</th></tr></thead>
@@ -271,7 +271,7 @@ body.script-only .pipe, body.script-only .stats, body.script-only .mock { displa
           <tr><td>stepin-full · stepin-partial</td><td>用 Step-in 请求体直接下单</td></tr>
         </tbody>
       </table></div>
-      <div class="pit"><span class="tag">留意</span>一个事件用例如果没写 dat 文件名，工具会直接报错停下，而不是悄悄用这个产品新交易的 dat 文件下单。这是踩过一次坑之后加的保护。所有 seed 用例的 dat 都只从 <code>seed/dat</code> 取，从不借用 E2E 的 <code>data/dat</code>。</div>
+      <div class="pit"><span class="tag">留意</span>dat 文件按顺序取第一个写了的：用例自己的、事件的、setup 的（按产品）、最后是这个产品新交易的 <code>&lt;productId&gt;.dat</code>。所有 seed 用例的 dat 都只从 <code>seed/dat</code> 取，从不借用 E2E 的 <code>data/dat</code>（这是踩过一次坑之后加的保护）；每笔实际用了哪个文件，<code>seed-dats</code> 和 manifest 里都看得到。</div>
     </section>
 
     <section id="s4">
@@ -412,7 +412,7 @@ mvn -Ptest-data process-test-classes "-Dexec.args=seed-report 20261120-153000.."
       <div class="sec-head"><span class="sec-no">07</span><h2 class="sec">数据安全与质量</h2><span class="dur">1 分钟</span></div>
       <div class="say">
         <p><strong>真实数据不进代码库。</strong>trade ID、dat 文件在仓库里都是占位符，种子的 portfolio 仓库里根本没有；真实值只在公司副本或本地被 git 忽略的文件里。</p>
-        <p><strong>错了就早点停。</strong>清单里还写着 TODO 的值、没点名 dat 文件的事件用例、编号重复、找不到的产品，都会在下单前就报错，而不是造出一笔错误的单。</p>
+        <p><strong>错了就早点停。</strong>清单里还写着 TODO 的值、找不到的 dat 文件、编号重复、找不到的产品，都会在下单前就报错，而不是造出一笔错误的单。</p>
         <p><strong>离线就能检查。</strong>清单、catalog、报告和 dat 规则一共有 184 项离线检查，不连 SIT 就能跑，改动之后先过这一关。</p>
       </div>
     </section>

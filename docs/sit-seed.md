@@ -58,14 +58,14 @@ case sends of its own:
   ],
   "cases": {
     "SEED-TRADE-035": { "dat": "FX_TRF_METALS.dat" },
-    "SEED-EVENT-004": { "dat": "termination.dat", "eventRequest": { "<field every copy sends>": "<value>" } }
+    "SEED-EVENT-004": { "eventRequest": { "<field every copy sends>": "<value>" } }
   },
   "variants": {
     "stepin-full": { "setup": "trade-create-stepin-full" }
   },
   "eventSetup": "seed-event-trade",
   "events": {
-    "termination": { "case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001", "setup": "seed-termination-trade" },
+    "termination": { "case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001", "dat": "termination.dat" },
     "amendment": { "case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "via": "update" }
   }
 }
@@ -92,11 +92,13 @@ case sends of its own:
   (`basic.riskPortfolio`) are in its own file (next item), never here (`SeedDataTest`). No booking of the seed sends
   an entity (`basic.scbEntity`): neither the catalog nor the setup body has one (`SeedDataTest`). `dat` and `setup`
   replace the pair's. An event case (`SEED-EVENT-...`) books its trade with them too, and its `eventRequest` is
-  merged the same way over its event's request (the E2E case's): the fields one event booking needs of its own. Each
-  event books its own dat file, named after the event: `SEED-EVENT-004` (termination on FX_TRF) books
-  `seed/dat/FX_TRF/termination.dat`. Every event case names its file in its entry (`"dat": "termination.dat"`, a
-  file of `seed/dat/<C>/`); one that names none is refused (`SeedData.forEvent`) rather than booked with the pair's
-  new-trade file. Placeholders until exported from Cortex. Every case
+  merged the same way over its event's request (the E2E case's): the fields one event booking needs of its own.
+  **Dat file**, always a file of `seed/dat/<C>/`, never `data/dat`, the first given of: the case's own (`dat`
+  here), its event's (`events`), its body's (a seed setup's `dat`, by product: `eventSetup` below), the pair's
+  (`trades`, else `<productId>.dat`, the new trade's). The catalog gives each event its file, named after it:
+  `SEED-EVENT-004` (termination on FX_TRF) books `seed/dat/FX_TRF/termination.dat`, with no entry here; one case
+  that needs another names it. Placeholders until exported from Cortex. `seed-dats` and the manifest show the file
+  each case books. Every case
   listed must be a row of the features (`SeedDataTest`), and a value starting with `TODO`
   stops the catalog from loading. An event case books its new trade with the portfolios of its own file, and its
   event sends its E2E case's request. The manifest and the report carry the portfolio and risk portfolio each booking
@@ -123,27 +125,33 @@ case sends of its own:
   that gives either keeps it; `mifidExeTime` follows a given `effectiveTimestamp`.
 - **`variants`**: another body for any pair, by name (StepIn Full, StepIn Partial), the `variant` column. A step-in
   case (`SEED-STEPIN-001`) is booked with it and its own entry in `cases`: its dat file (`"dat": "stepin-full.dat"`,
-  a file of `seed/dat/<C>/`, required as for an event case), and the portfolio and risk portfolio of its own file.
+  as for an event case, without an event's), and the portfolio and risk portfolio of its own file.
 - **`events`**: sent on a new live trade of the pair with the request of an E2E positive case (`case`, the Outline's
   ID), the seed case's `eventRequest` over it, its shares of the notional (`[50%, 50%]`) sent as amounts of the live
   trade's notional as the E2E step sends them, and the checker approves the task when the event creates one. `setup`
   is the body of the new trade every case of the event books, in every composition (with the setup's `byProduct`):
-  one place, over the pair's `trades` entry, a case's own `setup` winning; none books the pair's. `via` is how it
+  one place, over the pair's `trades` entry, a case's own `setup` winning; none books the pair's. `dat` is the dat
+  file of each of its cases that names none, in its composition's folder (`termination.dat`). `via` is how it
   is sent: `trigger-event` (the default, `POST /trades/trigger-event`, its `tradeIds` replaced) or `update` (the
   amendment, `POST /trades/<id>/update`, its task read from `msg`). The pair's composition must be registered,
   because the case data is per composition.
 - **`eventSetup`** (optional): the `setup` of every event without its own, one place for all the events; an event's
   own `setup` wins over it, and a case's own over both. Trade and variant cases never book it. Its `byProduct` gives
-  each composition its body, the row's composition choosing: with `"eventSetup": "seed-event-trade"`,
-  `seed/setup/seed-event-trade.json` holds in `request` what every event trade sends, in `byProduct.FX_TRF` the TRF
-  trade of `SEED-EVENT-001` to `010` and in `byProduct.FX_PSCRIPT_TRF` the TRF Generic one of `011` to `020`. The
-  body names no product ID (the row's is set) and no portfolio (each case's own file gives it).
+  each composition its body, the row's composition choosing. The catalog's is `seed-event-trade`, which extends
+  `trade-create` and only names each composition's file (`docs/test-data.md`, "Setup data"):
+  `"FX_TRF": { "extends": "seed-trade-fx-trf" }` (the TRF trade of `SEED-EVENT-001` to `010`), `FX_PSCRIPT_TRF` the
+  TRF Generic one of `011` to `020`. A product's request is `seed/setup/seed-trade-<composition>.json`, the fields it
+  sends over `trade-create` and nothing else: no product ID (the row's is set), no portfolio (each case's own file
+  gives it), no real value. It may also name the dat file its trade is booked with, `"dat": "<file>.dat"` in
+  `seed/dat/<C>/`: the dat of every event case of the product whose case and event name none. A new product's
+  events are then one line in `seed-event-trade` and its file, with no entry in `cases`. An event case whose
+  product ID needs another body than its composition's names its own `setup` (`cases`).
 
 **A new product** is its Itradeable Type in `itradeableTypes` (when the composition is new), a row (next case ID,
 composition, product ID, taxonomy) in `seed_new_trades.feature`, plus its dat file in
-`seed/dat/<C>/` when the composition is not registered. **A new event** is an event in the catalog and its rows
-(next `SEED-EVENT` case ID, event, composition, product ID) in `seed_lifecycle_events.feature`; it needs a positive
-E2E case first.
+`seed/dat/<C>/` when the composition is not registered. **A new event** is an event in the catalog (with its `dat`,
+`<event>.dat` in each composition's folder) and its rows (next `SEED-EVENT` case ID, event, composition, product ID)
+in `seed_lifecycle_events.feature`; it needs a positive E2E case first.
 
 ## Run (company machine)
 

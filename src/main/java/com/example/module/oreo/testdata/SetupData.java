@@ -9,7 +9,8 @@ import java.util.Map;
  * A setup payload from {@code data/setup/<name>.json}: a body sent to prepare a case, or a mocked answer.
  * {@link #request()} / {@link #response()} fail when the file has no such part; {@link #hasRequest()} /
  * {@link #hasResponse()} are for a caller to whom the part is optional. Its {@code byProduct} (composition -> request)
- * is what {@link #forProduct} merges over the request for a product.
+ * is what {@link #forProduct} merges over the request for a product. A setup of the SIT seed ({@code seed/setup/})
+ * may name the dat file its trade is booked with ({@link #dat()}), its own or a product's.
  */
 public final class SetupData {
 
@@ -18,12 +19,19 @@ public final class SetupData {
     private final ObjectNode request;
     private final ObjectNode response;
     private final Map<String, ObjectNode> byProduct;
+    private final String dat;
+    private final Map<String, String> byProductDat;
 
     SetupData(String name, String path, ObjectNode request, ObjectNode response) {
         this(name, path, request, response, Map.of());
     }
 
     SetupData(String name, String path, ObjectNode request, ObjectNode response, Map<String, ObjectNode> byProduct) {
+        this(name, path, request, response, byProduct, null, Map.of());
+    }
+
+    SetupData(String name, String path, ObjectNode request, ObjectNode response, Map<String, ObjectNode> byProduct,
+              String dat, Map<String, String> byProductDat) {
         this.name = name;
         this.path = path;
         this.request = request == null ? null : request.deepCopy();
@@ -31,17 +39,28 @@ public final class SetupData {
         Map<String, ObjectNode> copy = new LinkedHashMap<>();
         byProduct.forEach((product, over) -> copy.put(product, over.deepCopy()));
         this.byProduct = Map.copyOf(copy);
+        this.dat = dat;
+        this.byProductDat = Map.copyOf(byProductDat);
     }
 
     /**
      * This setup data for composition {@code product} ({@code FX_TRF}): its {@code byProduct} request of that product
-     * merged over the request; this setup data itself when it has none, or when {@code product} is null.
+     * merged over the request, and the product's dat file over the setup's; this setup data itself when it has
+     * neither, or when {@code product} is null.
      */
     public SetupData forProduct(String product) {
         ObjectNode over = product == null ? null : byProduct.get(product);
-        if (over == null) return this;
-        return new SetupData(name, path, request == null ? over : JsonLayers.merge(request, over), response);
+        String productDat = product == null ? null : byProductDat.get(product);
+        if (over == null && productDat == null) return this;
+        ObjectNode merged = over == null ? request : request == null ? over : JsonLayers.merge(request, over);
+        return new SetupData(name, path, merged, response, Map.of(), productDat != null ? productDat : dat, Map.of());
     }
+
+    /**
+     * The dat file a trade of this setup is booked with, a file name of the SIT seed's {@code seed/dat/<C>/}
+     * ({@code FX_TRF.dat}), or {@code null}: only the seed's setups give one, and only the seed reads it.
+     */
+    public String dat() { return dat; }
 
     public String name() { return name; }
 
@@ -60,6 +79,8 @@ public final class SetupData {
     ObjectNode responseNode() { return response; }
 
     Map<String, ObjectNode> byProductNodes() { return byProduct; }
+
+    Map<String, String> byProductDats() { return byProductDat; }
 
     /** {@code child} merged over {@code parent}: a product's request along an {@code extends} chain. */
     static ObjectNode over(ObjectNode parent, ObjectNode child) {

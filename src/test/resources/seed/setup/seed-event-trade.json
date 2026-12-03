@@ -1,14 +1,8 @@
 {
-  "_comment": "The new live trade each lifecycle event of the SIT seed is booked on (seed/catalog.json eventSetup, docs/sit-seed.md): trade-create, with each composition's own fields in byProduct, the row's composition choosing. No product ID (the row's is set), no portfolio or risk portfolio (each case's own file, seed/cases/<case ID>.json, gives them) and no real value: placeholders only, as in trade-create. Only the seed reads it.",
+  "_comment": "The new live trade each lifecycle event of the SIT seed is booked on (seed/catalog.json eventSetup, docs/sit-seed.md): trade-create, with each composition's own request, the row's composition choosing. byProduct only names the file that holds a composition's request (seed-trade-<composition>.json, a request only); a new product is one line here and its file. No product ID (the row's is set), no portfolio or risk portfolio (each case's own file, seed/cases/<case ID>.json, gives them) and no real value. Only the seed reads it.",
   "extends": "trade-create",
   "byProduct": {
-    "FX_TRF": {
-      "_comment": "The TRF trade of SEED-EVENT-001 to 010: the fields the TRF request sends over trade-create (from a booking on the page with DevTools open). Empty: trade-create's body.",
-      "request": {}
-    },
-    "FX_PSCRIPT_TRF": {
-      "_comment": "The TRF Generic trade of SEED-EVENT-011 to 020: the fields the TRF Generic request sends over trade-create (from a booking on the page with DevTools open). Empty: trade-create's body.",
-      "request": {}
-    }
+    "FX_TRF": { "extends": "seed-trade-fx-trf" },
+    "FX_PSCRIPT_TRF": { "extends": "seed-trade-fx-pscript-trf" }
   }
 }

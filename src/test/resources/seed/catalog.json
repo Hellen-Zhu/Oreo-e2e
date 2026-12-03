@@ -1,5 +1,5 @@
 {
-  "_comment": "The SIT seed's catalog (docs/sit-seed.md), read by SeedData. The seed features name each booking by composition and product ID. itradeableTypes: the Excel's full Itradeable Type (column E) of each composition the seed books, one to one ({\"<composition>\": \"<Itradeable Type>\"}). trades: a list of {composition, productId, taxonomy, dat, setup} for a pair (or a pair with one taxonomy) whose dat file name or body is not the default (a registered composition's dat is data/dat/<C>/<C>.dat, any other's seed/dat/<C>/<productId>.dat; the body is data/setup/trade-create). cases: by seed case ID (SEED-TRADE-001, SEED-EVENT-001), {request, eventRequest, dat, setup} for that case alone, over trades; request is merged over the setup body (the portfolio and risk portfolio of the case), eventRequest over an event case's event request. variants: another body for a pair, by name. events: the E2E Outline whose positive case's request books the event, via trigger-event (the default) or update (the amendment), and setup, the body of the trade its cases book. eventSetup (optional): that body for every event without a setup of its own; a case's own setup wins over both.",
+  "_comment": "The SIT seed's catalog (docs/sit-seed.md), read by SeedData. The seed features name each booking by composition and product ID. itradeableTypes: the Excel's full Itradeable Type (column E) of each composition the seed books, one to one ({\"<composition>\": \"<Itradeable Type>\"}). trades: a list of {composition, productId, taxonomy, dat, setup} for a pair (or a pair with one taxonomy) whose dat file name or body is not the default (a registered composition's dat is data/dat/<C>/<C>.dat, any other's seed/dat/<C>/<productId>.dat; the body is data/setup/trade-create). cases: by seed case ID (SEED-TRADE-001, SEED-EVENT-001), {request, eventRequest, dat, setup} for that case alone, over trades; request is merged over the setup body (the portfolio and risk portfolio of the case), eventRequest over an event case's event request. variants: another body for a pair, by name. events: the E2E Outline whose positive case's request books the event, via trigger-event (the default) or update (the amendment), setup, the body of the trade its cases book, and dat, the dat file of each of its cases that names none. eventSetup (optional): that body for every event without a setup of its own; a case's own setup wins over both. A dat file is always in seed/dat/<C>/: a case's, else its event's, else its body's (a seed setup's dat, by product), else the pair's (<productId>.dat).",
   "itradeableTypes": {
     "FXBO":            "Cortex.FX.FXStructured.Tradeable.FXBO",
     "FXStructure":     "Cortex.FX.FXStructured.Tradeable.FXStructure",
@@ -22,28 +22,8 @@
   },
   "trades": [],
   "cases": {
-    "_comment": "Per seed case, only what every copy shares: dat (its own dat file, in seed/dat/<C>/; an event or step-in case must name one), setup (another body), request and eventRequest (fields every copy sends, over the setup body and over its event's request). A case's SIT values, its portfolio and risk portfolio among them, are its own file, seed/cases/<case ID>.json (git-ignored), merged over its entry; never put them in here. A booking whose file is missing or gives no basic.portfolioId and basic.riskPortfolio is refused. A case with nothing here has no entry. A step-in case (SEED-STEPIN-001) is booked with its variant's body; an event case books its trade, then its event with its E2E case's request.",
+    "_comment": "Per seed case, only what every copy shares: dat (its own dat file, in seed/dat/<C>/, over its event's, its body's and the pair's), setup (another body), request and eventRequest (fields every copy sends, over the setup body and over its event's request). A case's SIT values, its portfolio and risk portfolio among them, are its own file, seed/cases/<case ID>.json (git-ignored), merged over its entry; never put them in here. A booking whose file is missing or gives no basic.portfolioId and basic.riskPortfolio is refused. A case with nothing here has no entry. A step-in case (SEED-STEPIN-001) is booked with its variant's body; an event case books its trade, then its event with its E2E case's request.",
     "SEED-TRADE-008": { "dat": "FX_BO_MULTIDIGI_Precious.dat" },
-    "SEED-EVENT-001": { "dat": "allocation-full.dat" },
-    "SEED-EVENT-002": { "dat": "amendment.dat" },
-    "SEED-EVENT-003": { "dat": "withdrawal.dat" },
-    "SEED-EVENT-004": { "dat": "termination.dat" },
-    "SEED-EVENT-005": { "dat": "remaining-party-full.dat" },
-    "SEED-EVENT-006": { "dat": "remaining-party-partial.dat" },
-    "SEED-EVENT-007": { "dat": "step-out-full.dat" },
-    "SEED-EVENT-008": { "dat": "step-out-partial.dat" },
-    "SEED-EVENT-009": { "dat": "partial-termination.dat" },
-    "SEED-EVENT-010": { "dat": "portfolio-reassignment.dat" },
-    "SEED-EVENT-011": { "dat": "allocation-full.dat" },
-    "SEED-EVENT-012": { "dat": "amendment.dat" },
-    "SEED-EVENT-013": { "dat": "withdrawal.dat" },
-    "SEED-EVENT-014": { "dat": "termination.dat" },
-    "SEED-EVENT-015": { "dat": "remaining-party-full.dat" },
-    "SEED-EVENT-016": { "dat": "remaining-party-partial.dat" },
-    "SEED-EVENT-017": { "dat": "step-out-full.dat" },
-    "SEED-EVENT-018": { "dat": "step-out-partial.dat" },
-    "SEED-EVENT-019": { "dat": "partial-termination.dat" },
-    "SEED-EVENT-020": { "dat": "portfolio-reassignment.dat" },
     "SEED-STEPIN-001": { "dat": "stepin-full.dat" },
     "SEED-STEPIN-002": { "dat": "stepin-partial.dat" }
   },
@@ -53,15 +33,15 @@
   },
   "eventSetup": "seed-event-trade",
   "events": {
-    "allocation-full": { "case": "TC-TRADE-ALLOCATION-<product_type>-API-001" },
-    "amendment": { "case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "via": "update" },
-    "withdrawal": { "case": "TC-TRADE-CANCELLATION-<product_type>-API-001" },
-    "termination": { "case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001" },
-    "remaining-party-full": { "case": "TC-TRADE-NOVATION-REMAINING-<product_type>-API-001" },
-    "remaining-party-partial": { "case": "TC-TRADE-PARTIAL-NOVATION-REMAINING-<product_type>-API-001" },
-    "step-out-full": { "case": "TC-TRADE-STEP-OUT-FULL-<product_type>-API-001" },
-    "step-out-partial": { "case": "TC-TRADE-STEP-OUT-PARTIAL-<product_type>-API-001" },
-    "partial-termination": { "case": "TC-TRADE-PARTIAL-TERMINATION-<product_type>-API-001" },
-    "portfolio-reassignment": { "case": "TC-TRADE-PORTFOLIO-REASSIGNMENT-<product_type>-API-001" }
+    "allocation-full": { "case": "TC-TRADE-ALLOCATION-<product_type>-API-001", "dat": "allocation-full.dat" },
+    "amendment": { "case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "via": "update", "dat": "amendment.dat" },
+    "withdrawal": { "case": "TC-TRADE-CANCELLATION-<product_type>-API-001", "dat": "withdrawal.dat" },
+    "termination": { "case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001", "dat": "termination.dat" },
+    "remaining-party-full": { "case": "TC-TRADE-NOVATION-REMAINING-<product_type>-API-001", "dat": "remaining-party-full.dat" },
+    "remaining-party-partial": { "case": "TC-TRADE-PARTIAL-NOVATION-REMAINING-<product_type>-API-001", "dat": "remaining-party-partial.dat" },
+    "step-out-full": { "case": "TC-TRADE-STEP-OUT-FULL-<product_type>-API-001", "dat": "step-out-full.dat" },
+    "step-out-partial": { "case": "TC-TRADE-STEP-OUT-PARTIAL-<product_type>-API-001", "dat": "step-out-partial.dat" },
+    "partial-termination": { "case": "TC-TRADE-PARTIAL-TERMINATION-<product_type>-API-001", "dat": "partial-termination.dat" },
+    "portfolio-reassignment": { "case": "TC-TRADE-PORTFOLIO-REASSIGNMENT-<product_type>-API-001", "dat": "portfolio-reassignment.dat" }
   }
 }

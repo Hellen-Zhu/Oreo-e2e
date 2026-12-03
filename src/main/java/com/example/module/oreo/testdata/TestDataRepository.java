@@ -43,7 +43,9 @@ public final class TestDataRepository {
     /** A rule path that starts at a shared part: {@code {basic}.dealDate}, {@code {instrument}} (the whole part). */
     private static final Pattern PART_NAME = Pattern.compile("[A-Za-z0-9_-]+");
     private static final Pattern PART_RULE = Pattern.compile("\\{([A-Za-z0-9_-]+)}([.\\[].*)?");
-    private static final Set<String> SETUP_KEYS = Set.of("extends", "request", "response", "byProduct");
+    private static final Set<String> SETUP_KEYS = Set.of("extends", "request", "response", "byProduct", "dat");
+    /** The SIT seed's root ({@code SeedData}): only its setups, {@code seed/setup/}, name a dat file. */
+    private static final String SEED_ROOT = "seed/";
     private static final Pattern SETUP_NAME = Pattern.compile("[a-z0-9][a-z0-9-]*");
     /** A {@code use} entry {@code setup/<name>}: the request of setup data {@code <name>} as a block. */
     static final String SETUP_USE = "setup/";
@@ -661,22 +663,64 @@ public final class TestDataRepository {
         JsonNode parentNames = file.get("extends");
         ObjectNode parentRequest = null;
         ObjectNode parentResponse = null;
+        String dat = null;
         Map<String, ObjectNode> byProduct = new LinkedHashMap<>();
+        Map<String, String> byProductDat = new LinkedHashMap<>();
         if (parentNames != null) {
             chain.add(name);
             for (JsonNode parentName : parentNames.isArray() ? parentNames : List.of(parentNames)) {
                 SetupData parent = resolveSetup(parentName.asText(), chain);
                 parentRequest = under(parentRequest, parent.requestNode());
                 parentResponse = under(parentResponse, parent.responseNode());
+                if (parent.dat() != null) dat = parent.dat();
                 parent.byProductNodes().forEach((product, over) -> byProduct.merge(product, over, SetupData::over));
+                byProductDat.putAll(parent.byProductDats());
             }
             chain.removeLast();
         }
-        file.path("byProduct").properties().forEach(e ->
-                byProduct.merge(e.getKey(), (ObjectNode) e.getValue().get("request"), SetupData::over));
+        for (Map.Entry<String, JsonNode> e : file.path("byProduct").properties()) {
+            ProductPart part = productPart(name, path, e.getKey(), e.getValue(), chain);
+            if (part.request() != null) byProduct.merge(e.getKey(), part.request(), SetupData::over);
+            if (part.dat() != null) byProductDat.put(e.getKey(), part.dat());
+        }
         request = under(parentRequest, request);
         response = under(parentResponse, response);
-        return new SetupData(name, path, request, response, byProduct);
+        if (file.hasNonNull("dat")) dat = file.get("dat").asText();
+        return new SetupData(name, path, request, response, byProduct, dat, byProductDat);
+    }
+
+    /** A product's own request ({@code null}: none) and dat file ({@code null}: the setup's) in a setup. */
+    private record ProductPart(ObjectNode request, String dat) {}
+
+    /**
+     * Product {@code product}'s own part in setup {@code name}: the requests of the setups its {@code extends} names
+     * (each with its own chain, a list merged in order), then its own {@code request} over them; its dat file the
+     * same way, the last one given. A setup named there holds one product's request and dat file: it has no
+     * {@code byProduct} of its own.
+     */
+    private ProductPart productPart(String name, String path, String product, JsonNode entry, List<String> chain) {
+        String where = "byProduct." + product;
+        ObjectNode request = null;
+        String dat = null;
+        JsonNode names = entry.get("extends");
+        if (names != null) {
+            chain.add(name);
+            for (JsonNode productSetup : names.isArray() ? names : List.of(names)) {
+                SetupData from = resolveSetup(productSetup.asText(), chain);
+                if (!from.byProductNodes().isEmpty() || !from.byProductDats().isEmpty()) {
+                    throw error(path, where + ".extends", "'" + productSetup.asText() + "' has a byProduct: a setup"
+                            + " named here holds the product's request only");
+                }
+                if (!from.hasRequest()) {
+                    throw error(path, where + ".extends", "'" + productSetup.asText() + "' has no request");
+                }
+                request = under(request, from.requestNode());
+                if (from.dat() != null) dat = from.dat();
+            }
+            chain.removeLast();
+        }
+        if (entry.hasNonNull("dat")) dat = entry.get("dat").asText();
+        return new ProductPart(under(request, objectOrNull(entry.get("request"))), dat);
     }
 
     private String setupPath(String name) {
@@ -702,15 +746,8 @@ public final class TestDataRepository {
 
     private static void validateSetup(ObjectNode setup, String path) {
         checkKeys(setup, SETUP_KEYS, path, "");
-        JsonNode parent = setup.get("extends");
-        boolean names = parent != null && parent.isArray() && !parent.isEmpty();
-        if (names) {
-            for (JsonNode name : parent) names &= name.isTextual();
-        }
-        if (parent != null && !parent.isTextual() && !names) {
-            throw error(path, "extends", "must be the name of another setup file, without .json, or a list of them"
-                    + " (merged in order)");
-        }
+        checkExtends(setup.get("extends"), path, "extends");
+        checkDat(setup.get("dat"), path, "dat");
         for (String key : List.of("request", "response")) {
             JsonNode part = setup.get(key);
             if (part == null) continue;
@@ -733,12 +770,47 @@ public final class TestDataRepository {
                         + SeedData.CATALOG + " itradeableTypes");
             }
             requireObject(entry.getValue(), path, where);
-            checkKeys((ObjectNode) entry.getValue(), Set.of("request"), path, where);
+            checkKeys((ObjectNode) entry.getValue(), Set.of("extends", "request", "dat"), path, where);
+            JsonNode parents = entry.getValue().get("extends");
+            checkExtends(parents, path, where + ".extends");
+            JsonNode dat = entry.getValue().get("dat");
+            checkDat(dat, path, where + ".dat");
             JsonNode request = entry.getValue().get("request");
-            if (request == null || !request.isObject()) {
+            if (request == null && parents == null && dat == null) {
+                throw error(path, where, "gives a request (what this product sends differently), the setup file that"
+                        + " holds it (extends) or its dat file");
+            }
+            if (request == null) continue;
+            if (!request.isObject()) {
                 throw error(path, where + ".request", "must be a JSON object: what this product sends differently");
             }
             checkValues(request, path, where + ".request");
+        }
+    }
+
+    /** {@code dat}, when given: a dat file name of the seed's {@code seed/dat/<C>/}, in a seed setup only. */
+    private static void checkDat(JsonNode dat, String path, String where) {
+        if (dat == null) return;
+        if (!path.startsWith(SEED_ROOT)) {
+            throw error(path, where, "only a setup of the SIT seed (" + SEED_ROOT + "setup/) names a dat file");
+        }
+        try {
+            ProductDatFiles.checkFileName(dat.isTextual() ? dat.asText() : null);
+        } catch (IllegalArgumentException e) {
+            throw error(path, where, "'" + dat + "' is not a dat file name: a file of the seed's " + SEED_ROOT
+                    + "dat/<composition>/, such as FX_TRF.dat, without a folder");
+        }
+    }
+
+    /** {@code extends}, when given: the name of another setup file, or a non-empty list of them. */
+    private static void checkExtends(JsonNode parent, String path, String where) {
+        boolean names = parent != null && parent.isArray() && !parent.isEmpty();
+        if (names) {
+            for (JsonNode name : parent) names &= name.isTextual();
+        }
+        if (parent != null && !parent.isTextual() && !names) {
+            throw error(path, where, "must be the name of another setup file, without .json, or a list of them"
+                    + " (merged in order)");
         }
     }
 

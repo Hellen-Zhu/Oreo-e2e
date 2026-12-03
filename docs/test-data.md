@@ -186,8 +186,14 @@ them merged in order, each over the one before, all merged under this one, their
 asks `hasRequest()` / `hasResponse()` only when the part is optional. `byProduct` gives a product (a composition of
 `ProductDatFiles`, or one the SIT seed books: `seed/catalog.json` `itradeableTypes`) its own values: `"byProduct": { "FX_TRF": { "request": { "basic": { "portfolioId": "..." } } } }`,
 a `request` only, merged over the whole chain's request for that product (`SetupData.forProduct`), each file's
-`byProduct` over its parents' product by product. The trade preconditions (`a live '<product_type>' trade is created
-via api`, the UI provisioning steps), `set multi-part form parameter ... for product ...`, a case's
+`byProduct` over its parents' product by product. A product whose request is long keeps it in a file of its own,
+which its entry names: `"FX_TRF": { "extends": "seed-trade-fx-trf" }` (a name or a list, as a setup's `extends`; the
+entry's own `request`, if any, over it). That file is a setup holding one product's request (its own `extends` chain
+included), never a `byProduct`. A setup of the SIT seed (`seed/setup/` only) may also name the dat file its trade is
+booked with, `"dat": "<file>.dat"`: its own, or a product's (in its entry or in the file the entry extends), along
+the `extends` chain as the request (`SetupData.dat()`, `docs/sit-seed.md`).
+The trade preconditions (`a live '<product_type>' trade is created via api`, the UI provisioning steps),
+`set multi-part form parameter ... for product ...`, a case's
 `use: ["setup/<name>"]` (the case's product) and the SIT seed (the booking's composition) take it; a step that names
 no product sends the request as it is. `trade-create` gives each composition of the seed the portfolio and risk
 portfolio of one of its seed cases (placeholders here, the case's own file on the company copy; no entity: the seed

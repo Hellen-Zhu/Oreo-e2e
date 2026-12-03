@@ -1,0 +1,4 @@
+{
+  "_comment": "The TRF trade (composition FX_TRF) the seed books, SEED-EVENT-001 to 010 among them: the fields its request sends over trade-create, from a booking on the page with DevTools open. No product ID, portfolio or real value. Empty: trade-create's body.",
+  "request": {}
+}

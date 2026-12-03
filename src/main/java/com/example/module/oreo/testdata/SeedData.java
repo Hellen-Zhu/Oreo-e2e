@@ -66,7 +66,9 @@ import java.util.regex.Pattern;
  *       posted to the trade's update path). The pair's composition must be registered: the case's product. Its
  *       {@code "setup"} is the body of the trade every case of the event books (over the pair's; a case's own
  *       {@code setup} wins), one place for all its compositions; the catalog's {@code eventSetup}, that of every
- *       event without one, one place for all the events.</li>
+ *       event without one, one place for all the events. An event case books the dat file it names, else its
+ *       event's ({@code "dat"}), else its body's for its composition (a seed setup's {@code dat}, its own or by
+ *       product), else the pair's ({@code <productId>.dat}); a variant case the same, without the event's.</li>
  * </ul>
  */
 public final class SeedData {
@@ -108,9 +110,10 @@ public final class SeedData {
 
     /**
      * A lifecycle event of the catalog, booked with the request of the E2E case {@code caseId} through {@code via}
-     * on a trade of body {@code setup}: its own, else the catalog's {@code eventSetup} ({@code null}: the pair's).
+     * on a trade of body {@code setup}: its own, else the catalog's {@code eventSetup} ({@code null}: the pair's);
+     * {@code dat}, the dat file each of its cases books that names none ({@code null}: its body's, else the pair's).
      */
-    public record Event(String name, String caseId, String via, String setup) {}
+    public record Event(String name, String caseId, String via, String setup, String dat) {}
 
     /** An event sent to {@code POST /trades/trigger-event}, its {@code tradeIds} replaced: the default. */
     public static final String TRIGGER_EVENT = "trigger-event";
@@ -401,7 +404,9 @@ public final class SeedData {
             throw new IllegalStateException(at + ": \"via\" is " + TRIGGER_EVENT + " (the default) or " + UPDATE);
         }
         String setup = text(node, "setup");
-        return new Event(name, caseId, via, setup != null ? setup : eventSetup);
+        String dat = text(node, "dat");
+        if (dat != null) checkDat(at, dat);
+        return new Event(name, caseId, via, setup != null ? setup : eventSetup, dat);
     }
 
     /** {@link #trade(String, String, String, String)} with no taxonomy. */
@@ -417,46 +422,34 @@ public final class SeedData {
      */
     public Trade forCase(String caseId, String composition, String productId, String taxonomy) {
         checkCase(caseId);
-        return resolve(caseId, composition, productId, taxonomy, null, null);
+        return resolve(caseId, composition, productId, taxonomy, null, null, null, false);
     }
 
     /**
-     * What seed case {@code caseId} books its event {@code event} on: {@link #forCase}, whose dat file is the one the
-     * case names in {@code cases} ({@code dat}, under {@code seed/dat/<C>/}), and whose body is the event's
-     * {@code setup}, else the catalog's {@code eventSetup}, when there is one (a case's own {@code setup} wins). An
-     * event case must name a dat file: without it the booking would take the pair's new-trade file,
-     * {@code <productId>.dat}.
+     * What seed case {@code caseId} books its event {@code event} on: {@link #forCase}, whose body is the event's
+     * {@code setup}, else the catalog's {@code eventSetup}, when there is one (a case's own {@code setup} wins), and
+     * whose dat file ({@code seed/dat/<C>/}) is the one the case names in {@code cases} ({@code dat}), else the
+     * event's ({@code events}), else its body's for its composition ({@link SetupData#dat()}), else the pair's
+     * ({@code trades}, {@code <productId>.dat}).
      *
-     * @throws IllegalStateException when the event is not one, the case names no dat file, or as {@link #forCase}
+     * @throws IllegalStateException when the event is not one, or as {@link #forCase}
      */
     public Trade forEvent(String caseId, String event, String composition, String productId) {
         Event e = event(event);
-        requireDat(caseId, "event case", event, composition);
         checkCase(caseId);
-        return resolve(caseId, composition, productId, null, null, e.setup());
+        return resolve(caseId, composition, productId, null, null, e.setup(), e.dat(), true);
     }
 
     /**
      * What seed case {@code caseId} books as variant {@code variant} (stepin-full, ...): the variant's body with the
-     * case's fields merged over it and the dat file the case names ({@code dat}, under {@code seed/dat/<C>/}), as
-     * {@link #forEvent}.
+     * case's fields merged over it; its dat file the one the case names ({@code dat}, under {@code seed/dat/<C>/}),
+     * else the body's, else the pair's, as {@link #forEvent}.
      *
-     * @throws IllegalStateException when the variant is not one, the case names no dat file, or as {@link #forCase}
+     * @throws IllegalStateException when the variant is not one, or as {@link #forCase}
      */
     public Trade forVariant(String caseId, String variant, String composition, String productId) {
         checkCase(caseId);
-        requireDat(caseId, "variant case", variant, composition);
-        return resolve(caseId, composition, productId, null, variant, null);
-    }
-
-    /** Refuses case {@code caseId} when it names no dat file: it would take the pair's new-trade one. */
-    private void requireDat(String caseId, String kind, String what, String composition) {
-        CaseEntry entry = cases.get(caseId);
-        if (entry == null || entry.dat() == null) {
-            throw new IllegalStateException("[Seed] " + kind + " " + caseId + " (" + what + " on " + composition
-                    + ") names no dat file in " + CATALOG + " cases: give it \"dat\": \"<file>.dat\", a file of "
-                    + SEED_DAT_DIR + composition + "/");
-        }
+        return resolve(caseId, composition, productId, null, variant, null, null, true);
     }
 
     /**
@@ -468,12 +461,17 @@ public final class SeedData {
      *         or the catalog has no such variant
      */
     public Trade trade(String composition, String productId, String taxonomy, String variant) {
-        return resolve(null, composition, productId, taxonomy, variant, null);
+        return resolve(null, composition, productId, taxonomy, variant, null, null, false);
     }
 
-    /** The booking; its body: the case's {@code setup}, else the event's, else the variant's, else the pair's. */
+    /**
+     * The booking; its body: the case's {@code setup}, else the event's, else the variant's, else the pair's. Its dat
+     * file, in {@code seed/dat/<C>/} and never {@code data/dat}: the case's, else {@code eventDat}, else (when
+     * {@code datFromBody}: an event or a variant) its body's for its composition, else the pair's ({@code trades}),
+     * else {@code <productId>.dat}.
+     */
     private Trade resolve(String caseId, String composition, String productId, String taxonomy, String variant,
-                          String eventSetup) {
+                          String eventSetup, String eventDat, boolean datFromBody) {
         String at = "[Seed] " + key(composition, productId, taxonomy);
         id(at, "composition", composition);
         id(at, "productId", productId);
@@ -491,11 +489,13 @@ public final class SeedData {
             if (setup == null) throw new IllegalStateException(at + ": no variant '" + variant + "' in " + CATALOG);
         }
         if (eventSetup != null) setup = eventSetup;
-        String dat = override == null ? null : override.dat();
         CaseEntry entry = caseId == null ? null : cases.get(caseId);
         if (entry != null && entry.setup() != null) setup = entry.setup();
         ProductDatFiles registered = registered(composition);
-        if (entry != null && entry.dat() != null) dat = entry.dat();
+        String dat = entry == null ? null : entry.dat();
+        if (dat == null) dat = eventDat;
+        if (dat == null && datFromBody) dat = setup(setup).forProduct(composition).dat();
+        if (dat == null && override != null) dat = override.dat();
         String path = SEED_DAT_DIR + composition + "/" + (dat == null ? productId + ".dat" : dat);  // never data/dat
         if (entry == null) entry = NO_LOCAL;
         CaseEntry own = caseId == null ? NO_LOCAL : local(caseId);           // the real SIT values, over the entry

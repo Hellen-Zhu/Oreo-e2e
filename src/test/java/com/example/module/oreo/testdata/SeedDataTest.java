@@ -9,6 +9,7 @@ import org.junit.rules.TemporaryFolder;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -269,22 +270,23 @@ public class SeedDataTest {
     }
 
     @Test
-    public void anEventBooksTheDatFileItsCaseNamesNeverTheE2eOne() {
+    public void anEventCaseBooksItsOwnDatFileElseItsEventsElseThePairsNeverTheE2eOne() {
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
-                 "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001"}},
-                 "cases": {"SEED-EVENT-004": {"dat": "termination.dat"},
+                 "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001",
+                                            "dat": "termination.dat"},
+                            "withdrawal": {"case": "TC-TRADE-CANCELLATION-<product_type>-API-001"}},
+                 "cases": {"SEED-EVENT-005": {"dat": "own.dat"},
                            "SEED-EVENT-009": {"request": {"basic": {"portfolioId": "EXAMPLE_PORTFOLIO_E"}}}}}"""));
-        assertEquals("seed/dat/FX_TRF/termination.dat",
-                catalog.forEvent("SEED-EVENT-004", "termination", "FX_TRF", "FX_TRF").dat());
-        for (String caseId : List.of("SEED-EVENT-009", "SEED-EVENT-010")) {
-            try {
-                catalog.forEvent(caseId, "termination", "FX_TRF", "FX_TRF");
-                fail(caseId + ": an event case naming no dat file is refused, never booked with data/dat");
-            } catch (IllegalStateException e) {
-                assertTrue(e.getMessage(), e.getMessage().contains("names no dat file"));
-            }
+        assertEquals("termination.dat", catalog.event("termination").dat());
+        for (String caseId : List.of("SEED-EVENT-004", "SEED-EVENT-009")) {
+            assertEquals(caseId + ": its event's", "seed/dat/FX_TRF/termination.dat",
+                    catalog.forEvent(caseId, "termination", "FX_TRF", "FX_TRF").dat());
         }
+        assertEquals("a case's own wins", "seed/dat/FX_TRF/own.dat",
+                catalog.forEvent("SEED-EVENT-005", "termination", "FX_TRF", "FX_TRF").dat());
+        assertEquals("none given: the pair's, the seed's own, never data/dat", "seed/dat/FX_TRF/FX_TRF.dat",
+                catalog.forEvent("SEED-EVENT-003", "withdrawal", "FX_TRF", "FX_TRF").dat());
         try {
             catalog.forEvent("SEED-EVENT-004", "no-such-event", "FX_TRF", "FX_TRF");
             fail("an unknown event is refused");
@@ -352,6 +354,48 @@ public class SeedDataTest {
     }
 
     @Test
+    public void anEventOrVariantCaseWithoutADatFileBooksItsEventsElseItsBodys() throws IOException {
+        Path classpath = tmp.newFolder("classpath").toPath();
+        Path body = classpath.resolve("seed/setup/seed-test-event-body.json");
+        Files.createDirectories(body.getParent());
+        Files.writeString(body, """
+                {"extends": "trade-create", "dat": "all-events.dat",
+                 "byProduct": {"FX_TRF": {"dat": "trf-event.dat"}}}""");
+        ClassLoader previous = Thread.currentThread().getContextClassLoader();
+        Thread.currentThread().setContextClassLoader(
+                new URLClassLoader(new URL[] {classpath.toUri().toURL()}, getClass().getClassLoader()));
+        try {
+            SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
+                    {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF",
+                                         "FX_PSCRIPT_TRF": "Cortex.Finance.Tradeable.PayoffScript.Ctrl.TRFGeneric"},
+                     "eventSetup": "seed-test-event-body",
+                     "variants": {"stepin-full": {"setup": "seed-test-event-body"}},
+                     "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001"},
+                                "withdrawal": {"case": "TC-TRADE-CANCELLATION-<product_type>-API-001",
+                                               "setup": "trade-create"},
+                                "allocation-full": {"case": "TC-TRADE-ALLOCATION-<product_type>-API-001",
+                                                    "dat": "allocation-full.dat"}},
+                     "cases": {"SEED-EVENT-005": {"dat": "own.dat"}}}"""));
+            assertEquals("its product's", "seed/dat/FX_TRF/trf-event.dat",
+                    catalog.forEvent("SEED-EVENT-004", "termination", "FX_TRF", "FX_TRF").dat());
+            assertEquals("the body's own, for a product without one", "seed/dat/FX_PSCRIPT_TRF/all-events.dat",
+                    catalog.forEvent("SEED-EVENT-014", "termination", "FX_PSCRIPT_TRF", "FX_PSCRIPT").dat());
+            assertEquals("a case's own wins", "seed/dat/FX_TRF/own.dat",
+                    catalog.forEvent("SEED-EVENT-005", "termination", "FX_TRF", "FX_TRF").dat());
+            assertEquals("a variant's body too", "seed/dat/FX_TRF/trf-event.dat",
+                    catalog.forVariant("SEED-STEPIN-001", "stepin-full", "FX_TRF", "FX_TRF").dat());
+            assertEquals("a new trade never takes it", "seed/dat/FX_TRF/FX_TRF.dat",
+                    catalog.forCase("SEED-TRADE-035", "FX_TRF", "FX_TRF", null).dat());
+            assertEquals("an event's own over its body's", "seed/dat/FX_TRF/allocation-full.dat",
+                    catalog.forEvent("SEED-EVENT-001", "allocation-full", "FX_TRF", "FX_TRF").dat());
+            assertEquals("a body without one: the pair's", "seed/dat/FX_TRF/FX_TRF.dat",
+                    catalog.forEvent("SEED-EVENT-003", "withdrawal", "FX_TRF", "FX_TRF").dat());
+        } finally {
+            Thread.currentThread().setContextClassLoader(previous);
+        }
+    }
+
+    @Test
     public void anEventCaseBooksItsOwnDatFileAndItsE2eCasesRequest() {
         SeedData catalog = SeedData.load(SeedData.CATALOG);    // the catalog alone, no local file
         for (String caseId : List.of("SEED-EVENT-001", "SEED-EVENT-011")) {
@@ -379,12 +423,8 @@ public class SeedDataTest {
         assertTrue("the seed sends no scbEntity", basic.path("scbEntity").isMissingNode());
         assertEquals("seed/dat/FX_TRF/stepin-partial.dat",
                 catalog.forVariant("SEED-STEPIN-002", "stepin-partial", "FX_TRF", "FX_TRF").dat());
-        try {
-            catalog.forVariant("SEED-STEPIN-099", "stepin-full", "FX_TRF", "FX_TRF");
-            fail("a variant case naming no dat file is refused");
-        } catch (IllegalStateException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("names no dat file"));
-        }
+        assertEquals("a variant case naming none, whose body gives none: the pair's", "seed/dat/FX_TRF/FX_TRF.dat",
+                catalog.forVariant("SEED-STEPIN-099", "stepin-full", "FX_TRF", "FX_TRF").dat());
     }
 
     @Test
@@ -408,6 +448,9 @@ public class SeedDataTest {
                 {"events": {"e": {"case": "TC-TRADE-X-FX_TRF-API-001"}}}""", "events.e");
         bad("""
                 {"events": {"e": {"case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "via": "put"}}}""", "\"via\"");
+        bad("""
+                {"events": {"e": {"case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "dat": "FX_TRF/a.dat"}}}""",
+                "events.e");
         bad("""
                 {"eventSetup": {"setup": "x"}}""", "eventSetup");
         bad("""
