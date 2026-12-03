@@ -36,6 +36,11 @@ public final class TestData {
         return DEFAULT.setup(name);
     }
 
+    /** The repository of {@code data/}: the one the SIT seed's setups fall back to ({@link SeedData#setup}). */
+    static TestDataRepository repository() {
+        return DEFAULT;
+    }
+
     /**
      * Fixes the moment {@code T} stands for in the data's {@code ${date:...}} and {@code ${datetime:...}} until the
      * next call; {@code null}: the moment of each read. The scenario hook fixes the scenario's start, so every read of

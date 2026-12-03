@@ -40,7 +40,10 @@ public class SeedDataTest {
     public void theCatalogLoadsAndItsSetupsExist() {
         SeedData catalog = SeedData.load(SeedData.CATALOG);
         for (String setup : catalog.variants().values()) {
-            TestData.setup(setup);
+            SeedData.setup(setup);
+        }
+        for (SeedData.Event event : catalog.events().values()) {
+            if (event.setup() != null) SeedData.setup(event.setup());
         }
         assertEquals(SeedData.TRIGGER_EVENT, catalog.event("withdrawal").via());
         SeedData.Trade fsb = catalog.trade("FX_FSB", "FX_PSCRIPT_FSKO", null);
@@ -288,6 +291,32 @@ public class SeedDataTest {
         } catch (IllegalStateException e) {
             assertTrue(e.getMessage(), e.getMessage().contains("no event 'no-such-event'"));
         }
+    }
+
+    @Test
+    public void anEventsSetupIsTheBodyOfEachOfItsCasesACasesOwnWins() {
+        SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
+                {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF", "FX_X": "T.X"},
+                 "trades": [{"composition": "FX_TRF", "productId": "FX_TRF", "setup": "pair-body"}],
+                 "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001",
+                                            "setup": "event-body"},
+                            "withdrawal": {"case": "TC-TRADE-CANCELLATION-<product_type>-API-001"}},
+                 "cases": {"SEED-EVENT-004": {"dat": "termination.dat"},
+                           "SEED-EVENT-014": {"dat": "termination.dat"},
+                           "SEED-EVENT-005": {"dat": "termination.dat", "setup": "case-body"},
+                           "SEED-EVENT-003": {"dat": "withdrawal.dat"}}}"""));
+        assertEquals("event-body", catalog.event("termination").setup());
+        assertEquals("the event's over the pair's", "event-body",
+                catalog.forEvent("SEED-EVENT-004", "termination", "FX_TRF", "FX_TRF").setup());
+        assertEquals("one place for every composition", "event-body",
+                catalog.forEvent("SEED-EVENT-014", "termination", "FX_X", "FX_X1").setup());
+        assertEquals("a case's own wins", "case-body",
+                catalog.forEvent("SEED-EVENT-005", "termination", "FX_TRF", "FX_TRF").setup());
+        assertEquals("an event with none books the pair's", "pair-body",
+                catalog.forEvent("SEED-EVENT-003", "withdrawal", "FX_TRF", "FX_TRF").setup());
+        assertEquals("a trade case never takes an event's", "pair-body",
+                catalog.forCase("SEED-TRADE-001", "FX_TRF", "FX_TRF", null).setup());
+        assertNull(catalog.event("withdrawal").setup());
     }
 
     @Test

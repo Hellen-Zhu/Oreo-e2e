@@ -200,6 +200,7 @@ trade with a pending Amendment exists`, UI `... with an Amendment task exists in
 `/trades/{id}/update` as it is, its fields under `trade.basic`; `trade-cancellation` is the event the preconditions
 that cancel a trade (a pending Cancellation, a dead or a draft trade; API and UI) trigger, its `tradeIds` replaced
 with the trade.
+The SIT seed's own setups are `seed/setup/<name>.json`, which only the seed reads (`docs/sit-seed.md`).
 Names are lower case with `-`. `{currentSysSeconds}` in `product-create` and in a schema file becomes a second of the
 run (`ProductApiClient`), so that each run creates a product of its own.
 

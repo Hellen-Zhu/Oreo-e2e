@@ -44,8 +44,8 @@ Where the folder is not on this machine, give the command instead of running it.
 
 Report in the user's language, per trade (per case, for a Sample Trade several cases share):
 
-1. `error` rows: the trade is left out; say why and what to do (fetch again, give the Sample Trade instead of its
-   package's own trade).
+1. `error` rows: the trade is left out; say why and what to do (fetch again; for a package's own trade whose
+   package's response has no other leg, ask the user which leg is the Sample Trade).
 2. `invalid` rows and `missing` rows of a `rule` field: the case's file keeps its own value, else the setup body's
    is sent; a portfolio it lacks refuses the booking. A portfolio printed `invalid <case>` (not in the map, or two
    of them) is `null` in the case's file: the user adds its row to the Excel, or OREO's to the file, and reruns.

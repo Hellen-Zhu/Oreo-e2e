@@ -44,8 +44,9 @@ import java.util.regex.Pattern;
  *   <li>A pair's dat file is always in {@code seed/dat/<C>/}, {@code <productId>.dat} by default, registered
  *       composition or not: the seed never books an E2E file of {@code data/dat}. {@code trades}, a list of
  *       {@code {"composition", "productId", "taxonomy"?, "dat"?, "setup"?}}, gives another file name or another body
- *       for a pair, or for a pair with one taxonomy; the body is {@code data/setup/<name>.json}, {@code trade-create}
- *       by default.</li>
+ *       for a pair, or for a pair with one taxonomy; the body is a setup ({@link #setup}:
+ *       {@code seed/setup/<name>.json}, else the E2E's {@code data/setup/<name>.json}), {@code trade-create} by
+ *       default.</li>
  *   <li>{@code cases}, by seed case ID: {@code {"request"?, "eventRequest"?, "dat"?, "setup"?}} for that case
  *       alone, what every copy shares. {@code request} is merged over the setup body (objects deeply, {@code null}
  *       deletes); the seed sends no {@code basic.scbEntity}. An event case ({@code SEED-EVENT-001}) books its trade
@@ -62,13 +63,20 @@ import java.util.regex.Pattern;
  *       case ({@code "case"}, the Outline's ID with {@code <product_type>}) on a new trade of the pair: one body for
  *       the test and the seed. {@code "via"} is
  *       {@code trigger-event} (the default, the body's {@code tradeIds} replaced) or {@code update} (the amendment,
- *       posted to the trade's update path). The pair's composition must be registered: the case's product.</li>
+ *       posted to the trade's update path). The pair's composition must be registered: the case's product. Its
+ *       {@code "setup"} is the body of the trade every case of the event books (over the pair's; a case's own
+ *       {@code setup} wins), one place for all its compositions.</li>
  * </ul>
  */
 public final class SeedData {
 
     public static final String CATALOG = "seed/catalog.json";
     public static final String DEFAULT_SETUP = "trade-create";
+    /**
+     * The seed's setups, {@code seed/setup/<name>.json}, which may extend the E2E's ({@code data/setup/}); a name
+     * not there is the E2E's. The E2E cases never read them.
+     */
+    private static final TestDataRepository SETUPS = new TestDataRepository("seed/", TestData.repository());
     /** Where the seed's dat files are, {@code seed/dat/<C>/}, registered composition or not. */
     public static final String SEED_DAT_DIR = "seed/dat/";
     /** Where a case's real SIT values are, git-ignored: {@code seed/cases/<case ID>.json}. */
@@ -97,8 +105,11 @@ public final class SeedData {
                         String variant, String dat, String setup, ObjectNode caseRequest,
                         ObjectNode caseEventRequest, boolean registered) {}
 
-    /** A lifecycle event of the catalog, booked with the request of the E2E case {@code caseId} through {@code via}. */
-    public record Event(String name, String caseId, String via) {}
+    /**
+     * A lifecycle event of the catalog, booked with the request of the E2E case {@code caseId} through {@code via}
+     * on a trade of body {@code setup} ({@code null}: the pair's).
+     */
+    public record Event(String name, String caseId, String via, String setup) {}
 
     /** An event sent to {@code POST /trades/trigger-event}, its {@code tradeIds} replaced: the default. */
     public static final String TRIGGER_EVENT = "trigger-event";
@@ -380,7 +391,7 @@ public final class SeedData {
         if (!via.equals(TRIGGER_EVENT) && !via.equals(UPDATE)) {
             throw new IllegalStateException(at + ": \"via\" is " + TRIGGER_EVENT + " (the default) or " + UPDATE);
         }
-        return new Event(name, caseId, via);
+        return new Event(name, caseId, via, text(node, "setup"));
     }
 
     /** {@link #trade(String, String, String, String)} with no taxonomy. */
@@ -396,20 +407,22 @@ public final class SeedData {
      */
     public Trade forCase(String caseId, String composition, String productId, String taxonomy) {
         checkCase(caseId);
-        return resolve(caseId, composition, productId, taxonomy, null);
+        return resolve(caseId, composition, productId, taxonomy, null, null);
     }
 
     /**
      * What seed case {@code caseId} books its event {@code event} on: {@link #forCase}, whose dat file is the one the
-     * case names in {@code cases} ({@code dat}, under {@code seed/dat/<C>/}). An event case must name one: without
+     * case names in {@code cases} ({@code dat}, under {@code seed/dat/<C>/}), and whose body is the event's
+     * {@code setup} when it has one (a case's own {@code setup} wins). An event case must name a dat file: without
      * it the booking would take the pair's new-trade file, {@code <productId>.dat}.
      *
      * @throws IllegalStateException when the event is not one, the case names no dat file, or as {@link #forCase}
      */
     public Trade forEvent(String caseId, String event, String composition, String productId) {
-        event(event);
+        Event e = event(event);
         requireDat(caseId, "event case", event, composition);
-        return forCase(caseId, composition, productId, null);
+        checkCase(caseId);
+        return resolve(caseId, composition, productId, null, null, e.setup());
     }
 
     /**
@@ -422,7 +435,7 @@ public final class SeedData {
     public Trade forVariant(String caseId, String variant, String composition, String productId) {
         checkCase(caseId);
         requireDat(caseId, "variant case", variant, composition);
-        return resolve(caseId, composition, productId, null, variant);
+        return resolve(caseId, composition, productId, null, variant, null);
     }
 
     /** Refuses case {@code caseId} when it names no dat file: it would take the pair's new-trade one. */
@@ -444,10 +457,12 @@ public final class SeedData {
      *         or the catalog has no such variant
      */
     public Trade trade(String composition, String productId, String taxonomy, String variant) {
-        return resolve(null, composition, productId, taxonomy, variant);
+        return resolve(null, composition, productId, taxonomy, variant, null);
     }
 
-    private Trade resolve(String caseId, String composition, String productId, String taxonomy, String variant) {
+    /** The booking; its body: the case's {@code setup}, else the event's, else the variant's, else the pair's. */
+    private Trade resolve(String caseId, String composition, String productId, String taxonomy, String variant,
+                          String eventSetup) {
         String at = "[Seed] " + key(composition, productId, taxonomy);
         id(at, "composition", composition);
         id(at, "productId", productId);
@@ -464,6 +479,7 @@ public final class SeedData {
             setup = variants.get(variant);
             if (setup == null) throw new IllegalStateException(at + ": no variant '" + variant + "' in " + CATALOG);
         }
+        if (eventSetup != null) setup = eventSetup;
         String dat = override == null ? null : override.dat();
         CaseEntry entry = caseId == null ? null : cases.get(caseId);
         if (entry != null && entry.setup() != null) setup = entry.setup();
@@ -479,12 +495,20 @@ public final class SeedData {
     }
 
     /**
-     * The trade body {@code trade} sends without its product ID: its setup body (with the setup's {@code byProduct}
-     * values of its composition) with the case's fields merged over it (objects deeply, {@code null} deletes).
+     * The setup {@code name} the seed books with: {@code seed/setup/<name>.json}, which may extend an E2E setup, else
+     * the E2E's {@code data/setup/<name>.json}. A name in both is an error.
+     */
+    public static SetupData setup(String name) {
+        return SETUPS.setup(name);
+    }
+
+    /**
+     * The trade body {@code trade} sends without its product ID: its setup body ({@link #setup}, with the setup's
+     * {@code byProduct} values of its composition) with the case's fields merged over it (objects deeply,
+     * {@code null} deletes).
      */
     public static String request(Trade trade) {
-        ObjectNode body = (ObjectNode) Json.parse(
-                TestData.setup(trade.setup()).forProduct(trade.composition()).request());
+        ObjectNode body = (ObjectNode) Json.parse(setup(trade.setup()).forProduct(trade.composition()).request());
         return Json.compact(JsonLayers.merge(body, trade.caseRequest()));
     }
 

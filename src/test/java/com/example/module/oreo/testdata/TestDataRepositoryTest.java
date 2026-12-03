@@ -198,6 +198,13 @@ public class TestDataRepositoryTest {
                 { "extends": ["child-setup", "udf-only-setup"], "request": { "basic": { "c": "3" } } }""");
         write("setup/loop-a.json", """
                 { "extends": "loop-b" }""");
+        // The SIT seed's setups, beside data/: they extend the E2E's, which never see them
+        writeAt("seed/setup/seed-child-setup.json", """
+                { "extends": "child-setup", "request": { "basic": { "s": "1" } } }""");
+        writeAt("seed/setup/seed-grandchild-setup.json", """
+                { "extends": "seed-child-setup", "request": { "basic": { "g": "1" } } }""");
+        writeAt("seed/setup/base-setup.json", """
+                { "request": { "basic": { "a": "seed" } } }""");
         // A product's own values: merged over the request for that product, along the extends chain
         write("setup/product-setup.json", """
                 { "request": { "basic": { "portfolioId": "P-ALL", "a": "1" } },
@@ -221,7 +228,11 @@ public class TestDataRepositoryTest {
     }
 
     private static void write(String path, String content) throws IOException {
-        Path file = TMP.getRoot().toPath().resolve("data").resolve(path);
+        writeAt("data/" + path, content);
+    }
+
+    private static void writeAt(String path, String content) throws IOException {
+        Path file = TMP.getRoot().toPath().resolve(path);
         Files.createDirectories(file.getParent());
         Files.writeString(file, content, StandardCharsets.UTF_8);
     }
@@ -570,6 +581,18 @@ public class TestDataRepositoryTest {
             assertTrue(e.getMessage(), e.getMessage().contains("'child-setup' has no response"));
             assertTrue(e.getMessage(), e.getMessage().contains("data/setup/child-setup.json"));
         }
+    }
+
+    @Test
+    public void aSeedSetupExtendsTheE2eOnesWhichNeverSeeIt() {
+        TestDataRepository seed = new TestDataRepository("seed/", repo);
+        assertJson("{\"basic\":{\"a\":\"1\",\"b\":\"2\",\"s\":\"1\",\"g\":\"1\"}}",
+                seed.setup("seed-grandchild-setup").request());
+        assertJson(repo.setup("child-setup").request(), seed.setup("child-setup").request());
+        assertFailsWith(() -> repo.setup("seed-child-setup"), "data/setup/seed-child-setup.json not found");
+        assertFailsWith(() -> seed.setup("nope"), "seed/setup/nope.json and data/setup/nope.json not found");
+        assertFailsWith(() -> seed.setup("base-setup"),
+                "'base-setup' is both seed/setup/base-setup.json and data/setup/base-setup.json");
     }
 
     @Test

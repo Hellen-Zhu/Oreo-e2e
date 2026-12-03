@@ -5,10 +5,12 @@ compare the two systems, the case also sends that trade's other values (portfoli
 the old system's trade query for each trade ID, as its blotter does, and keeps the responses:
 
   1. POST <url>, form field tradesQuery = the template with its tradeId set to the trade ID.
-  2. When the trade is in a package of another ID (a back-to-back trade: its packageId is not its trade ID), the
-     same query by that packageId (set in the template in place of its tradeId): the package's own trade is the one
-     a case takes its values from. The response may hold several elements of one trade ID (its versions, its
-     sub-trades, ...): they must agree on the packageId, and the note names the fields that tell them apart.
+  2. When the trade is in a package (its packageId is set: a back-to-back trade's, or its own trade ID when it is
+     the package's own trade), the same query by that packageId (set in the template in place of its tradeId): the
+     package's own trade is the one a case takes its values from, and its legs give the portfolios. The response
+     may hold several elements of one trade ID (its versions, its sub-trades, ...): they must agree on the
+     packageId, and the note names the fields that tell them apart. A file of an earlier run that lacks its
+     package's response is fetched again.
   3. <out>/<case ID>_<trade ID>.json (<trade ID>.json for a trade with no case; a file of an earlier run is renamed
      so), a file per case of a trade several cases share: {"case" (when given), "tradeId", "packageId" (when
      queried), "error" (when a response is not as expected), "note" (several elements of one trade), "fetchedAt",
@@ -202,6 +204,16 @@ def read_fetched(file: Path) -> dict | None:
     return fetched if isinstance(fetched, dict) else None
 
 
+def without_package(fetched: dict, trade_id: str) -> bool:
+    """Whether fetched is of a trade in a package and lacks the package's response: a package's own trade fetched
+    before the fetch queried its package too. Such a file is fetched again."""
+    try:
+        found = elements(fetched.get("trade"), trade_id)
+    except ValueError:
+        return False
+    return "package" not in fetched and any(t.get("packageId") for t in found)
+
+
 def file_name(trade_id: str, case: str) -> str:
     """A trade's file: <case ID>_<trade ID>.json, sorting by case; <trade ID>.json with no case."""
     return f"{case}_{trade_id}.json" if case else f"{trade_id}.json"
@@ -313,9 +325,9 @@ class OldSystem:
             raise RuntimeError(f"{key} {value}: not JSON: {text[:300]}") from None
 
     def fetch(self, trade_id: str) -> dict:
-        """The trade's file, but its case (with_case): its response and, for a trade in a package of another ID, the
-        package's. A failure after the trade's response is the file's error, with the responses so far; several
-        elements of one trade are its note."""
+        """The trade's file, but its case (with_case): its response and, for a trade in a package (the package's own
+        trade too), the package's. A failure after the trade's response is the file's error, with the responses so
+        far; several elements of one trade are its note."""
         head = {"tradeId": trade_id}
         fetched_at = time.strftime("%Y-%m-%dT%H:%M:%S%z")
         responses = {"trade": self.query("tradeId", trade_id)}
@@ -328,7 +340,7 @@ class OldSystem:
             if len(packages) > 1:
                 raise ValueError(f"the {len(found)} elements of trade {trade_id} have different packageIds: "
                                  + ", ".join(p or "none" for p in packages))
-            if packages[0] and packages[0] != trade_id:
+            if packages[0]:                                     # its own trade ID too: the package's own trade
                 head["packageId"] = packages[0]
                 responses["package"] = self.query("packageId", packages[0])
                 found = elements(responses["package"], packages[0])
@@ -418,7 +430,7 @@ def main() -> int:
             good = next((b for b in before.values() if b and "error" not in b
                          and str(b.get("tradeId")) == trade_id), None)
             again = args.force or good is None or any(not b or "error" in b or str(b.get("tradeId")) != trade_id
-                                                     for b in before.values())
+                                                     or without_package(b, trade_id) for b in before.values())
             try:
                 fetched, status = (old.fetch(trade_id), "") if again else (good, "reused")
                 for case in cases or [""]:                      # fetched again: every file; reused: a new case's
@@ -443,7 +455,7 @@ def main() -> int:
                 log.writerow([trade_id, case, package, status, error[:300], note])
             if package:
                 packages[trade_id] = package
-                if "package" in fetched:
+                if "package" in fetched and package != trade_id:
                     package_of.setdefault(package, trade_id)
     print(f"{done - failed} fetched or reused, {failed} failed"
           + (f", {skipped} package(s) skipped" if skipped else "") + f" of {len(by_trade)} trade(s); log {log_path}")

@@ -68,7 +68,7 @@ case sends of its own:
     "stepin-full": { "setup": "trade-create-stepin-full" }
   },
   "events": {
-    "termination": { "case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001" },
+    "termination": { "case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001", "setup": "seed-event-trade" },
     "amendment": { "case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "via": "update" }
   }
 }
@@ -85,7 +85,10 @@ case sends of its own:
   product Outline of the E2E cases.
 - **`trades`**: a pair whose dat file name (`dat`) or body (`setup`, default `trade-create`) is not the default, or
   a pair with one taxonomy (`taxonomy`): an entry with the row's taxonomy wins over one without, so one pair books
-  another dat file or body per taxonomy. A body is a setup file that `extends` `trade-create`.
+  another dat file or body per taxonomy. A body is a setup (`SeedData.setup`): the seed's own,
+  `seed/setup/<name>.json`, else the E2E's, `data/setup/<name>.json`. A seed setup may `extends` an E2E one
+  (`trade-create`), never has the name of one (an error), and the E2E cases never read it: a body only the seed
+  books goes there, so that changing it changes no E2E case.
 - **`cases`**: what one seed case books of its own that every copy shares, by case ID, over `trades`; a case with
   none has no entry. `request` is merged over the setup body (objects deeply, arrays and values replaced, `null`
   deletes a field). The catalog holds no SIT value: a case's portfolio (`basic.portfolioId`) and risk portfolio
@@ -131,10 +134,12 @@ case sends of its own:
   a file of `seed/dat/<C>/`, required as for an event case), and the portfolio and risk portfolio of its own file.
 - **`events`**: sent on a new live trade of the pair with the request of an E2E positive case (`case`, the Outline's
   ID), the seed case's `eventRequest` over it, its shares of the notional (`[50%, 50%]`) sent as amounts of the live
-  trade's notional as the E2E step sends them, and the checker approves the task when the event creates one. `via` is how it is sent: `trigger-event` (the
-  default, `POST /trades/trigger-event`, its `tradeIds` replaced) or `update` (the amendment,
-  `POST /trades/<id>/update`, its task read from `msg`). The pair's composition must be registered, because the case
-  data is per composition.
+  trade's notional as the E2E step sends them, and the checker approves the task when the event creates one. `setup`
+  is the body of the new trade every case of the event books, in every composition (with the setup's `byProduct`):
+  one place, over the pair's `trades` entry, a case's own `setup` winning; none books the pair's. `via` is how it
+  is sent: `trigger-event` (the default, `POST /trades/trigger-event`, its `tradeIds` replaced) or `update` (the
+  amendment, `POST /trades/<id>/update`, its task read from `msg`). The pair's composition must be registered,
+  because the case data is per composition.
 
 **A new product** is its Itradeable Type in `itradeableTypes` (when the composition is new), a row (next case ID,
 composition, product ID, taxonomy) in `seed_new_trades.feature`, plus its dat file in
@@ -327,12 +332,14 @@ too, from the old system's trade query (the one its blotter calls).
    form field of one query of the blotter (DevTools, Network, Payload), beside the scripts too
    (`scripts/tradesQuery.json`, git-ignored): its `userContext` names the user.
    The script sets its `tradeId`, and its `userContext.authToken.jwt` to the access token; the headers `user` and
-   `authtype` are its `authToken`'s `userId` and `authenticationType`. A back-to-back trade, whose `packageId` is not
-   its trade ID, is queried again by `packageId` (set in the template in the place of `tradeId`): the case takes the
-   values of the package's own trade. `<out>/<case ID>_<trade ID>.json` (`seed-response/` beside the script by
-   default; `<trade ID>.json` for a trade with no case; a file per case of a trade several cases share), sorting by
-   case, keeps the trade's response and its package's as returned, with the case and an `error` when a response has
-   not the trade asked for (a dead trade's is empty). A file follows its case: a case given to another trade leaves
+   `authtype` are its `authToken`'s `userId` and `authenticationType`. A trade with a `packageId` (a back-to-back
+   leg's, or its own trade ID when it is the package's own trade) is queried again by `packageId` (set in the
+   template in the place of `tradeId`): the case takes the values of the package's own trade, the portfolios of its
+   legs. A file of an earlier run that lacks its package's response is fetched again.
+   `<out>/<case ID>_<trade ID>.json` (`seed-response/` beside the script by default; `<trade ID>.json` for a trade
+   with no case; a file per case of a trade several cases share), sorting by case, keeps the trade's response and
+   its package's as returned, with the case and an `error` when a response has not the trade asked for (a dead
+   trade's is empty). A file follows its case: a case given to another trade leaves
    its earlier trade's file (whose response stays in the file of another of its cases, else in `<trade ID>.json`),
    and a run renames a file of an earlier run (named by the trade only) without fetching it again. A file of a case
    no longer given stays: delete it by hand. The template's `includeTradeHistory` and `includeAutobooked` are
@@ -399,9 +406,11 @@ too, from the old system's trade query (the one its blotter calls).
      the client's leg. Every value is that trade's, but the portfolios.
    - `btbPortfolio` (BTB Portfolio) is the package trade's `portfolioId`, whatever its name (the user).
      `riskPortfolio`: the trade's `portfolioId` when it is in no package; for a package, the `portfolioId` of the
-     other two legs that is not the package trade's (when they have two, the Sample Trade's, to confirm; when they
-     have none, missing). `portfolioId` is the same, one portfolio for both as the Excel's rows give one (to confirm
-     for a package). `btbType` is the package trade's `packageType`, `BTB3` as `BTB-3`.
+     other two legs that is not the package trade's (when they have two, the Sample Trade's, to confirm, and for
+     the package's own trade as Sample Trade the one of the leg whose tag `ta_legType` is `riskLeg` (the user), open
+     when no leg or legs of both portfolios have it; when they have none, missing). `portfolioId` is the same, one
+     portfolio for both as the Excel's rows give one (to confirm for a package). `btbType` is the package trade's
+     `packageType`, `BTB3` as `BTB-3`.
    - The payload and the report keep the old system's portfolios, which MO compares with the trade; the case's file
      gets OREO's, mapped when it is written. `--portfolios` (required to write a case file) is the seed Excel: its
      sheet with an `Oreo port` column, OREO's portfolio, the old system's in the column before (an `.xlsx`, or that
@@ -461,7 +470,8 @@ too, from the old system's trade query (the one its blotter calls).
    - `invalid`: the value cannot be converted; not sent, and the note says why.
    - `open`: there is no request field or no source yet; not sent, the old value is shown for MO.
    - `booking`: the booking's own value.
-   - `error`: the whole trade (not fetched, or a package's own trade whose legs are not fetched).
+   - `error`: the whole trade (not fetched, or a back-to-back package's own trade whose package's response has no
+     other leg).
 
 The responses, the list of trade IDs, the template, the payloads and the seed Excel hold real trades, portfolios and
 the user's context: they stay on the company machine, never in a commit (`.gitignore` keeps out every `.xlsx` and

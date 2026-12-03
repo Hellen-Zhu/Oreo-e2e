@@ -283,11 +283,16 @@ class Legacy:
             if "package" not in fetched:
                 raise LookupError(f"in package {self.package_id}, not fetched: fetch {trade_id} again")
             self.legs = elements(fetched["package"])
-        elif self.package_id == trade_id and trade_id in packages:   # the package's own trade, given itself
-            self.legs = packages[trade_id]
-        elif self.package_id == trade_id and re.match(r"BTB", str(self.own.get("packageType") or ""), re.I):
-            raise LookupError(f"the own trade of package {trade_id}, whose other legs are not fetched: give the"
-                              " Sample Trade (a leg) instead")
+        elif self.package_id == trade_id:       # the package's own trade, given itself: its package's legs
+            legs = elements(fetched["package"]) if "package" in fetched else packages.get(trade_id, [])
+            if any(str(leg.get("tradeId", "")) != trade_id for leg in legs):
+                self.legs = legs
+            elif re.match(r"BTB", str(self.own.get("packageType") or ""), re.I):
+                raise LookupError(f"the own trade of package {trade_id}, " + (
+                    "whose package's response has no other leg" if "package" in fetched
+                    else f"whose other legs are not fetched: fetch {trade_id} again (its package is queried too)"))
+            else:                               # a package of itself alone: in no package
+                self.package_id, self.legs = "", [self.own]
         else:
             self.package_id, self.legs = "", [self.own]
         self.main = one(self.legs, self.package_id) if self.package_id else self.own
@@ -314,8 +319,16 @@ def btb(t: Legacy, sent: dict):
     return source, value, "rule", "BTB3 is BTB-3"
 
 
+def is_risk_leg(leg: dict) -> bool:
+    """Whether a package's leg is its risk leg: its tag ta_legType is riskLeg (the user)."""
+    try:
+        return key(str(read(leg, "tag:ta_legType") or "")) == key("riskLeg")
+    except Unconvertible:                                   # several ta_legType tags that disagree
+        return False
+
+
 def risk_portfolio(t: Legacy, sent: dict):
-    """`portfolioId`; a package's: of its other legs, the one not the package trade's (the BTB portfolio)"""
+    """`portfolioId`; a package's: its other legs' not the package trade's; two, for its own: the riskLeg's"""
     if not t.package_id:
         return "portfolioId", t.own.get("portfolioId"), "rule", ""
     btb = str(t.main.get("portfolioId") or "")
@@ -327,6 +340,14 @@ def risk_portfolio(t: Legacy, sent: dict):
         return source, others[0], "rule", ""
     if not others:
         return source, None, "missing", f"no other leg has a portfolio but the package trade's ({btb or 'none'})"
+    if t.trade_id == t.package_id:                          # the Sample Trade is the package's own trade
+        risk = list(dict.fromkeys(str(leg["portfolioId"]) for leg in legs
+                                  if leg.get("portfolioId") and is_risk_leg(leg)))
+        source = f"portfolioId of the leg of package {t.package_id} whose tag:ta_legType is riskLeg"
+        if len(risk) == 1:
+            return source, risk[0], "rule", "several: " + ", ".join(others) + "; the risk leg's"
+        return source, None, "open", "several: " + ", ".join(others) + (
+            "; no leg's ta_legType is riskLeg" if not risk else "; risk legs of several: " + ", ".join(risk))
     own = str(t.own.get("portfolioId") or "")
     if own in others:
         return source, own, "to confirm", "several: " + ", ".join(others) + f"; the Sample Trade's ({t.trade_id})"
@@ -428,7 +449,8 @@ RULES = [
     ("portfolioId", "Portfolio", portfolio, text, None, "a package's: to confirm, one for both"),
     ("btbType", "BTB Type", btb, btb_type, None, "BTB3 is BTB-3; a trade in no package: none"),
     ("riskPortfolio", "Risk Portfolio", risk_portfolio, text, None,
-     "the other legs have several besides the package trade's: the Sample Trade's, to confirm"),
+     "the other legs have several besides the package trade's: the Sample Trade's, to confirm; the package trade's"
+     " own: the leg's whose ta_legType is riskLeg (the user)"),
     ("btbPortfolio", "BTB Portfolio", btb_portfolio, text, None, "a trade in no package: none"),
     ("trader", "Trader PSID", ["foId", "tag:FO"], text, "rule", ""),
     ("effectiveTimestamp", "Effective Timestamp", ["dealDate"], instant, "rule",
