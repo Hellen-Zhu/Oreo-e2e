@@ -1,0 +1,49 @@
+{
+  "_comment": "SEED-EVENT-007 (step-out-full): the booking UI's StepOutFull request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. tradeIds is set by the seed.",
+  "eventRequest": {
+    "eventType": "StepOutFull",
+    "effectiveFrom": "2026-08-03T10:48:30.000Z",
+    "data": [
+      {
+        "key": "direction",
+        "value": "Pay",
+        "type": "Text"
+      },
+      {
+        "key": "amount",
+        "value": 100,
+        "type": "Numeric"
+      },
+      {
+        "key": "ccy",
+        "value": "USD",
+        "type": "Text"
+      },
+      {
+        "key": "settleDate",
+        "value": "2026-12-07",
+        "type": "Date"
+      },
+      {
+        "key": "novationDate",
+        "value": "2026-12-03",
+        "type": "Date"
+      },
+      {
+        "key": "newCptyName",
+        "value": "EXAMPLE COUNTERPARTY B",
+        "type": "Text"
+      },
+      {
+        "key": "newCptyFmId",
+        "value": "900000001",
+        "type": "Text"
+      }
+    ],
+    "reason": "ECON_CHANGE",
+    "comments": "",
+    "tradeIds": [
+      "PLACEHOLDER"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "_comment": "SEED-EVENT-020 (portfolio-reassignment): the booking UI's PortfolioReassignment request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. tradeIds is set by the seed.",
+  "eventRequest": {
+    "eventType": "PortfolioReassignment",
+    "effectiveFrom": "2026-08-03T10:48:05.000Z",
+    "data": [
+      {
+        "key": "newPortfolio",
+        "value": "EXAMPLE_PORTFOLIO_C",
+        "type": "Text"
+      }
+    ],
+    "reason": "NON_ECON_CHANGE",
+    "comments": "",
+    "tradeIds": [
+      "PLACEHOLDER"
+    ]
+  }
+}

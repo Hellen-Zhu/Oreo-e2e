@@ -1,0 +1,13 @@
+{
+  "_comment": "SEED-EVENT-003 (withdrawal): the booking UI's Cancellation request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. tradeIds is set by the seed.",
+  "eventRequest": {
+    "eventType": "Cancellation",
+    "effectiveFrom": "2026-08-03T10:44:40.000Z",
+    "data": [],
+    "reason": "ECON_CHANGE",
+    "comments": "",
+    "tradeIds": [
+      "PLACEHOLDER"
+    ]
+  }
+}
