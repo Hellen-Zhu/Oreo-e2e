@@ -26,10 +26,11 @@ settings.xml
 .ai-sdlc/
 
 # Real SIT values for the seed (docs/sit-seed.md): never committed. Each case's own file, seed/cases/<case ID>.json,
-# but an event case's (committed, its SIT values placeholders); *.local.json the rest (cases.local.json)
+# but an event or step-in case's (committed, its SIT values placeholders); *.local.json the rest (cases.local.json)
 **/*.local.json
 src/test/resources/seed/cases/*
 !src/test/resources/seed/cases/SEED-EVENT-*.json
+!src/test/resources/seed/cases/SEED-STEPIN-*.json
 # The Sample Trades of the seed, wherever they are in the project (/scripts/ of earlier checkouts, whole): the list
 # of real trade IDs, the old system's query template (it names the user), its responses and the payloads made of
 # them

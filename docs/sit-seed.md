@@ -107,8 +107,8 @@ case sends of its own:
   field, as it is given: its `request` over the body (its trade's times, portfolios, Comment), its `eventRequest`
   over the template (such as a backdated `effectiveFrom`, Times, below), and its `sampleTrade` into the Comment.
   The manifest and the report carry the portfolio and risk portfolio each booking sent.
-- **A case's real values: `seed/cases/<case ID>.json`**, one file per case, git-ignored but an event case's
-  (committed, its SIT values placeholders to replace on the company copy), never in the catalog:
+- **A case's real values: `seed/cases/<case ID>.json`**, one file per case, git-ignored but an event or
+  step-in case's (committed, its SIT values placeholders to replace on the company copy), never in the catalog:
   `{"sampleTrade": "<the old system's trade ID>", "request": {"basic": {..., "comment":
   "<case ID> (Sample Trade <trade ID>)"}}, "eventRequest": {...}}`. The seed
   (`SeedData.catalog()`) merges its `request` and `eventRequest` over the catalog entry's, as the entry goes over the
@@ -309,7 +309,7 @@ double-click its `{Object ITradeable}` ("View"), Export > Save As..., "Cortex ob
   after an SIT refresh), for example from a manual pipeline job with `OREO_SEED_ENV` and a `--tags` filter as
   parameters. Keep each run's CSV with the release it supported.
 - **Never commit** manifests, reports, real trade IDs, entities or portfolios. Real values for SIT go into
-  `seed/cases/<case ID>.json` (git-ignored; an event case's is committed with placeholders, which the company
+  `seed/cases/<case ID>.json` (git-ignored; an event or step-in case's is committed with placeholders, which the company
   copy replaces and never commits; or a setup's `byProduct`) on the company copy only.
 - **A failing seed is a signal.** A product that no longer books in SIT is worth raising, like a failing case.
 
