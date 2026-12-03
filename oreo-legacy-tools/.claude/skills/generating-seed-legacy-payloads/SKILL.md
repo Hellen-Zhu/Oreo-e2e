@@ -20,10 +20,8 @@ in `legacy-fetch.local.properties` beside it (git-ignored), never into the scrip
 - A trade with no `<case ID>_<trade ID>.json` (or `<trade ID>.json`) there is not fetched: give the user the fetch
   command (`README.md`, step 1) to run on the company machine, and stop for it.
 - The seed Excel (`--portfolios`), whose sheet with an `Oreo port` column maps the old system's portfolios to
-  OREO's when it writes a case file (the payload and the report keep the old system's); it stops without it then.
+  OREO's when it writes a case file (the payload and the report keep the old system's); it stops without it.
   Never type its rows into a file from a photo: ask for the file.
-- The oreo-e2e checkout whose seed case files are to be written: the one this folder is in, else `--e2e <checkout>`;
-  with none only the payloads and the report are.
 
 ## 2. Generate
 
@@ -69,8 +67,8 @@ with DevTools open, a mapping from the user or MO.
 
 ## 5. Output
 
-The payload files written, the counts by status, the rows that need MO and, with a checkout, the case files
-written in that checkout, `src/test/resources/seed/cases/<case ID>.json` (with `<case ID> (Sample Trade <trade ID>)`
-as `comment`): the seed books with them as they are. Name the deals the script moved (`moved`, `README.md`) and each
-date it kept (`warning`): the user gives it in the case's file. A run with no checkout and no `--cases` writes none (its
-last line says so): each payload's `basic` goes into its case's file by hand.
+The payload files written, the counts by status, the rows that need MO and the case files written,
+`seed-cases/<case ID>.json` beside the scripts (with `<case ID> (Sample Trade <trade ID>)` as `comment`): copied into
+the oreo-e2e checkout's `src/test/resources/seed/cases/` (the run's last line names it; never into a commit), the
+seed books with them as they are. Name the deals the script moved (`moved`, `README.md`) and each date it kept
+(`warning`): the user gives it in the case's file in `seed-cases/`, which the next run keeps.

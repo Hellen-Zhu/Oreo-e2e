@@ -4,6 +4,7 @@
 *.local.json
 **/seed-response/
 **/seed-payloads/
+**/seed-cases/
 **/seed-legacy/
 **/seed-dats/
 **/trades.txt

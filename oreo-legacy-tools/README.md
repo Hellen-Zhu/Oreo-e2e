@@ -111,18 +111,19 @@ one its blotter calls).
      the case's of another trade, never another case's;
    - `report.csv`, a row per trade, case and field: the value sent, the old system's value as read, where from, a
      status and a note. It goes to MO with the seed report;
-   - for each trade with a case, its case file in the oreo-e2e checkout this folder is in (a copy elsewhere:
-     `--e2e <checkout>`), `src/test/resources/seed/cases/<case ID>.json` (git-ignored there; `--cases` names another
-     folder): the payload
-     merged over the file's own `request` (objects merge, anything else replaces; the fields in the payload's order,
-     so a new one sits beside its neighbours; a field set by hand and not in the payload stays, after them), with
-     the trade's ID as `sampleTrade` and the comment the seed requires (below). oreo-e2e books with it as it is. A
-     step-in case's payload goes in without its `udf`, which would replace its variant's. With no checkout and no
-     `--cases` none is written: copy each payload's `basic` into its case's file by hand.
+   - for each trade with a case, its case file `<case ID>.json` in `seed-cases/` beside the scripts (git-ignored;
+     `--cases` names another folder): the payload merged over the file's own `request` (objects merge, anything
+     else replaces; the fields in the payload's order, so a new one sits beside its neighbours; a field set by hand
+     and not in the payload stays, after them), with the trade's ID as `sampleTrade` and the comment the seed
+     requires (below). A step-in case's payload goes in without its `udf`, which would replace its variant's.
+     To book them, copy the case files into the oreo-e2e checkout's `src/test/resources/seed/cases/` (git-ignored
+     there; the run's last line names it): oreo-e2e books with them as they are. A value set by hand goes into the
+     file here, which the next run keeps, and is copied with it.
 
    `--from-cases <file>` writes the case files once from the `cases` of a catalog holding real values, a
-   `cases.local.json` or an earlier `cases.json`, leaving out any value a committed catalog of the checkout had (a
-   placeholder; its git history), with OREO's portfolios (`--portfolios`). A case the script writes no file for (not
+   `cases.local.json` or an earlier `cases.json`, leaving out any value a committed catalog of the oreo-e2e
+   checkout this folder is in (or of `--e2e <checkout>`) had (a placeholder; its git history), with OREO's portfolios
+   (`--portfolios`), into `seed-cases/` too. A case the script writes no file for (not
    in the trades file) gets it by hand.
 
    A trade given as the package of another trade given (the package ID the fetch wrote into the trades file) is
@@ -159,13 +160,13 @@ as a table. The decided ones:
   no leg or legs of both portfolios have it; when they have none, missing). `portfolioId` is the same, one portfolio
   for both as the Excel's rows give one (to confirm for a package). `btbType` is the package trade's `packageType`,
   `BTB3` as `BTB-3`.
-- The payload and the report keep the old system's portfolios, which MO compares with the trade; the case's file
-  gets OREO's, mapped when it is written. `--portfolios` (required to write a case file) is the seed Excel: its sheet
-  with an `Oreo port` column, OREO's portfolio, the old system's in the column before (an `.xlsx`, or that sheet
-  saved as CSV when its label encrypts the file). The rules above pick the old system's portfolio by the package
-  trade; the map gives OREO's, matched without case or surrounding spaces. A portfolio the map does not give, or
-  gives two of, is `null` in the case's file (printed `invalid`), whose booking oreo-e2e refuses until the map or the
-  file gives it. A portfolio already OREO's (in the map's column) stays.
+- The payload and the report keep the old system's portfolios, which MO compares with the trade; the case's file gets
+  OREO's, mapped when it is written. `--portfolios` (required, but by `--check` and `--rules`) is the seed Excel: its
+  sheet with an `Oreo port` column, OREO's portfolio, the old system's in the column before (an `.xlsx`, or that sheet
+  saved as CSV when its label encrypts the file). The rules above pick the old system's portfolio by the package trade;
+  the map gives OREO's, matched without case or surrounding spaces. A portfolio the map does not give, or gives two of,
+  is `null` in the case's file (printed `invalid`), whose booking oreo-e2e refuses until the map or the file gives it. A
+  portfolio already OREO's (in the map's column) stays.
 - `direction`: the sign of the package trade's `quantity`, above 0 `Buy`, below 0 `Sell`.
 - `ci` (CI) is `vmc` + `hardMargin` (AR + NR) as they are sent; with either not sent, it is not sent. The old trade's
   own `ci` is a check: when it is not the sum, the row is to confirm. A trade booked on the old page with typed

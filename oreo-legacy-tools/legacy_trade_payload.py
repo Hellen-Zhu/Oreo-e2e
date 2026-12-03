@@ -10,19 +10,18 @@ package. This script turns each trade given into the fields a case's request set
                          their label)
   <out>/report.csv       a row per trade and field: the value sent, the old system's value as read, where it is read
                          from and a status (below); a row with no field is a trade left out
-  <cases>/<case ID>.json  {"sampleTrade": <trade ID>, "request": {...}}: the case's real SIT values, which
-                         the seed merges over its catalog entry (seed/cases/ of an oreo-e2e checkout, git-ignored
-                         there: --e2e <checkout>, by default the one this folder is in; or --cases <folder>):
+  <cases>/<case ID>.json  {"sampleTrade": <trade ID>, "request": {...}}: the case's real SIT values (seed-cases/
+                         beside the scripts, git-ignored; --cases), which oreo-e2e's seed merges over its catalog
+                         entry once copied into its src/test/resources/seed/cases/ (git-ignored there):
                          the payload merged over the file's own request (objects merge, anything else replaces), a
                          step-in case's without udf (it would replace its variant's), its portfolios OREO's
                          (below), its comment the case ID and the Sample Trade's ID (comment(): the booking's
                          Comment names its seed case and Sample Trade) and a deal after 2026-09-01 moved
-                         (below). With no checkout and no --cases none is written: copy each payload's basic
-                         into its case's file by hand, with OREO's portfolios and comment()'s comment
+                         (below)
 
 --from-cases <file> instead writes the case files from the "cases" of a catalog, cases.local.json or an earlier
 cases.json, once: each case's request and eventRequest that no committed catalog had (its placeholders; the
-catalog of --e2e and its git history).
+catalog of the oreo-e2e checkout this folder is in, or of --e2e, and its git history).
 
 A back-to-back trade is in a package of 3 legs; the package's own trade (its trade ID is the packageId) is the
 client's leg. Every value is that trade's, except the portfolios: btbPortfolio (BTB Portfolio) is the package trade's
@@ -85,8 +84,9 @@ from pathlib import Path
 from legacy_trade_fetch import CASE, OUT as RESPONSES, file_name, read_trades, trade_files
 
 PAYLOADS = Path(__file__).resolve().parent / "seed-payloads"   # beside this script; git-ignored
+CASES = Path(__file__).resolve().parent / "seed-cases"         # beside this script; git-ignored
 # The seed's folder in an oreo-e2e checkout (--e2e): catalog.json, and cases/<case ID>.json, each case's real SIT
-# values (git-ignored there), which oreo-e2e's SeedData merges over the catalog
+# values (git-ignored there; copied from <cases>), which oreo-e2e's SeedData merges over the catalog
 E2E_SEED = Path("src") / "test" / "resources" / "seed"
 ENCLOSING = Path(__file__).resolve().parent.parent      # the oreo-e2e checkout this folder is in, when it is one
 COLUMNS = ["tradeId", "case", "packageId", "field", "label", "value", "legacy", "from", "status", "note"]
@@ -1040,10 +1040,10 @@ def main() -> int:
     p.add_argument("--out", type=Path, default=PAYLOADS, help=f"where the payloads go (default {PAYLOADS})")
     enclosing = ENCLOSING if (ENCLOSING / E2E_SEED / "catalog.json").is_file() else None
     p.add_argument("--e2e", type=Path, default=enclosing,
-                   help=f"an oreo-e2e checkout: its seed's case files are written ({E2E_SEED / 'cases'}) and"
-                        f" --from-cases reads its catalog (default: the checkout this folder is in, if any)")
-    p.add_argument("--cases", type=Path, help="where each case's <case ID>.json goes (default: the --e2e"
-                                              " checkout's; none written without either)")
+                   help="an oreo-e2e checkout, whose committed catalog --from-cases reads (default: the checkout"
+                        " this folder is in, if any)")
+    p.add_argument("--cases", type=Path, default=CASES, help=f"where each case's <case ID>.json goes (default"
+                                                             f" {CASES})")
     p.add_argument("--from-cases", type=Path, help="write the case files from the \"cases\" of this file (a catalog,"
                                                    " cases.local.json, an earlier cases.json) and stop")
     p.add_argument("--portfolios", type=Path, help="the seed Excel (.xlsx, or its sheet as CSV): its sheet with an"
@@ -1081,8 +1081,9 @@ def main() -> int:
         catalog = args.e2e / E2E_SEED / "catalog.json"
         if not catalog.is_file():
             p.error(f"--e2e {args.e2e}: not an oreo-e2e checkout (no {E2E_SEED / 'catalog.json'})")
-        args.cases = args.cases or catalog.parent / "cases"
-    if (args.from_cases or args.cases) and not args.portfolios:
+    to_book = (f"copy them into {args.e2e / E2E_SEED / 'cases'}" if args.e2e
+               else f"copy them into an oreo-e2e checkout's {E2E_SEED / 'cases'}") + " to book them"
+    if not args.portfolios:
         p.error("no portfolio map: give --portfolios <the seed Excel>; a case file gets OREO's portfolios only")
     if args.portfolios:
         try:
@@ -1098,10 +1099,9 @@ def main() -> int:
                 print(f"warning the portfolio map gives {old} {' and '.join(given) or 'no OREO portfolio'}: null in"
                       " a case file while it does")
     if args.from_cases:
-        if not args.cases:
-            p.error("no case folder: give --e2e <oreo-e2e checkout> (or --cases <folder>)")
         try:
-            print(f"{args.cases}: {import_cases(args.from_cases, args.cases, catalog)} case file(s) written")
+            print(f"{args.cases}: {import_cases(args.from_cases, args.cases, catalog)} case file(s) written:"
+                  f" {to_book}")
         except (OSError, ValueError) as e:
             p.error(str(e))
         return 0
@@ -1141,7 +1141,7 @@ def main() -> int:
             for other in replaced_payloads(out, trade_id, case):   # an earlier name, the case's former trade
                 other.unlink()
             (out / name).write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            if case and args.cases:
+            if case:
                 request = payload
                 if case.startswith(STEP_IN) and "udf" in payload["basic"]:
                     request = {"basic": {k: v for k, v in payload["basic"].items() if k != "udf"}}
@@ -1156,10 +1156,7 @@ def main() -> int:
             for field, _, value, old, *_ in (r for r in rows if r[5] == "warning"):
                 print(f"warning {trade_id}: {field} sent {json.dumps(value)}, the old trade has {old}: match it?")
     print(f"\n{out}: report.csv " + ", ".join(f"{n} {s}" for s, n in sorted(counts.items()))
-          + (f"; {with_case} case file(s) in {args.cases}" if with_case else "" if args.cases else
-             "; no case file (no oreo-e2e checkout: --e2e, or --cases): copy each payload's basic into"
-             " seed/cases/<case ID>.json as its request, with OREO's portfolios (the seed Excel) and the comment"
-             " \"<case ID> (Sample Trade <trade ID>)\"")
+          + (f"; {with_case} case file(s) in {args.cases}: {to_book}" if with_case else "")
           + (f"; {failed} failed" if failed else ""))
     return 1 if failed else 0
 
