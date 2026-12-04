@@ -23,6 +23,7 @@ import java.util.TimeZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -495,6 +496,24 @@ public class TestDataRepositoryTest {
         } finally {
             DataPlaceholders.fixNow(null);
             TimeZone.setDefault(machine);
+        }
+    }
+
+    @Test
+    public void theTradeIdPlaceholderIsTheGivenTradeAtAnyPathAndLeftAloneOtherwise() {
+        String request = "{\"trade\":{\"basic\":{\"tradeId\":\"${tradeId}\",\"tradeDate\":\"${date:T}\"}},"
+                + "\"legs\":[{\"ref\":\"leg of ${tradeId}\"}],\"updateComments\":\"\",\"version\":2}";
+        assertJson("{\"trade\":{\"basic\":{\"tradeId\":\"T42\",\"tradeDate\":\"${date:T}\"}},"
+                + "\"legs\":[{\"ref\":\"leg of T42\"}],\"updateComments\":\"\",\"version\":2}",
+                TestData.withTradeId(request, "T42"));
+        String without = "{ \"updateReason\": \"ECON_CHANGE\" }";
+        assertSame(without, TestData.withTradeId(without, "T42"));    // as it is, not even compacted
+        assertSame(without, TestData.withTradeId(without, null));
+        try {
+            TestData.withTradeId(request, " ");
+            fail("a body with ${tradeId} needs the trade");
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("${tradeId}"));
         }
     }
 

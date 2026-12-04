@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.node.TextNode;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -22,9 +23,14 @@ import java.util.regex.Pattern;
  * </ul>
  * {@code T} is the moment {@link #fixNow} fixed, the start of the scenario, so every read of a scenario's data gives
  * the same values; the moment of the read when none is fixed (the offline tool). A placeholder can be the whole value
- * or a part of it. Every other {@code ${...}} is left as it is: a step fills it in, or json-unit reads it.
+ * or a part of it. Every other {@code ${...}} is left as it is: a step fills it in, or json-unit reads it. One of them,
+ * {@link #TRADE_ID}, the ID of the trade a request is sent on, is filled in by what sends the request
+ * ({@link #withTradeId}), the data not knowing the trade.
  */
 final class DataPlaceholders {
+
+    /** The ID of the trade a request is sent on, in a text value, alone or in a longer text ({@link #withTradeId}). */
+    static final String TRADE_ID = "${tradeId}";
 
     private static final String DATE_START = "${date:";
     private static final String DATE_TIME_START = "${datetime:";
@@ -51,21 +57,32 @@ final class DataPlaceholders {
     }
 
     private static JsonNode resolve(JsonNode node, Instant now) {
+        return mapText(node, text -> hasPlaceholder(text) ? resolveText(text, now) : text);
+    }
+
+    /** A copy of {@code node} with every {@link #TRADE_ID} replaced by {@code tradeId}. */
+    static JsonNode withTradeId(JsonNode node, String tradeId) {
+        return mapText(node, text -> text.replace(TRADE_ID, tradeId));
+    }
+
+    /** A copy of {@code node} with every text value {@code text} replaced by {@code text.apply(value)}. */
+    private static JsonNode mapText(JsonNode node, UnaryOperator<String> text) {
         if (node.isTextual()) {
-            String text = node.textValue();
-            return hasPlaceholder(text) ? TextNode.valueOf(resolveText(text, now)) : node;
+            String value = node.textValue();
+            String mapped = text.apply(value);
+            return mapped.equals(value) ? node : TextNode.valueOf(mapped);
         }
         if (node.isObject()) {
             ObjectNode copy = Json.MAPPER.createObjectNode();
             for (Map.Entry<String, JsonNode> field : node.properties()) {
-                copy.set(field.getKey(), resolve(field.getValue(), now));
+                copy.set(field.getKey(), mapText(field.getValue(), text));
             }
             return copy;
         }
         if (node.isArray()) {
             ArrayNode copy = Json.MAPPER.createArrayNode();
             for (JsonNode element : node) {
-                copy.add(resolve(element, now));
+                copy.add(mapText(element, text));
             }
             return copy;
         }

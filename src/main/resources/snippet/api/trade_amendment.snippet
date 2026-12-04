@@ -8,9 +8,10 @@
 
 # ── Build request ───────────────────────────────────────────────────
 
+# The tradeId placeholder of the case body, wherever it stands, is the stored trade's ID, as the path's (docs/test-data.md).
 @When "^maker has valid data for Trade Amendment$"
     Given build json request with path parameter 'tradeId' from stored variable 'createdTradeId' as user 'maker'
-    And set request body from current scenario
+    And set request body from current scenario for the trade stored as 'createdTradeId'
 
 # ── Make api call ───────────────────────────────────────────────────
 

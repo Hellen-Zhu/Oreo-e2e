@@ -42,6 +42,27 @@ public final class TestData {
     }
 
     /**
+     * The text a request gives where the ID of the trade it is sent on goes ({@code "tradeId": "${tradeId}"}), alone
+     * or in a longer text: the data cannot know the trade, so what sends the request fills it in
+     * ({@link #withTradeId}).
+     */
+    public static final String TRADE_ID = DataPlaceholders.TRADE_ID;
+
+    /**
+     * {@code requestJson} with every {@link #TRADE_ID} replaced by {@code tradeId}, the trade it is sent on;
+     * {@code requestJson} itself when it gives none.
+     *
+     * @throws IllegalArgumentException when it gives one and {@code tradeId} is blank
+     */
+    public static String withTradeId(String requestJson, String tradeId) {
+        if (requestJson == null || !requestJson.contains(TRADE_ID)) return requestJson;
+        if (tradeId == null || tradeId.isBlank()) {
+            throw new IllegalArgumentException("[TestData] the request gives " + TRADE_ID + " and no trade ID was given");
+        }
+        return Json.compact(DataPlaceholders.withTradeId(Json.parse(requestJson), tradeId));
+    }
+
+    /**
      * Fixes the moment {@code T} stands for in the data's {@code ${date:...}} and {@code ${datetime:...}} until the
      * next call; {@code null}: the moment of each read. The scenario hook fixes the scenario's start, so every read of
      * its data, when a request is sent or when a response is compared with it, gives the same date and time.

@@ -6,6 +6,7 @@ import com.example.module.oreo.glue.ScenarioContext;
 import com.example.module.oreo.testdata.CaseData;
 import com.example.module.oreo.testdata.Json;
 import com.example.module.oreo.testdata.SeedData;
+import com.example.module.oreo.testdata.TestData;
 import com.example.module.oreo.utils.DateUtil;
 import com.example.module.oreo.utils.TradeApiClient;
 import com.example.module.oreo.utils.TradeApiClient.CreatedTrade;
@@ -179,7 +180,8 @@ public class SeedSteps {
      * Seed case {@code caseId}: the catalog's event {@code event} on a new live trade of {@code composition} under
      * {@code productId}, booked with the case's fields ({@code cases}), the event sent by the maker with its E2E
      * case's request and the seed case's {@code eventRequest} over it (triggered, or the amendment through the
-     * trade's update) and, when it made a checker task, approved by the checker.
+     * trade's update; its {@code ${tradeId}} the new trade's ID, {@link TestData#withTradeId}) and, when it made a
+     * checker task, approved by the checker.
      */
     @Given("^seed case '([^']*)' books event '([^']*)' on a new live trade of composition '([^']*)' and product ID '([^']*)' via api$")
     public void bookEvent(String caseId, String event, String composition, String productId) throws Exception {
@@ -189,7 +191,7 @@ public class SeedSteps {
         try {
             String request = SeedData.eventRequest(e, trade);
             CreatedTrade live = live(trade, entry);
-            request = withAmounts(request, live.tradeId(), trade);
+            request = TestData.withTradeId(withAmounts(request, live.tradeId(), trade), live.tradeId());
             entry.set("eventRequest", sentEvent(request, live.tradeId(), e));
             showSent(caseId + ": event " + e.name() + " on trade " + live.tradeId()
                     + (SeedData.UPDATE.equals(e.via()) ? ", sent as the trade's update" : ", triggered"),

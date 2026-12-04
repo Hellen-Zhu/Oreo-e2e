@@ -202,6 +202,25 @@ public class ApiRequestSteps {
     }
 
     /**
+     * The case's request with its {@code ${tradeId}} the ID of the trade stored as {@code varName}
+     * ({@link TestData#withTradeId}): a body that names the trade it is sent on, as the amendment's does. The body as
+     * sent is what the response's {@code ${request:<path>}} compare with.
+     *
+     * <pre>Given set request body from current scenario for the trade stored as 'createdTradeId'</pre>
+     */
+    @Given("^set request body from current scenario for the trade stored as '([^']*)'$")
+    public void setRequestBodyFromCurrentScenarioForTrade(String varName) {
+        String tradeId = ctx.get(varName);
+        if (tradeId == null || tradeId.isBlank()) {
+            throw new AssertionError("[ApiRequestSteps] stored variable '" + varName
+                    + "' is null/blank — cannot fill " + TestData.TRADE_ID + " of " + currentScenarioLabel());
+        }
+        String body = TestData.withTradeId(requestBodyFromCurrentScenario(), tradeId);
+        ctx.set("_tc.sentRequest", body);
+        setRequestBody(body, currentScenarioLabel() + " for trade " + tradeId + " ('" + varName + "')");
+    }
+
+    /**
      * When the case request gives an amount as a share of the trade's notional ({@code "50%"}, {@code "[60%, 30%,
      * 10%]"} in a {@code data} value), reads the notional of the stored trade ({@code data.trade.basic.notionalAmount})
      * for the body step to compute the amounts from; else does nothing. A step of its own, before the request is
@@ -330,6 +349,11 @@ public class ApiRequestSteps {
     }
 
     private void setRequestBody(String requestBody, String sourceLabel) {
+        if (requestBody.contains(TestData.TRADE_ID)) {
+            throw new AssertionError("[ApiRequestSteps] the request from " + sourceLabel + " gives "
+                    + TestData.TRADE_ID + ", which this step cannot fill: set it with 'set request body from current"
+                    + " scenario for the trade stored as ...'");
+        }
         ctx.helper().request().body(requestBody);
         ctx.write("[request:body] source=" + sourceLabel + "\n" + requestBody);
         log.info("[ApiRequestSteps] set request body from {}: {}", sourceLabel, requestBody);
@@ -403,7 +427,7 @@ public class ApiRequestSteps {
         }
 
         try {
-            ObjectNode body = (ObjectNode) MAPPER.readTree(requestBody);
+            ObjectNode body = (ObjectNode) MAPPER.readTree(TestData.withTradeId(requestBody, tradeId));
             body.putArray("tradeIds").add(tradeId);
             if (hasShares(body)) {
                 String notional = ctx.find(notionalKey(tradeId));

@@ -143,8 +143,9 @@ case sends of its own:
   one place, over the pair's `trades` entry, a case's own `setup` winning; none books the pair's. `dat` is the dat
   file of each of its cases that names none, in its composition's folder (`termination.dat`). `via` is how it
   is sent: `trigger-event` (the default, `POST /trades/trigger-event`, its `tradeIds` replaced) or `update` (the
-  amendment, `POST /trades/<id>/update`, its task read from `msg`). The pair's composition must be registered,
-  because the case data is per composition.
+  amendment, `POST /trades/<id>/update`, its task read from `msg`). Either way a `${tradeId}` of the body is the new
+  trade's ID (`docs/test-data.md`), filled in before the body is shown and sent. The pair's composition must be
+  registered, because the case data is per composition.
 - **`eventSetup`** (optional): the `setup` of every event without its own, one place for all the events; an event's
   own `setup` wins over it, and a case's own over both. Trade and variant cases never book it. Its `byProduct` gives
   each composition its body, the row's composition choosing. The catalog's is `seed-event-trade`, which extends

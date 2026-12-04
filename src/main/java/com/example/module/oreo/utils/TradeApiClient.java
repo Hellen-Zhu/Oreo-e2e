@@ -240,11 +240,14 @@ public final class TradeApiClient {
         return updateTradeWithBody(helper, tradeId, userId, TestData.setup(testDataKey).request(), testDataKey);
     }
 
-    /** Posts {@code requestJson} to the trade's update path as {@code userId}; {@code what} names the body in the log. */
+    /**
+     * Posts {@code requestJson} to the trade's update path as {@code userId}, its {@code ${tradeId}} the trade's ID
+     * ({@link TestData#withTradeId}); {@code what} names the body in the log.
+     */
     public static JsonNode updateTradeWithBody(RequestResponseHelper helper, String tradeId, String userId,
                                                String requestJson, String what) {
         log.info("[TradeApiClient] updateTrade: tradeId='{}', userId='{}', body='{}'", tradeId, userId, what);
-        return RestApiUtil.post(helper, updatePath(tradeId), userId, requestJson);
+        return RestApiUtil.post(helper, updatePath(tradeId), userId, TestData.withTradeId(requestJson, tradeId));
     }
 
     // ── Lifecycle events ─────────────────────────────────────────────────

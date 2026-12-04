@@ -136,6 +136,13 @@ the product's `byProduct` values of the trade body stay) and the block with its 
   Any other `${...}` is left for the step that fills it. Another expression (`${date:tomorrow}`,
   `${datetime:T+1 24:00}`) is a load error. Not business days. Steps that read today themselves (`store today plus N
   business day as ...`, the fixings check) take the UTC date too, when they run (`DateUtil.today()`).
+- `${tradeId}`, in a request's text value, alone or in a longer text, at any path: the ID of the trade the request
+  is sent on, which the data cannot know (`"tradeId": "${tradeId}"`, never an ID copied from a captured request).
+  What sends the request fills it in (`TestData.withTradeId`): the amendment's step `set request body from current
+  scenario for the trade stored as '<var>'` (the stored trade), the event steps `... with trade id from stored
+  variable '<var>'`, `TradeApiClient.updateTradeWithBody` (the setup bodies of the trade preconditions) and the SIT
+  seed (its new trade). `set request body from current scenario` and `... from test data '<name>'` fail on a body
+  that gives one.
 - A row exists only for a case that differs from the defaults. Its `id` is the feature's, as written: an Outline's
   `TC-TRADE-CREATION-<product_type>-API-002` covers every product; product differences go into the row's `byProduct`.
   A case matched by two rows is an error.

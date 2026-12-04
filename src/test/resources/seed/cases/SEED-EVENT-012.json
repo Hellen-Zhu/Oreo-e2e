@@ -1,5 +1,5 @@
 {
-  "_comment": "SEED-EVENT-012 (amendment): the booking UI's AMEND request (update?tradeAction=AMEND), its counterparty and risk portfolio placeholders; give the SIT ones on the company copy. The trade's ID is the update's path, not given here.",
+  "_comment": "SEED-EVENT-012 (amendment): the booking UI's AMEND request (update?tradeAction=AMEND), its counterparty and risk portfolio placeholders; give the SIT ones on the company copy. The trade's ID is the update's path; where the body gives it, write the tradeId placeholder (docs/test-data.md), never a captured ID.",
   "eventRequest": {
     "trade": {
       "basic": {
