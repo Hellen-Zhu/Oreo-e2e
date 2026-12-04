@@ -759,8 +759,8 @@ def merged(base, patch):
 def comment(case: str, trade_id: str | None) -> str:
     """A case file's comment, the booked trade's Comment: the case ID and the Sample Trade's ID,
     "SEED-TRADE-024 (Sample Trade <trade ID>)", or the case ID alone for a file with no Sample Trade. oreo-e2e's
-    SeedData.comment makes the same, and its seed books no file whose comment differs (SeedData.requireOwnValues):
-    change both together."""
+    SeedData.comment makes the same for a file that gives none; the seed sends a file's comment as it is, never
+    checked."""
     trade_id = str(trade_id).strip() if trade_id is not None else ""
     return f"{case} (Sample Trade {trade_id})" if trade_id else case
 

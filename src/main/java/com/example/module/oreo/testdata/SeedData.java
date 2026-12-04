@@ -307,9 +307,9 @@ public final class SeedData {
     }
 
     /**
-     * The {@code comment} of seed case {@code caseId}'s own file, the booked trade's Comment: the case ID and the old
+     * The booked trade's Comment when seed case {@code caseId}'s own file gives none: the case ID and the old
      * system's trade it copies, {@code SEED-TRADE-024 (Sample Trade <trade ID>)}, or the case ID alone when the file
-     * gives no {@code sampleTrade}.
+     * gives no {@code sampleTrade}. A comment the file gives is sent as it is, never checked.
      */
     public static String comment(String caseId, String sampleTrade) {
         return sampleTrade == null || sampleTrade.isBlank() ? caseId
@@ -319,8 +319,8 @@ public final class SeedData {
     /**
      * Refuses booking seed case {@code caseId} unless its own file ({@link #LOCAL_CASES}) gives its portfolio and risk
      * portfolio ({@code request.basic}): the catalog holds no SIT value, so without them the booking would send the
-     * setup body's; and its {@code comment}, {@link #comment}'s, so that the booked trade's Comment names its seed
-     * case and Sample Trade. An event case ({@code SEED-EVENT-...}) needs no file: its trade is booked with its
+     * setup body's. Its {@code comment} is not checked: the file's is sent as it is, {@link #comment} when it gives
+     * none. An event case ({@code SEED-EVENT-...}) needs no file: its trade is booked with its
      * body's portfolios ({@code trade-create}'s by composition, the SIT ones on the company copy, as the E2E trades)
      * and {@link #comment}, its event with its E2E case's request, and a file it has goes over them as it is (its
      * {@code request} over the body, its {@code eventRequest} over the event's, any field of either). Called
@@ -336,8 +336,7 @@ public final class SeedData {
         if (own == NO_LOCAL) {
             throw new IllegalStateException("[Seed] " + caseId + ": no " + file + " on the classpath, so no SIT values"
                     + " (" + CATALOG + " holds none): write it, {\"request\": {\"basic\": {\"portfolioId\": ...,"
-                    + " \"riskPortfolio\": ..., \"comment\": \"" + caseId + "\"}}} at least, before booking"
-                    + " (docs/sit-seed.md)");
+                    + " \"riskPortfolio\": ...}}} at least, before booking (docs/sit-seed.md)");
         }
         JsonNode basic = own.request().path("basic");
         for (String field : List.of("portfolioId", "riskPortfolio")) {
@@ -345,13 +344,6 @@ public final class SeedData {
                 throw new IllegalStateException("[Seed] " + file + " gives no request.basic." + field
                         + ": the booking would send the setup body's; give it before booking");
             }
-        }
-        String comment = comment(caseId, own.sampleTrade());
-        if (!comment.equals(basic.path("comment").asText(null))) {
-            throw new IllegalStateException("[Seed] " + file + " gives request.basic.comment "
-                    + (basic.hasNonNull("comment") ? "'" + basic.get("comment").asText() + "'" : "none")
-                    + ", not its case ID" + (own.sampleTrade() == null ? "" : " and Sample Trade")
-                    + ": give \"comment\": \"" + comment + "\", the booked trade's Comment");
         }
     }
 
@@ -511,8 +503,8 @@ public final class SeedData {
         if (entry == null) entry = NO_LOCAL;
         CaseEntry own = caseId == null ? NO_LOCAL : local(caseId);           // the real SIT values, over the entry
         ObjectNode caseRequest = JsonLayers.compose(entry.request(), own.request());
-        if (caseId != null && caseId.startsWith(EVENT_CASE) && !caseRequest.path("basic").hasNonNull("comment")) {
-            JsonNode basic = caseRequest.get("basic");                     // an event case's trade names its case
+        if (caseId != null && !caseRequest.path("basic").hasNonNull("comment")) {
+            JsonNode basic = caseRequest.get("basic");                     // a case's trade names its case
             (basic instanceof ObjectNode object ? object : caseRequest.putObject("basic"))
                     .put("comment", comment(caseId, own.sampleTrade()));
         }

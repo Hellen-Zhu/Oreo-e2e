@@ -114,16 +114,16 @@ case sends of its own:
   (`SeedData.catalog()`) merges its `request` and `eventRequest` over the catalog entry's, as the entry goes over the
   setup body (objects deeply, `null` deletes); its dat file and body stay in the catalog. The catalog keeps the
   structure, small and committed, and the company copy never changes it: a pull meets no local change, and one case
-  is one file to read. **A booking needs its case's file, giving `request.basic.portfolioId`,
-  `request.basic.riskPortfolio` and `request.basic.comment`, its case ID and Sample Trade** (`<case ID> (Sample
-  Trade <trade ID>)`, the case ID alone for a file with no `sampleTrade`: `SeedData.comment`; the UI fills the risk
-  portfolio from the portfolio; the API takes it as sent; the comment is the booked trade's Comment, which names its
-  seed case and the old trade it copies in SIT): without them nothing is sent and the manifest has the booking as
-  `failed`, saying what is missing (`SeedData.requireOwnValues`); the setup body's portfolio is never booked. An
+  is one file to read. **A booking needs its case's file, giving `request.basic.portfolioId` and
+  `request.basic.riskPortfolio`** (the UI fills the risk portfolio from the portfolio; the API takes it as sent):
+  without them nothing is sent and the manifest has the booking as `failed`, saying what is missing
+  (`SeedData.requireOwnValues`); the setup body's portfolio is never booked. The comment is never checked: the
+  booked trade's Comment is the file's `request.basic.comment` as it is, or, when the file gives none, the case ID
+  and Sample Trade (`<case ID> (Sample Trade <trade ID>)`, the case ID alone with no `sampleTrade`:
+  `SeedData.comment`), which names its seed case and the old trade it copies in SIT. An
   event case (`SEED-EVENT-...`) needs no file (above): one it has is merged as it is. The
-  offline checks do not ask for the files, which the public copy has none of; a file there must give its own case
-  ID and Sample Trade as comment, or none for an event case (the seed sets it) (`SeedDataTest`: a file copied from
-  another case's, or written before the comment named the Sample Trade: write it again). The files are written on the company copy, from each case's Sample
+  offline checks do not ask for the files, which the public copy has none of. The files are written on the company
+  copy, from each case's Sample
   Trade. Each file must be `<case ID>.json` of a row of the features, and a value starting with `TODO` refuses its
   booking (`SeedDataTest`). A case file or setup `byProduct` that still sets `scbEntity` sends it: delete it there.
 - **Times**: every booking sends `basic.effectiveTimestamp` as the booking's time (`2026-11-20T11:42:59Z`) and
@@ -196,8 +196,8 @@ mvn -Ptest-data process-test-classes -DskipTests "-Dexec.args=seed-report"
 Pick the cases of a run with `--name` (one case, `^\[SEED-TRADE-001\].*$`, or several, `^\[SEED-TRADE-(001|007)\].*$`)
 or `--tags`, not by editing the features. A row commented out (`# | SEED-TRADE-002 | ...`) is left out of the run and
 still counts as the row of its `cases` entry. A trade or step-in case books only with its own file,
-`seed/cases/<case ID>.json`, giving its portfolio, risk portfolio and its case ID and Sample Trade as comment: one
-without fails before anything is sent. An event case's file is optional.
+`seed/cases/<case ID>.json`, giving its portfolio and risk portfolio: one without fails before anything is
+sent. An event case's file is optional.
 `seed-report` reports what a run booked, however few cases it ran.
 `-Ptest-data` runs the test data's unit tests before the tool; `-DskipTests` skips them when only the report is
 wanted.

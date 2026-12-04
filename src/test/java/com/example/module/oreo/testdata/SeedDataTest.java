@@ -1,6 +1,7 @@
 package com.example.module.oreo.testdata;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
@@ -159,14 +160,6 @@ public class SeedDataTest {
                 assertTrue(SeedData.LOCAL_CASES + name + ": a case's file is <seed case ID>" + SeedData.LOCAL
                         + " of a row of the seed features", name.endsWith(SeedData.LOCAL)
                         && (cases.contains(caseId) || commentedOut.contains(caseId)));
-                JsonNode own = Json.parse(Files.readString(file));
-                JsonNode comment = own.path("request").path("basic").path("comment");
-                // an event case's file may give none: the seed sets its case ID and Sample Trade
-                if (caseId.startsWith(SeedData.EVENT_CASE) && comment.isMissingNode()) continue;
-                assertEquals(SeedData.LOCAL_CASES + name + ": request.basic.comment is its case ID and Sample Trade,"
-                        + " the booked trade's Comment (a file copied from another case's?)",
-                        SeedData.comment(caseId, own.path("sampleTrade").asText(null)),
-                        own.path("request").path("basic").path("comment").asText(null));
             }
         }
     }
@@ -419,8 +412,9 @@ public class SeedDataTest {
         assertEquals("trade-create-stepin-full", full.setup());
         assertEquals("seed/dat/FX_TRF/stepin-full.dat", full.dat());
         assertEquals("stepin-full", full.variant());
-        assertEquals("the variant's body, the catalog giving no field",
-                Json.parse(TestData.setup("trade-create-stepin-full").forProduct("FX_TRF").request()),
+        assertEquals("the variant's body, the catalog giving no field, its case ID as Comment",
+                withComment(TestData.setup("trade-create-stepin-full").forProduct("FX_TRF").request(),
+                        "SEED-STEPIN-001"),
                 Json.parse(SeedData.request(full)));
         JsonNode basic = Json.parse(SeedData.request(full)).path("basic");
         assertTrue("the seed sends no scbEntity", basic.path("scbEntity").isMissingNode());
@@ -509,6 +503,13 @@ public class SeedDataTest {
         }
     }
 
+    /** {@code request} with {@code basic.comment} {@code comment}, as the seed sends a case whose fields give none. */
+    private static JsonNode withComment(String request, String comment) {
+        ObjectNode body = (ObjectNode) Json.parse(request);
+        ((ObjectNode) body.get("basic")).put("comment", comment);
+        return body;
+    }
+
     @Test
     public void aCaseSendsItsOwnFieldsDatFileAndBody() {
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
@@ -534,8 +535,10 @@ public class SeedDataTest {
         assertEquals("trade-create-stepin-full", two.setup());
         assertTrue(Json.parse(SeedData.request(two)).path("basic").path("counterpartyName").isMissingNode());
         SeedData.Trade three = catalog.forCase("SEED-TRADE-003", "FX_TRF", "FX_TRF", "ComplexExotic");
-        // a case without fields of its own sends the setup body of its composition (the setup's byProduct included)
-        assertEquals(TestData.setup(SeedData.DEFAULT_SETUP).forProduct("FX_TRF").request(), SeedData.request(three));
+        // a case without fields of its own sends the setup body of its composition (the setup's byProduct included),
+        // its case ID as Comment
+        assertEquals(withComment(TestData.setup(SeedData.DEFAULT_SETUP).forProduct("FX_TRF").request(),
+                "SEED-TRADE-003"), Json.parse(SeedData.request(three)));
         assertTrue("the setup body sends no scbEntity",
                 Json.parse(SeedData.request(three)).path("basic").path("scbEntity").isMissingNode());
         bad("""
@@ -657,7 +660,7 @@ public class SeedDataTest {
     }
 
     @Test
-    public void aBookingNeedsItsCasesOwnPortfoliosAndItsCaseAndSampleTradeAsComment() throws Exception {
+    public void aBookingNeedsItsCasesOwnPortfoliosAndSendsAnyCommentItGives() throws Exception {
         Map<String, JsonNode> files = Map.of(
                 "SEED-TRADE-001", Json.parse("""
                         {"sampleTrade": "T1", "request": {"basic": {"portfolioId": "P1", "riskPortfolio": "P1",
@@ -680,22 +683,26 @@ public class SeedDataTest {
                 "SEED-TRADE-005", Json.parse("""
                         {"request": {"basic": {"portfolioId": null, "riskPortfolio": null}}}"""));
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
-                {"cases": {"SEED-TRADE-004": {"request": {"basic": {"portfolioId": "C4", "riskPortfolio": "C4"}}}}}"""),
+                {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
+                 "cases": {"SEED-TRADE-004": {"request": {"basic": {"portfolioId": "C4", "riskPortfolio": "C4"}}}}}"""),
                 files::get);
-        catalog.requireOwnValues("SEED-TRADE-001");
-        catalog.requireOwnValues("SEED-TRADE-008");                         // no Sample Trade: the case ID alone
+        // the comment is never checked: the file's is sent as it is, the case ID and Sample Trade when it gives none
+        for (String[] booked : new String[][] {
+                {"SEED-TRADE-001", "SEED-TRADE-001 (Sample Trade T1)"},
+                {"SEED-TRADE-008", "SEED-TRADE-008"},
+                {"SEED-TRADE-006", "SEED-TRADE-006"},
+                {"SEED-TRADE-007", "SEED-TRADE-001"},                       // a file copied from another case's
+                {"SEED-TRADE-009", "SEED-TRADE-009"}}) {                    // written before it named the Sample Trade
+            catalog.requireOwnValues(booked[0]);
+            assertEquals(booked[0], booked[1], Json.parse(SeedData.request(
+                    catalog.forCase(booked[0], "FX_TRF", "FX_TRF", null))).path("basic").path("comment").asText());
+        }
         for (String[] refused : new String[][] {
                 {"SEED-TRADE-002", "seed/cases/SEED-TRADE-002.json gives no request.basic.riskPortfolio"},
                 {"SEED-TRADE-003", "seed/cases/SEED-TRADE-003.json gives no request.basic.portfolioId"},
                 {"SEED-TRADE-004", "SEED-TRADE-004: no seed/cases/SEED-TRADE-004.json"},
                 // a portfolio given as null
-                {"SEED-TRADE-005", "seed/cases/SEED-TRADE-005.json gives no request.basic.portfolioId"},
-                {"SEED-TRADE-006", "seed/cases/SEED-TRADE-006.json gives request.basic.comment none, not its case ID"},
-                // a file copied from another case's
-                {"SEED-TRADE-007", "gives request.basic.comment 'SEED-TRADE-001', not its case ID"},
-                // written before the comment named the Sample Trade
-                {"SEED-TRADE-009", "gives request.basic.comment 'SEED-TRADE-009', not its case ID and Sample Trade:"
-                        + " give \"comment\": \"SEED-TRADE-009 (Sample Trade T9)\""}}) {
+                {"SEED-TRADE-005", "seed/cases/SEED-TRADE-005.json gives no request.basic.portfolioId"}}) {
             try {
                 catalog.requireOwnValues(refused[0]);
                 fail(refused[0] + " is refused (the catalog's values do not count)");

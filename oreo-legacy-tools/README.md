@@ -194,8 +194,8 @@ as a table. The decided ones:
 - `counterpartyName` is `customerCode`; `counterpartyFmId` is `customerAccount`, to confirm.
 - `comment`: the old trade's `comments` in the payload and the report; its case file sends the case ID and the
   Sample Trade's ID instead, `<case ID> (Sample Trade <trade ID>)` (the user), so the booked trade's Comment names its
-  seed case and the old trade it copies. oreo-e2e requires that comment (its `SeedData.comment`): change both
-  together.
+  seed case and the old trade it copies. oreo-e2e sends a case file's comment as it is, never checked, and the same
+  comment (its `SeedData.comment`) when the file gives none.
 - `breakClause` and `manualConfo` are booleans; `settlementMethod` and `manualConfo` are fields of `basic`, not UDFs.
   `xvaSuppression` is `false` and `notionalCurrency` `""`, whatever the trade has; a field or tag of the trade named
   like `XVA` or `SUPPRESS` makes the `xvaSuppression` row a warning, to match by hand.

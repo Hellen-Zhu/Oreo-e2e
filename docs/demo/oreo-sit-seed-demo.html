@@ -432,7 +432,7 @@ mvn -Ptest-data process-test-classes "-Dexec.args=seed-report 20261120-153000.."
       <div class="tbl"><table class="t">
         <thead><tr><th>事项</th><th>现状</th></tr></thead>
         <tbody>
-          <tr><td>真实 portfolio</td><td>每个用例一个 <code>seed/cases/&lt;用例编号&gt;.json</code>，只在公司副本里。comment 固定写用例编号加 Sample Trade 编号；没有这个文件、缺 portfolio，或者 comment 对不上自己的用例编号和 Sample Trade，就不下单</td></tr>
+          <tr><td>真实 portfolio</td><td>每个用例一个 <code>seed/cases/&lt;用例编号&gt;.json</code>，只在公司副本里。没有这个文件或者缺 portfolio，就不下单。comment 不做校验：文件里写了什么就原样发出去，没写时自动填用例编号加 Sample Trade 编号</td></tr>
           <tr><td>dat 文件</td><td>从 Cortex 导出后放回对应路径；<code>seed-dats</code> 列出还缺哪些</td></tr>
           <tr><td>Excel 第 39–41 行</td><td>FX_VOLOPTION、FX_AMER_OPT 等待确认 composition 和 taxonomy</td></tr>
           <tr><td>OptionEvent_knockout</td><td>需要能触发敲出的市场数据，暂不纳入</td></tr>
