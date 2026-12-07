@@ -322,7 +322,7 @@ final class SeedReport {
             }
             String refused = null;
             try {
-                catalog.requireOwnValues(caseId);
+                catalog.requireOwnValues(trade);
             } catch (IllegalStateException e) {
                 refused = e.getMessage();
             }

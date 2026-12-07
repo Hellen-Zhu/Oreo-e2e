@@ -610,8 +610,8 @@ public class SeedDataTest {
         JsonNode body = Json.parse(TestData.setup(SeedData.DEFAULT_SETUP).forProduct("FX_TRF").request()).path("basic");
         JsonNode template = Json.parse(TestData.forCase("TC-TRADE-EARLY-TERMINATION-FX_TRF-API-001").request());
         // no file: its body's trade, its case ID as Comment, the template's event
-        catalog.requireOwnValues("SEED-EVENT-004");
         SeedData.Trade four = catalog.forEvent("SEED-EVENT-004", "termination", "FX_TRF", "FX_TRF");
+        catalog.requireOwnValues(four);
         JsonNode basic = Json.parse(SeedData.bookingRequest(four)).path("basic");
         assertEquals("its body's portfolio", body.path("portfolioId"), basic.path("portfolioId"));
         assertEquals("its body's risk portfolio", body.path("riskPortfolio"), basic.path("riskPortfolio"));
@@ -619,8 +619,8 @@ public class SeedDataTest {
         assertFalse("no time the data does not give", basic.has("effectiveTimestamp") || basic.has("mifidExeTime"));
         assertEquals(template, Json.parse(SeedData.eventRequest(termination, four)));
         // its file's request over the body, its eventRequest over the template: any field, as it is given
-        catalog.requireOwnValues("SEED-EVENT-007");
         SeedData.Trade seven = catalog.forEvent("SEED-EVENT-007", "termination", "FX_TRF", "FX_TRF");
+        catalog.requireOwnValues(seven);
         JsonNode own = Json.parse(SeedData.bookingRequest(seven)).path("basic");
         assertEquals("P7", own.path("portfolioId").asText());
         assertEquals("its body's risk portfolio", body.path("riskPortfolio"), own.path("riskPortfolio"));
@@ -636,12 +636,15 @@ public class SeedDataTest {
         assertEquals("SEED-EVENT-005 note", Json.parse(SeedData.bookingRequest(
                 catalog.forEvent("SEED-EVENT-005", "termination", "FX_TRF", "FX_TRF"))).path("basic")
                 .path("comment").asText());
-        // a trade case still needs its file
-        try {
-            catalog.requireOwnValues("SEED-TRADE-001");
-            fail("a trade case without its own file is refused");
-        } catch (IllegalStateException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("no seed/cases/SEED-TRADE-001.json"));
+        // an event row's case needs no file whatever its ID; a trade case needs its file whatever its ID
+        catalog.requireOwnValues(catalog.forEvent("SEED-UDP-EVENT-001", "termination", "FX_TRF", "FX_TRF"));
+        for (String trade : new String[] {"SEED-TRADE-001", "SEED-EVENT-099"}) {
+            try {
+                catalog.requireOwnValues(catalog.forCase(trade, "FX_TRF", "FX_TRF", null));
+                fail("a trade case without its own file is refused: " + trade);
+            } catch (IllegalStateException e) {
+                assertTrue(e.getMessage(), e.getMessage().contains("no seed/cases/" + trade + ".json"));
+            }
         }
     }
 
@@ -679,7 +682,7 @@ public class SeedDataTest {
                 {"SEED-TRADE-006", "SEED-TRADE-006"},
                 {"SEED-TRADE-007", "SEED-TRADE-001"},                       // a file copied from another case's
                 {"SEED-TRADE-009", "SEED-TRADE-009"}}) {                    // written before it named the Sample Trade
-            catalog.requireOwnValues(booked[0]);
+            catalog.requireOwnValues(catalog.forCase(booked[0], "FX_TRF", "FX_TRF", null));
             assertEquals(booked[0], booked[1], Json.parse(SeedData.request(
                     catalog.forCase(booked[0], "FX_TRF", "FX_TRF", null))).path("basic").path("comment").asText());
         }
@@ -690,7 +693,7 @@ public class SeedDataTest {
                 // a portfolio given as null
                 {"SEED-TRADE-005", "seed/cases/SEED-TRADE-005.json gives no request.basic.portfolioId"}}) {
             try {
-                catalog.requireOwnValues(refused[0]);
+                catalog.requireOwnValues(catalog.forCase(refused[0], "FX_TRF", "FX_TRF", null));
                 fail(refused[0] + " is refused (the catalog's values do not count)");
             } catch (IllegalStateException e) {
                 assertTrue(e.getMessage(), e.getMessage().contains(refused[1]));

@@ -83,7 +83,7 @@ public class SeedSteps {
     @Given("^seed case '([^']*)' of composition '([^']*)', product ID '([^']*)' and taxonomy '([^']*)' is stored for the booking page$")
     public void storeForBookingPage(String caseId, String composition, String productId, String taxonomy) {
         SeedData.Trade trade = SeedData.catalog().forCase(caseId, composition, productId, taxonomy);
-        SeedData.catalog().requireOwnValues(caseId);
+        SeedData.catalog().requireOwnValues(trade);
         ObjectNode entry = entry("trade", trade).put("channel", "ui");
         JsonNode basic = trade.caseRequest().path("basic");
         for (String field : List.of("portfolioId", "riskPortfolio")) {
@@ -250,7 +250,7 @@ public class SeedSteps {
      * case's own file is missing or lacks its portfolios ({@link SeedData#requireOwnValues}).
      */
     private CreatedTrade live(SeedData.Trade trade, ObjectNode entry) throws Exception {
-        SeedData.catalog().requireOwnValues(trade.caseId());
+        SeedData.catalog().requireOwnValues(trade);
         String what = trade.caseId() != null ? trade.caseId() : trade.setup();
         String request = SeedData.bookingRequest(trade);
         JsonNode basic = Json.parse(request).path("basic");

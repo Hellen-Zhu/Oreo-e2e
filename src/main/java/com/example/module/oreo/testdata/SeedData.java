@@ -72,11 +72,6 @@ import java.util.regex.Pattern;
 public final class SeedData {
 
     public static final String CATALOG = "seed/catalog.json";
-    /**
-     * The case IDs of the lifecycle events ({@code SEED-EVENT-001}), which need no file of their own: one they have
-     * goes over their trade's body ({@code request}) and their event's request ({@code eventRequest}).
-     */
-    static final String EVENT_CASE = "SEED-EVENT-";
     public static final String DEFAULT_SETUP = "trade-create";
     /**
      * The seed's setups, {@code seed/setup/<name>.json}, which may extend the E2E's ({@code data/setup/}); a name
@@ -100,13 +95,14 @@ public final class SeedData {
     /**
      * What one booking sends: its seed case ID ({@code null} for a variant or event row), a composition, its
      * Itradeable Type and a product ID, the ISDA taxonomy after its asset class (a label of the booking, {@code null}
-     * for none), the variant ({@code null} for none), the classpath path of its dat file, its setup body, the case's
+     * for none), the variant ({@code null} for none), the event booked on it ({@code null} for none: an event row's
+     * case, {@link #forEvent}), the classpath path of its dat file, its setup body, the case's
      * fields merged over the body (empty for none, {@link SeedData#request(Trade)}) and over an event's request
      * (empty for none, {@link SeedData#eventRequest(Event, Trade)}); {@code registered} when the composition is in
      * {@link ProductDatFiles}.
      */
     public record Trade(String caseId, String composition, String itradeableType, String productId, String taxonomy,
-                        String variant, String dat, String setup, ObjectNode caseRequest,
+                        String variant, String event, String dat, String setup, ObjectNode caseRequest,
                         ObjectNode caseEventRequest, boolean registered) {}
 
     /**
@@ -306,11 +302,11 @@ public final class SeedData {
     }
 
     /**
-     * Refuses booking seed case {@code caseId} unless its own file ({@link #LOCAL_CASES}) gives its portfolio and risk
-     * portfolio ({@code request.basic}): the catalog holds no SIT value, so without them the booking would send the
-     * setup body's. Its {@code comment} is not checked: the file's is sent as it is, {@link #comment} when it gives
-     * none. An event case ({@code SEED-EVENT-...}) needs no file: its trade is booked with its
-     * body's portfolios ({@code trade-create}'s by composition, the SIT ones on the company copy, as the E2E trades)
+     * Refuses booking {@code trade}, a seed case's, unless the case's own file ({@link #LOCAL_CASES}) gives its
+     * portfolio and risk portfolio ({@code request.basic}): the catalog holds no SIT value, so without them the
+     * booking would send the setup body's. Its {@code comment} is not checked: the file's is sent as it is,
+     * {@link #comment} when it gives none. An event row's case ({@link Trade#event()}, whatever its ID) needs no file:
+     * its trade is booked with its body's portfolios ({@code trade-create}'s by composition, the SIT ones on the company copy, as the E2E trades)
      * and {@link #comment}, its event with its E2E case's request, and a file it has goes over them as it is (its
      * {@code request} over the body, its {@code eventRequest} over the event's, any field of either). Called
      * before a booking (the seed steps), never by {@link #forCase}: the offline checks resolve every case where
@@ -318,8 +314,9 @@ public final class SeedData {
      *
      * @throws IllegalStateException naming the file and what it lacks
      */
-    public void requireOwnValues(String caseId) {
-        if (caseId != null && caseId.startsWith(EVENT_CASE)) return;
+    public void requireOwnValues(Trade trade) {
+        if (trade.event() != null) return;
+        String caseId = trade.caseId();
         String file = LOCAL_CASES + caseId + LOCAL;
         CaseEntry own = local(caseId);
         if (own == NO_LOCAL) {
@@ -413,7 +410,7 @@ public final class SeedData {
      * @throws IllegalStateException as {@link #trade(String, String, String, String)}
      */
     public Trade forCase(String caseId, String composition, String productId, String taxonomy) {
-        return resolve(caseId, composition, productId, taxonomy, null, null, null, false);
+        return resolve(caseId, composition, productId, taxonomy, null, null, false);
     }
 
     /**
@@ -427,7 +424,7 @@ public final class SeedData {
      */
     public Trade forEvent(String caseId, String event, String composition, String productId) {
         Event e = event(event);
-        return resolve(caseId, composition, productId, null, null, e.setup(), e.dat(), true);
+        return resolve(caseId, composition, productId, null, null, e, true);
     }
 
     /**
@@ -438,7 +435,7 @@ public final class SeedData {
      * @throws IllegalStateException when the variant is not one, or as {@link #forCase}
      */
     public Trade forVariant(String caseId, String variant, String composition, String productId) {
-        return resolve(caseId, composition, productId, null, variant, null, null, true);
+        return resolve(caseId, composition, productId, null, variant, null, true);
     }
 
     /**
@@ -450,17 +447,17 @@ public final class SeedData {
      *         or the catalog has no such variant
      */
     public Trade trade(String composition, String productId, String taxonomy, String variant) {
-        return resolve(null, composition, productId, taxonomy, variant, null, null, false);
+        return resolve(null, composition, productId, taxonomy, variant, null, false);
     }
 
     /**
      * The booking; its body: the case's {@code setup}, else the event's, else the variant's, else the pair's. Its dat
-     * file, in {@code seed/dat/<C>/} and never {@code data/dat}: the case's, else {@code eventDat}, else (when
+     * file, in {@code seed/dat/<C>/} and never {@code data/dat}: the case's, else {@code event}'s, else (when
      * {@code datFromBody}: an event or a variant) its body's for its composition, else the pair's ({@code trades}),
      * else {@code <productId>.dat}.
      */
     private Trade resolve(String caseId, String composition, String productId, String taxonomy, String variant,
-                          String eventSetup, String eventDat, boolean datFromBody) {
+                          Event event, boolean datFromBody) {
         String at = "[Seed] " + key(composition, productId, taxonomy);
         id(at, "composition", composition);
         id(at, "productId", productId);
@@ -477,12 +474,12 @@ public final class SeedData {
             setup = variants.get(variant);
             if (setup == null) throw new IllegalStateException(at + ": no variant '" + variant + "' in " + CATALOG);
         }
-        if (eventSetup != null) setup = eventSetup;
+        if (event != null && event.setup() != null) setup = event.setup();
         CaseEntry entry = caseId == null ? null : cases.get(caseId);
         if (entry != null && entry.setup() != null) setup = entry.setup();
         ProductDatFiles registered = registered(composition);
         String dat = entry == null ? null : entry.dat();
-        if (dat == null) dat = eventDat;
+        if (dat == null && event != null) dat = event.dat();
         if (dat == null && datFromBody) dat = setup(setup).forProduct(composition).dat();
         if (dat == null && override != null) dat = override.dat();
         String path = SEED_DAT_DIR + composition + "/" + (dat == null ? productId + ".dat" : dat);  // never data/dat
@@ -495,7 +492,8 @@ public final class SeedData {
                     .put("comment", comment(caseId, own.sampleTrade()));
         }
         ObjectNode caseEventRequest = JsonLayers.compose(entry.eventRequest(), own.eventRequest());
-        return new Trade(caseId, composition, itradeableType, productId, taxonomy, variant, path, setup, caseRequest,
+        return new Trade(caseId, composition, itradeableType, productId, taxonomy, variant,
+                event == null ? null : event.name(), path, setup, caseRequest,
                 caseEventRequest, registered != null);
     }
 

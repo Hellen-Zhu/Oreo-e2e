@@ -38,12 +38,13 @@ Given seed case 'SEED-EVENT-004' books event 'termination' on a new live trade o
 ```
 
 One composition can be booked under several product IDs, and one pair under several taxonomies, each its own row.
-A case ID is any name, its format unchecked (`SEED-UDP-TRADE-001` too); only an event case's starts with `SEED-EVENT-`,
-which is what lets it book without a file of its own (below). `SeedDataTest` fails when a case ID is used twice, when
-two variant rows book the same composition, product ID and variant (two seed cases may book one pair with their own
-`cases` entries), when a row's dat file or setup is missing, when an event's composition is not registered, and when a
-case that is not an event row has an `eventRequest`. Continue the numbering for a new row; never renumber, UAT knows
-the cases by their IDs.
+A case ID is any name, its format unchecked (`SEED-UDP-TRADE-001` too). An event case is the case of a row that books an
+event (`books event ...`), whatever its ID: that, never its name, lets it book without a file of its own (below), and a
+trade or step-in row needs its file even when its ID reads `SEED-EVENT-`. `SeedDataTest` fails when a case ID is used
+twice, when two variant rows book the same composition, product ID and variant (two seed cases may book one pair with
+their own `cases` entries), when a row's dat file or setup is missing, when an event's composition is not registered,
+and when a case that is not an event row has an `eventRequest`. Continue the numbering for a new row; never renumber,
+UAT knows the cases by their IDs.
 
 The catalog maps each composition to its Itradeable Type, holds what a pair needs beyond its two IDs and what each
 case sends of its own:
@@ -93,7 +94,7 @@ case sends of its own:
   deletes a field). The catalog holds no SIT value: a case's portfolio (`basic.portfolioId`) and risk portfolio
   (`basic.riskPortfolio`) are in its own file (next item; an event case's are its body's), never here
   (`SeedDataTest`). No booking of the seed sends an entity (`basic.scbEntity`): neither the catalog nor the setup
-  body has one (`SeedDataTest`). `dat` and `setup` replace the pair's. An event case (`SEED-EVENT-...`) books its
+  body has one (`SeedDataTest`). `dat` and `setup` replace the pair's. An event case (an event row's) books its
   trade with them too, and its `eventRequest` is merged the same way over its event's request (the E2E case's): the
   fields one event booking needs of its own.
   **Dat file**, always a file of `seed/dat/<C>/`, never `data/dat`, the first given of: the case's own (`dat`
@@ -123,7 +124,7 @@ case sends of its own:
   booked trade's Comment is the file's `request.basic.comment` as it is, or, when the file gives none, the case ID
   and Sample Trade (`<case ID> (Sample Trade <trade ID>)`, the case ID alone with no `sampleTrade`:
   `SeedData.comment`), which names its seed case and the old trade it copies in SIT. An
-  event case (`SEED-EVENT-...`) needs no file (above): one it has is merged as it is. The
+  event case (an event row's, whatever its ID) needs no file (above): one it has is merged as it is. The
   offline checks do not ask for the files, which the public copy has none of. The files are written on the company
   copy, from each case's Sample
   Trade. Each file must be `<case ID>.json` of a row of the features, and a value starting with `TODO` refuses its
