@@ -126,9 +126,9 @@ case sends of its own:
   copy, from each case's Sample
   Trade. Each file must be `<case ID>.json` of a row of the features, and a value starting with `TODO` refuses its
   booking (`SeedDataTest`). A case file or setup `byProduct` that still sets `scbEntity` sends it: delete it there.
-- **Times**: every booking sends `basic.effectiveTimestamp` as the booking's time (`2026-11-20T11:42:59Z`) and
-  `basic.mifidExeTime` as the same instant (`2026-11-20T11:42:59.000Z`), as the trade ticket does. A case's `request`
-  that gives either keeps it; `mifidExeTime` follows a given `effectiveTimestamp`. Every event's request has a
+- **Times**: a booking sends the trade's times (`basic.effectiveTimestamp`, `basic.mifidExeTime`) as its setup body
+  and its case's `request` give them, as any other field: none is added, derived from another or checked, and a case
+  that gives none sends none. Every event's request has a
   top-level `effectiveFrom`, the time the event is effective from: the template's, unless an event case's own file
   gives it, as any field of its `eventRequest`, sent as it is given. Backdated with its trade's time:
   `{"request": {"basic": {"effectiveTimestamp": "2026-08-01T09:00:00Z"}}, "eventRequest": {"effectiveFrom":

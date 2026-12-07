@@ -242,8 +242,8 @@ public class SeedSteps {
     }
 
     /**
-     * A live trade of {@code trade}: its body ({@link SeedData#bookingRequest}, its effective and MiFID execution
-     * time the booking's when the case gives none; {@code TestDataTool seed-payload} prints the same) and dat file,
+     * A live trade of {@code trade}: its body ({@link SeedData#bookingRequest}, its times as the case gives them;
+     * {@code TestDataTool seed-payload} prints the same) and dat file,
      * the body shown before it is sent ({@link #showSent}). The body's portfolio and risk portfolio go to
      * {@code entry}, and so do the body as sent and the dat path; its trade and task IDs as soon as it is submitted,
      * when {@code entry} goes to the manifest as {@code submitted} ({@link #submitted}). Nothing is sent when the
@@ -252,7 +252,7 @@ public class SeedSteps {
     private CreatedTrade live(SeedData.Trade trade, ObjectNode entry) throws Exception {
         SeedData.catalog().requireOwnValues(trade.caseId());
         String what = trade.caseId() != null ? trade.caseId() : trade.setup();
-        String request = SeedData.bookingRequest(trade, DateUtil.now());
+        String request = SeedData.bookingRequest(trade);
         JsonNode basic = Json.parse(request).path("basic");
         for (String field : List.of("portfolioId", "riskPortfolio")) {
             if (basic.hasNonNull(field)) entry.put(field, basic.get(field).asText());

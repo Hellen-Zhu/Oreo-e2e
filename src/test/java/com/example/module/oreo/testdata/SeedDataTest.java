@@ -14,7 +14,6 @@ import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -620,27 +619,26 @@ public class SeedDataTest {
                  "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001",
                                             "dat": "termination.dat"}}}"""), files::get);
         SeedData.Event termination = catalog.event("termination");
-        Instant at = Instant.parse("2026-12-03T00:00:00Z");
         JsonNode body = Json.parse(TestData.setup(SeedData.DEFAULT_SETUP).forProduct("FX_TRF").request()).path("basic");
         JsonNode template = Json.parse(TestData.forCase("TC-TRADE-EARLY-TERMINATION-FX_TRF-API-001").request());
         // no file: its body's trade, its case ID as Comment, the template's event
         catalog.requireOwnValues("SEED-EVENT-004");
         SeedData.Trade four = catalog.forEvent("SEED-EVENT-004", "termination", "FX_TRF", "FX_TRF");
-        JsonNode basic = Json.parse(SeedData.bookingRequest(four, at)).path("basic");
+        JsonNode basic = Json.parse(SeedData.bookingRequest(four)).path("basic");
         assertEquals("its body's portfolio", body.path("portfolioId"), basic.path("portfolioId"));
         assertEquals("its body's risk portfolio", body.path("riskPortfolio"), basic.path("riskPortfolio"));
         assertEquals("its case ID as the trade's Comment", "SEED-EVENT-004", basic.path("comment").asText());
-        assertEquals("the booking's time", "2026-12-03T00:00:00Z", basic.path("effectiveTimestamp").asText());
+        assertFalse("no time the data does not give", basic.has("effectiveTimestamp") || basic.has("mifidExeTime"));
         assertEquals(template, Json.parse(SeedData.eventRequest(termination, four)));
         // its file's request over the body, its eventRequest over the template: any field, as it is given
         catalog.requireOwnValues("SEED-EVENT-007");
         SeedData.Trade seven = catalog.forEvent("SEED-EVENT-007", "termination", "FX_TRF", "FX_TRF");
-        JsonNode own = Json.parse(SeedData.bookingRequest(seven, at)).path("basic");
+        JsonNode own = Json.parse(SeedData.bookingRequest(seven)).path("basic");
         assertEquals("P7", own.path("portfolioId").asText());
         assertEquals("its body's risk portfolio", body.path("riskPortfolio"), own.path("riskPortfolio"));
         assertEquals("SEED-EVENT-007 (Sample Trade T7)", own.path("comment").asText());
         assertEquals("2026-08-01T09:00:00Z", own.path("effectiveTimestamp").asText());
-        assertEquals("2026-08-01T09:00:00.000Z", own.path("mifidExeTime").asText());
+        assertFalse("nothing derived from it", own.has("mifidExeTime"));
         JsonNode event = Json.parse(SeedData.eventRequest(termination, seven));
         assertEquals("2026-08-03T10:49:38.000Z", event.path("effectiveFrom").asText());
         assertEquals("Seed reason", event.path("reason").asText());
@@ -648,7 +646,7 @@ public class SeedDataTest {
         assertEquals("the rest is the template's", template.path("data"), event.path("data"));
         // a comment of its own is kept
         assertEquals("SEED-EVENT-005 note", Json.parse(SeedData.bookingRequest(
-                catalog.forEvent("SEED-EVENT-005", "termination", "FX_TRF", "FX_TRF"), at)).path("basic")
+                catalog.forEvent("SEED-EVENT-005", "termination", "FX_TRF", "FX_TRF"))).path("basic")
                 .path("comment").asText());
         // a trade case still needs its file
         try {
@@ -722,50 +720,23 @@ public class SeedDataTest {
     }
 
     @Test
-    public void aBookingSendsTheBodyWithItsTimesAndItsCasesProductId() {
-        Instant at = Instant.parse("2026-11-20T11:42:59.734Z");
+    public void aBookingSendsTheBodyAsTheDataGivesItWithItsCasesProductId() {
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"}}"""), id -> Json.parse(
                 id.equals("SEED-TRADE-001") ? """
                         {"request": {"basic": {"riskPortfolio": "REAL_R", "productId": "FX_OTHER"}}}""" : """
-                        {"request": {"basic": {"effectiveTimestamp": "2026-08-30T08:00:00Z"}}}"""));
+                        {"request": {"basic": {"effectiveTimestamp": "2026-08-30", "mifidExeTime": "any text"}}}"""));
         JsonNode basic = Json.parse(SeedData.bookingRequest(
-                catalog.forCase("SEED-TRADE-001", "FX_TRF", "FX_TRF_DLYSTTL", null), at)).path("basic");
+                catalog.forCase("SEED-TRADE-001", "FX_TRF", "FX_TRF_DLYSTTL", null))).path("basic");
         assertEquals("the case's product ID, whatever a file gives", "FX_TRF_DLYSTTL",
                 basic.path("productId").asText());
         assertEquals("the case's own value", "REAL_R", basic.path("riskPortfolio").asText());
-        assertEquals("the booking's time when the case gives none", "2026-11-20T11:42:59Z",
-                basic.path("effectiveTimestamp").asText());
-        basic = Json.parse(SeedData.bookingRequest(catalog.forCase("SEED-TRADE-002", "FX_TRF", "FX_TRF", null), at))
+        assertFalse("no time the data does not give", basic.has("effectiveTimestamp") || basic.has("mifidExeTime"));
+        basic = Json.parse(SeedData.bookingRequest(catalog.forCase("SEED-TRADE-002", "FX_TRF", "FX_TRF", null)))
                 .path("basic");
-        assertEquals("a time the case gives is kept", "2026-08-30T08:00:00Z",
+        assertEquals("a time the case gives is sent as it is, never checked", "2026-08-30",
                 basic.path("effectiveTimestamp").asText());
-        assertEquals("2026-08-30T08:00:00.000Z", basic.path("mifidExeTime").asText());
-    }
-
-    @Test
-    public void theMifidExecutionTimeIsTheEffectiveTime() {
-        Instant at = Instant.parse("2026-11-20T11:42:59.734Z");
-        JsonNode basic = Json.parse(SeedData.withTimes("""
-                {"basic": {"portfolioId": "P"}}""", at)).path("basic");
-        assertEquals("2026-11-20T11:42:59Z", basic.path("effectiveTimestamp").asText());
-        assertEquals("2026-11-20T11:42:59.000Z", basic.path("mifidExeTime").asText());
-        assertEquals("P", basic.path("portfolioId").asText());
-        basic = Json.parse(SeedData.withTimes("""
-                {"basic": {"effectiveTimestamp": "2026-11-21T08:00:00Z"}}""", at)).path("basic");
-        assertEquals("2026-11-21T08:00:00Z", basic.path("effectiveTimestamp").asText());
-        assertEquals("2026-11-21T08:00:00.000Z", basic.path("mifidExeTime").asText());
-        basic = Json.parse(SeedData.withTimes("""
-                {"basic": {"mifidExeTime": "2026-11-19T00:00:00.000Z"}}""", at)).path("basic");
-        assertEquals("2026-11-19T00:00:00.000Z", basic.path("mifidExeTime").asText());
-        assertEquals("2026-11-20T11:42:59Z", basic.path("effectiveTimestamp").asText());
-        try {
-            SeedData.withTimes("""
-                    {"basic": {"effectiveTimestamp": "2026-11-21"}}""", at);
-            fail("not an instant");
-        } catch (IllegalStateException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("effectiveTimestamp"));
-        }
+        assertEquals("any text", basic.path("mifidExeTime").asText());
     }
 
     @Test

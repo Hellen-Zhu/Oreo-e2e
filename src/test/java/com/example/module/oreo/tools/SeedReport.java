@@ -12,7 +12,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -291,10 +290,10 @@ final class SeedReport {
 
     /**
      * {@code seed-payload <case ID>|all}: what the booking of a seed case sends, the trade part as the seed sends it
-     * ({@link SeedData#bookingRequest}; a time the case gives none of is now, a booking's its own) beside its dat
-     * file, written to {@code target/seed/payload/<case ID>.json} and, for one case, printed. A case its own file
-     * does not let book ({@link SeedData#requireOwnValues}) is written too, with why it would not be booked. An event
-     * case's event is sent after its trade, with the trade's IDs: not written.
+     * ({@link SeedData#bookingRequest}) beside its dat file, written to {@code target/seed/payload/<case ID>.json}
+     * and, for one case, printed. A case its own file does not let book ({@link SeedData#requireOwnValues}) is written
+     * too, with why it would not be booked. An event case's event is sent after its trade, with the trade's IDs: not
+     * written.
      *
      * @return the number of cases whose data does not resolve (printed)
      */
@@ -309,14 +308,13 @@ final class SeedReport {
         }
         Path dir = SeedData.manifestDir().resolve("payload");
         Files.createDirectories(dir);
-        Instant at = DateUtil.now();
         int problems = 0;
         for (String caseId : all ? List.copyOf(rows.keySet()) : List.of(which)) {
             SeedData.Trade trade;
             String body;
             try {
                 trade = trade(catalog, caseId, rows.get(caseId));
-                body = SeedData.bookingRequest(trade, at);
+                body = SeedData.bookingRequest(trade);
             } catch (IllegalStateException e) {
                 System.out.println(caseId + ": " + e.getMessage());
                 problems++;

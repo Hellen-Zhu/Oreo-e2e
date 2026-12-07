@@ -13,11 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeParseException;
-import java.time.temporal.ChronoUnit;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -531,46 +527,16 @@ public final class SeedData {
         return Json.compact(JsonLayers.merge(body, trade.caseRequest()));
     }
 
-    private static final DateTimeFormatter EFFECTIVE = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'")
-            .withZone(ZoneOffset.UTC);
-    private static final DateTimeFormatter MIFID = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
-            .withZone(ZoneOffset.UTC);
-
     /**
-     * {@code request} with its times, as the trade ticket sends them: {@code basic.effectiveTimestamp}
-     * ({@code 2026-11-20T11:42:59Z}) {@code at} when the body has none, and {@code basic.mifidExeTime} the same
-     * instant ({@code 2026-11-20T11:42:59.000Z}) when the body has none. A time the body (a case) gives is kept.
-     *
-     * @throws IllegalStateException when the body's {@code effectiveTimestamp} is not an ISO instant
+     * The trade part of the booking of {@code trade}, sent beside its dat file: {@link #request} with
+     * {@code basic.productId} the trade's (a body names no product); every other field, its times
+     * ({@code effectiveTimestamp}, {@code mifidExeTime}) among them, as the setup and the case give it. The seed books
+     * with it and {@code TestDataTool seed-payload} prints it, so what is printed is what a booking sends.
      */
-    public static String withTimes(String request, Instant at) {
-        ObjectNode body = (ObjectNode) Json.parse(request);
-        JsonNode existing = body.path("basic");
-        ObjectNode basic = existing instanceof ObjectNode object ? object : body.putObject("basic");
-        Instant effective = at.truncatedTo(ChronoUnit.SECONDS);
-        if (basic.hasNonNull("effectiveTimestamp")) {
-            String given = basic.get("effectiveTimestamp").asText();
-            try {
-                effective = Instant.parse(given);
-            } catch (DateTimeParseException e) {
-                throw new IllegalStateException("[Seed] basic.effectiveTimestamp is not an ISO instant"
-                        + " (2026-11-20T11:42:59Z): '" + given + "'", e);
-            }
-        } else {
-            basic.put("effectiveTimestamp", EFFECTIVE.format(effective));
-        }
-        if (!basic.hasNonNull("mifidExeTime")) basic.put("mifidExeTime", MIFID.format(effective));
-        return Json.compact(body);
-    }
-
-    /**
-     * The trade part of the booking of {@code trade} at {@code at}, sent beside its dat file: {@link #request} with
-     * its times ({@link #withTimes}) and {@code basic.productId} the trade's (a body names no product). The seed
-     * books with it and {@code TestDataTool seed-payload} prints it, so what is printed is what a booking sends.
-     */
-    public static String bookingRequest(Trade trade, Instant at) {
-        ObjectNode body = (ObjectNode) Json.parse(withTimes(request(trade), at));
-        ((ObjectNode) body.get("basic")).put("productId", trade.productId());
+    public static String bookingRequest(Trade trade) {
+        ObjectNode body = (ObjectNode) Json.parse(request(trade));
+        JsonNode basic = body.path("basic");
+        (basic instanceof ObjectNode object ? object : body.putObject("basic")).put("productId", trade.productId());
         return Json.compact(body);
     }
 
