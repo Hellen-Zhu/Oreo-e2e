@@ -96,8 +96,6 @@ public final class SeedData {
     private static final Pattern ITRADEABLE_TYPE = Pattern.compile("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+");
     /** The ISDA taxonomy after its asset class: {@code ComplexExotic}, {@code SimpleExotic:Digital}. */
     private static final Pattern TAXONOMY = Pattern.compile("[A-Za-z]+(:[A-Za-z]+)*");
-    /** A seed case ID, the {@code case} column: {@code SEED-TRADE-001}. */
-    private static final Pattern CASE = Pattern.compile("SEED-[A-Z]+-[0-9]{3}");
 
     /**
      * What one booking sends: its seed case ID ({@code null} for a variant or event row), a composition, its
@@ -253,11 +251,6 @@ public final class SeedData {
         caseNodes.properties().forEach(e -> {
             if (e.getKey().equals(JsonLayers.COMMENT)) return;
             String at = "[Seed] " + resource + " cases." + e.getKey();
-            try {
-                checkCase(e.getKey());
-            } catch (IllegalStateException ex) {
-                throw new IllegalStateException(at + ": " + ex.getMessage(), ex);
-            }
             JsonNode node = e.getValue();
             JsonNode request = node.path("request");
             JsonNode eventRequest = node.path("eventRequest");
@@ -417,10 +410,9 @@ public final class SeedData {
      * What seed case {@code caseId} books: {@link #trade(String, String, String, String)} with no variant, and the
      * case's own fields, dat file and body from {@code cases}, which win over {@code trades}.
      *
-     * @throws IllegalStateException when the case ID is not one, or as {@link #trade(String, String, String, String)}
+     * @throws IllegalStateException as {@link #trade(String, String, String, String)}
      */
     public Trade forCase(String caseId, String composition, String productId, String taxonomy) {
-        checkCase(caseId);
         return resolve(caseId, composition, productId, taxonomy, null, null, null, false);
     }
 
@@ -435,7 +427,6 @@ public final class SeedData {
      */
     public Trade forEvent(String caseId, String event, String composition, String productId) {
         Event e = event(event);
-        checkCase(caseId);
         return resolve(caseId, composition, productId, null, null, e.setup(), e.dat(), true);
     }
 
@@ -447,7 +438,6 @@ public final class SeedData {
      * @throws IllegalStateException when the variant is not one, or as {@link #forCase}
      */
     public Trade forVariant(String caseId, String variant, String composition, String productId) {
-        checkCase(caseId);
         return resolve(caseId, composition, productId, null, variant, null, null, true);
     }
 
@@ -570,19 +560,6 @@ public final class SeedData {
             throw new IllegalStateException(at + ": \"taxonomy\" is the ISDA taxonomy after its asset class, words"
                     + " joined by : (ComplexExotic, SimpleExotic:Digital), not '" + value + "'");
         }
-    }
-
-    /**
-     * Checks a seed case ID, the {@code case} column ({@code SEED-TRADE-001}).
-     *
-     * @throws IllegalStateException when it is not one
-     */
-    public static String checkCase(String caseId) {
-        if (caseId == null || !CASE.matcher(caseId).matches()) {
-            throw new IllegalStateException("[Seed] a seed case ID is SEED-<KIND>-<3 digits> (SEED-TRADE-001), not '"
-                    + caseId + "'");
-        }
-        return caseId;
     }
 
     private static void checkDat(String at, String dat) {

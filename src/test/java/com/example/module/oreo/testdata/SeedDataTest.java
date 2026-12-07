@@ -101,7 +101,6 @@ public class SeedDataTest {
                     String event = cell(header, cells, "event");
                     String caseId = cell(header, cells, "case");
                     if (caseId != null) {
-                        SeedData.checkCase(caseId);
                         cases.add(caseId);
                         assertTrue(file + ": case ID twice via " + channel + ": " + caseId,
                                 booked.add(channel + "|" + caseId));
@@ -485,15 +484,6 @@ public class SeedDataTest {
         } catch (IllegalStateException e) {
             assertTrue(e.getMessage(), e.getMessage().contains("\"taxonomy\""));
         }
-        for (String id : new String[] {"SEED-TRADE-1", "TC-TRADE-001", "seed-trade-001"}) {
-            try {
-                SeedData.checkCase(id);
-                fail("not a seed case ID: " + id);
-            } catch (IllegalStateException e) {
-                assertTrue(e.getMessage(), e.getMessage().contains("seed case ID"));
-            }
-        }
-        assertEquals("SEED-TRADE-001", SeedData.checkCase("SEED-TRADE-001"));
         try {
             catalog.trade("FX_TRF", "FX_TRF", "nope");
             fail("no such variant");
@@ -540,8 +530,6 @@ public class SeedDataTest {
                 "SEED-TRADE-003"), Json.parse(SeedData.request(three)));
         assertTrue("the setup body sends no scbEntity",
                 Json.parse(SeedData.request(three)).path("basic").path("scbEntity").isMissingNode());
-        bad("""
-                {"cases": {"TC-TRADE-001": {}}}""", "cases.TC-TRADE-001");
         bad("""
                 {"cases": {"SEED-TRADE-001": {"request": []}}}""", "\"request\"");
         bad("""

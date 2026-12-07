@@ -38,10 +38,12 @@ Given seed case 'SEED-EVENT-004' books event 'termination' on a new live trade o
 ```
 
 One composition can be booked under several product IDs, and one pair under several taxonomies, each its own row.
-`SeedDataTest` fails when a case ID is not `SEED-<KIND>-<3 digits>` or is used twice, when two variant rows book the
-same composition, product ID and variant (two seed cases may book one pair with their own `cases` entries), when a
-row's dat file or setup is missing, when an event's composition is not registered, and when a case that is not an
-event row has an `eventRequest`. Continue the numbering for a new row; never renumber, UAT knows the cases by their IDs.
+A case ID is any name, its format unchecked (`SEED-UDP-TRADE-001` too); only an event case's starts with `SEED-EVENT-`,
+which is what lets it book without a file of its own (below). `SeedDataTest` fails when a case ID is used twice, when
+two variant rows book the same composition, product ID and variant (two seed cases may book one pair with their own
+`cases` entries), when a row's dat file or setup is missing, when an event's composition is not registered, and when a
+case that is not an event row has an `eventRequest`. Continue the numbering for a new row; never renumber, UAT knows
+the cases by their IDs.
 
 The catalog maps each composition to its Itradeable Type, holds what a pair needs beyond its two IDs and what each
 case sends of its own:
