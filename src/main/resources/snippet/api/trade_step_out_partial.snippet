@@ -5,5 +5,5 @@
 
 @Then "^the original '([^']*)' trade remains Live as Novated after StepOutPartial$"
     Then maker retrieves the trade for stored variable 'createdTradeId'
-    And response body contains a key 'data.trade.basic.status' as 'Live'
+    And response body contains a key 'data.trade.basic.physicalStatus' as 'Live'
     And response body contains a key 'data.trade.basic.eventStatus' as 'Novated'

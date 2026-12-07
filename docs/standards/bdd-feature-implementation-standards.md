@@ -13,7 +13,7 @@ Scenario: [TC-TRADE-CREATION-FX_TRF-API-002] ...
    ▼
 ScenarioLifecycleHooks (@Before)  ── TestData.forCase(id) merges data/api/trade_creation.json:
    │                                  defaults → byProduct[FX_TRF] → the case's row → the row's byProduct[FX_TRF]
-   │ puts _tc.key, _tc.request, _tc.request.<field>, flat leaves (basic.counterpartyName), _tc.datFile,
+   │ puts _tc.key, _tc.request, _tc.request.<field>, flat leaves (basic.entity_CounterpartyLongName), _tc.datFile,
    │ _tc.productId into ctx
    ▼
 feature step → snippet (business step) → snippets / Genie built-ins / focused Java glue

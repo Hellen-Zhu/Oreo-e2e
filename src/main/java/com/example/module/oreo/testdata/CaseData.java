@@ -74,9 +74,9 @@ public final class CaseData {
     public List<String> layers() { return layers; }
 
     /**
-     * The request flattened into dot-path keys ({@code basic.counterpartyName}, {@code subTrades[0].portfolioId})
-     * with text leaf values, as the hook stores them in the scenario context; {@code ${date:...}} and
-     * {@code ${datetime:...}} filled in as by {@link #request()}.
+     * The request flattened into dot-path keys ({@code basic.entity_CounterpartyLongName},
+     * {@code subTrades[0].portfolioId}) with text leaf values, as the hook stores them in the scenario context;
+     * {@code ${date:...}} and {@code ${datetime:...}} filled in as by {@link #request()}.
      */
     public Map<String, String> flattenRequest() {
         Map<String, String> result = new LinkedHashMap<>();

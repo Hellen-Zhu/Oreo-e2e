@@ -32,7 +32,7 @@
     And store e2e response field 'data.results[0].childTradeIds[0]' from stored variable 'partialNovationRemainingResponse' as 'newTradeId'
 
 @Then "^trade is partially novated with remaining notional retained and counterparty transferred for '([^']*)'$"
-    Then trade details show 'LIVE' status with correct notional 'remainingNotional' and counterparty 'basic.counterpartyName' for trade 'createdTradeId'
+    Then trade details show 'LIVE' status with correct notional 'remainingNotional' and counterparty 'basic.entity_CounterpartyLongName' for trade 'createdTradeId'
     When navigate to trade details for stored trade 'newTradeId'
     Then trade details show 'LIVE' status with correct notional 'newNotional' and counterparty 'newCptyName' for trade 'newTradeId'
 

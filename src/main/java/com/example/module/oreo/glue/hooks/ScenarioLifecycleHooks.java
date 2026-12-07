@@ -84,7 +84,7 @@ public class ScenarioLifecycleHooks {
     /**
      * Loads the merged data of the scenario's case ({@code data/<api|ui>/<event>.json}, see {@link TestData})
      * and stores it in ctx: {@code _tc.key}; when the case has a request, {@code _tc.request}, each top-level
-     * field as {@code _tc.request.<field>} and every leaf by its dot path ({@code basic.counterpartyName}).
+     * field as {@code _tc.request.<field>} and every leaf by its dot path ({@code basic.entity_CounterpartyLongName}).
      * A broken data file fails the scenario.
      */
     @Before(order = 1)
@@ -126,7 +126,7 @@ public class ScenarioLifecycleHooks {
         Json.parse(request).properties().forEach(e ->
                 genieScenario.setAttribute("_tc.request." + e.getKey(), e.getValue()));
 
-        // Leaf values by dot path for snippet access (e.g. 'basic.counterpartyName')
+        // Leaf values by dot path for snippet access (e.g. 'basic.entity_CounterpartyLongName')
         Map<String, String> fields = data.flattenRequest();
         fields.forEach((key, value) -> {
             genieScenario.setAttribute(key, value);

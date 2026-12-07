@@ -6,8 +6,8 @@
         "tradeDate": "2026-05-18",
         "counterparty": "EXAMPLE COUNTERPARTY C",
         "riskPortfolio": "EXAMPLE_PORTFOLIO_A",
-        "premiumAmount": 200,
-        "premiumDirection": "REC",
+        "productCommon_Premium": 200,
+        "productCommon_PremiumPayerPartyReference": "REC",
         "breakClause": "N",
         "tradeAction": "AMEND"
       }

@@ -75,7 +75,7 @@ public class SeedSteps {
     /**
      * Seed case {@code caseId} ({@link #bookCase}) for the booking page: every value of its file
      * ({@link SeedData.Trade#caseRequest()}), its catalog entry's under it, stored by its dot path
-     * ({@code basic.counterpartyName}, {@code basic.udf[0].key}) for the page to take; its product ID as
+     * ({@code basic.entity_CounterpartyLongName}, {@code basic.udf[0].key}) for the page to take; its product ID as
      * {@code productId} and its dat file's classpath path as {@code seed.dat}. Its manifest entry waits in
      * {@link #PAGE_ENTRY}. Nothing is stored when the case's own file is missing or lacks its portfolios
      * ({@link SeedData#requireOwnValues}).
@@ -85,10 +85,7 @@ public class SeedSteps {
         SeedData.Trade trade = SeedData.catalog().forCase(caseId, composition, productId, taxonomy);
         SeedData.catalog().requireOwnValues(trade);
         ObjectNode entry = entry("trade", trade).put("channel", "ui");
-        JsonNode basic = trade.caseRequest().path("basic");
-        for (String field : List.of("portfolioId", "riskPortfolio")) {
-            if (basic.hasNonNull(field)) entry.put(field, basic.get(field).asText());
-        }
+        putPortfolios(entry, trade.caseRequest().path("basic"));
         // what the page is given, for the report: the case's values and the dat file
         entry.set("request", trade.caseRequest().deepCopy());
         entry.put("dat", trade.dat());
@@ -161,6 +158,18 @@ public class SeedSteps {
             boolean taken = filled.stream().anyMatch(f -> key.equals(f) || key.startsWith(f + "[")
                     || key.startsWith(f + "."));
             if (!taken) missing.add(key);
+        }
+    }
+
+    /**
+     * The booking's portfolio and risk portfolio, from its body's {@code basic} ({@link SeedData#PORTFOLIO},
+     * {@link SeedData#RISK_PORTFOLIO}), as {@code entry}'s {@code portfolioId} and {@code riskPortfolio}: the
+     * manifest's and the report's names, whatever the API calls them.
+     */
+    private static void putPortfolios(ObjectNode entry, JsonNode basic) {
+        if (basic.hasNonNull(SeedData.PORTFOLIO)) entry.put("portfolioId", basic.get(SeedData.PORTFOLIO).asText());
+        if (basic.hasNonNull(SeedData.RISK_PORTFOLIO)) {
+            entry.put("riskPortfolio", basic.get(SeedData.RISK_PORTFOLIO).asText());
         }
     }
 
@@ -253,10 +262,7 @@ public class SeedSteps {
         SeedData.catalog().requireOwnValues(trade);
         String what = trade.caseId() != null ? trade.caseId() : trade.setup();
         String request = SeedData.bookingRequest(trade);
-        JsonNode basic = Json.parse(request).path("basic");
-        for (String field : List.of("portfolioId", "riskPortfolio")) {
-            if (basic.hasNonNull(field)) entry.put(field, basic.get(field).asText());
-        }
+        putPortfolios(entry, Json.parse(request).path("basic"));
         // what is sent, for the report: the trade part of the request (its product ID set) and the dat file
         entry.set("request", Json.parse(request));
         entry.put("dat", trade.dat());

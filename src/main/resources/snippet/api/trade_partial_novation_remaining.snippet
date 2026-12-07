@@ -8,9 +8,9 @@
 @Then "^new trade is created with the correct notional successfully$"
     Then store response field 'data.results[0].childTradeIds[0]' as 'newTradeId'
     And maker retrieves the trade for stored variable 'newTradeId'
-    And response body contains a key 'data.trade.basic.counterpartyName' with stored variable 'data[1].value'
-    And response body contains a key 'data.trade.basic.counterpartyFmId' with stored variable 'data[2].value'
-    And response body contains a key 'data.trade.basic.status' as 'Live'
+    And response body contains a key 'data.trade.basic.entity_CounterpartyLongName' with stored variable 'data[1].value'
+    And response body contains a key 'data.trade.basic.entity_CounterpartySCIFMID' with stored variable 'data[2].value'
+    And response body contains a key 'data.trade.basic.physicalStatus' as 'Live'
     And response body contains a key 'data.trade.basic.eventStatus' as 'New'
 
 @Then "^original trade is partially novated successfully$"
@@ -18,5 +18,5 @@
     And response body contains a key 'data.trade.basic.notionalAmount' with stored variable 'data[0].value'
     And response body contains a key 'data.trade.trace.find { it.action == "PARTIAL_NOVATION_REMAINING" }.action' as 'PARTIAL_NOVATION_REMAINING'
     And response body contains a key 'data.trade.trace.find { it.action == "PARTIAL_NOVATION_REMAINING" }.afterState.notionalAmount' with stored variable 'data[0].value'
-    And response body contains a key 'data.trade.basic.status' as 'Live'
+    And response body contains a key 'data.trade.basic.physicalStatus' as 'Live'
     And response body contains a key 'data.trade.basic.eventStatus' as 'Novated'

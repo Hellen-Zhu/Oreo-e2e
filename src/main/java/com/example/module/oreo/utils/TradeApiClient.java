@@ -37,12 +37,14 @@ public final class TradeApiClient {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     /** An amendment's response names its checker task only in its message: "... TaskId: <id>". */
     private static final Pattern TASK_ID_IN_MSG = Pattern.compile("TaskId:\\s*(\\S+)");
-    /** {@code data.trade.basic.status} of a trade whose creation was approved, as the API snippets assert it. */
+    /** {@link #TRADE_STATUS} of a trade whose creation was approved, as the API snippets assert it. */
     private static final String LIVE = "Live";
-    /** {@code data.trade.basic.status} of a trade whose cancellation was approved, as the API snippets assert it. */
+    /** {@link #TRADE_STATUS} of a trade whose cancellation was approved, as the API snippets assert it. */
     public static final String DEAD = "Dead";
-    /** {@code data.trade.basic.status} of a submitted trade waiting for its checker, as trade_creation asserts it. */
+    /** {@link #TRADE_STATUS} of a submitted trade waiting for its checker, as trade_creation asserts it. */
     private static final String PENDING_APPROVAL = "Pending Approval Draft";
+    /** Where a trade's answer gives its status. */
+    private static final String TRADE_STATUS = "/data/trade/basic/physicalStatus";
     /**
      * How long a trade may take to read its status after an approval, which is processed asynchronously. A constant
      * while the wait is a workaround; a slower environment needs a longer one here.
@@ -167,7 +169,7 @@ public final class TradeApiClient {
      */
     private static CreatedTrade submittedTrade(JsonNode response, String testDataKey) {
         CreatedTrade trade = createdTrade(response, testDataKey);
-        String status = response.at("/data/trade/basic/status").asText("");
+        String status = response.at(TRADE_STATUS).asText("");
         if (trade.taskId().isBlank() || !PENDING_APPROVAL.equals(status)) {
             log.error("[TradeApiClient] submit of '{}' did not reach {}: status '{}', taskId '{}', response: {}",
                     testDataKey, PENDING_APPROVAL, status, trade.taskId(), response);
@@ -364,10 +366,10 @@ public final class TradeApiClient {
 
     /**
      * The checker approves the task of {@code trade}, then the maker reads the trade until its
-     * {@code data.trade.basic.status} is {@code status}: an approval is processed asynchronously, so its 2xx answer
-     * comes before the trade changes (a submit and a rejection are synchronous); while it is processed, the trade
-     * may not be found (404), which counts as not yet. A workaround while the suite books its own trades (no pool of
-     * booked ones): each read follows the answer to the last, with no pause between them (no {@code Thread.sleep}),
+     * {@code data.trade.basic.physicalStatus} is {@code status}: an approval is processed asynchronously, so its 2xx
+     * answer comes before the trade changes (a submit and a rejection are synchronous); while it is processed, the
+     * trade may not be found (404), which counts as not yet. A workaround while the suite books its own trades (no pool
+     * of booked ones): each read follows the answer to the last, with no pause between them (no {@code Thread.sleep}),
      * for {@link #APPROVAL_TIMEOUT_SECONDS} at most ({@link #waitForStatus}). The approval's answer goes to the log.
      * {@code what} names the body in the log and the error.
      *
@@ -383,12 +385,11 @@ public final class TradeApiClient {
     }
 
     /**
-     * Right after an approval: the maker reads trade {@code tradeId} until its {@code data.trade.basic.status} is
-     * {@code status}, a 404 counting as not yet (the trade is found once the downstream booking is back), for
-     * {@link #APPROVAL_TIMEOUT_SECONDS} at most, each read following the answer to the last (no
-     * {@code Thread.sleep}). Every read goes to the log with the time since the call. The last read stays
-     * {@code helper}'s response: a case compares it with its recording. {@code what} names the trade in the log and
-     * the error.
+     * Right after an approval: the maker reads trade {@code tradeId} until its {@code data.trade.basic.physicalStatus}
+     * is {@code status}, a 404 counting as not yet (the trade is found once the downstream booking is back), for
+     * {@link #APPROVAL_TIMEOUT_SECONDS} at most, each read following the answer to the last (no {@code Thread.sleep}).
+     * Every read goes to the log with the time since the call. The last read stays {@code helper}'s response: a case
+     * compares it with its recording. {@code what} names the trade in the log and the error.
      *
      * @throws AssertionError when the trade does not read {@code status} in time; it names the statuses the reads saw,
      *                        in order
@@ -401,7 +402,7 @@ public final class TradeApiClient {
         List<String> seen = new ArrayList<>();
         for (int reads = 1; ; reads++) {
             JsonNode answer = RestApiUtil.getUnlessNotFound(helper, tradePath(tradeId), TestUser.MAKER.email());
-            String read = answer == null ? NOT_FOUND : answer.at("/data/trade/basic/status").asText("");
+            String read = answer == null ? NOT_FOUND : answer.at(TRADE_STATUS).asText("");
             long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
             log.info("[TradeApiClient] {}: trade '{}' read {} at +{} ms: status '{}', waiting for '{}'",
                     what, tradeId, reads, elapsed, read, status);

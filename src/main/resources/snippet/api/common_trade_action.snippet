@@ -5,7 +5,7 @@
 
 @Then "^the trade basic status is '([^']*)'$"
     Then response status code is '200'
-    And response body contains a key 'data.trade.basic.status' with value '$1'
+    And response body contains a key 'data.trade.basic.physicalStatus' with value '$1'
 
 @Then "^the trade basic event status is '([^']*)'$"
     Then response status code is '200'

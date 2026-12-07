@@ -45,16 +45,16 @@ import java.util.regex.Pattern;
  *       default.</li>
  *   <li>{@code cases}, by seed case ID: {@code {"request"?, "eventRequest"?, "dat"?, "setup"?}} for that case
  *       alone, what every copy shares. {@code request} is merged over the setup body (objects deeply, {@code null}
- *       deletes); the seed sends no {@code basic.scbEntity}. An event case ({@code SEED-EVENT-001}) books its trade
- *       with it too, and its {@code eventRequest} is merged the same way over the event's request. Its {@code dat}
- *       ({@code seed/dat/<C>/<dat>}) and {@code setup} win over {@code trades}. The catalog holds no SIT value: a
- *       case's are its own file, {@code seed/cases/<case ID>.json} (git-ignored), {@code
- *       {"sampleTrade"?, "request"?, "eventRequest"?}}, whose {@code request} and {@code eventRequest} go over the
- *       entry's ({@link #catalog()} only; {@link #load} reads the catalog alone). A booking needs that file, with
- *       the case's portfolio and risk portfolio, and as {@code comment} its case ID and Sample Trade
+ *       deletes); the seed sends no {@code basic.entity_GeneralLedgerBusinessUnitName}. An event case
+ *       ({@code SEED-EVENT-001}) books its trade with it too, and its {@code eventRequest} is merged the same way over
+ *       the event's request. Its {@code dat} ({@code seed/dat/<C>/<dat>}) and {@code setup} win over {@code trades}.
+ *       The catalog holds no SIT value: a case's are its own file, {@code seed/cases/<case ID>.json} (git-ignored),
+ *       {@code {"sampleTrade"?, "request"?, "eventRequest"?}}, whose {@code request} and {@code eventRequest} go over
+ *       the entry's ({@link #catalog()} only; {@link #load} reads the catalog alone). A booking needs that file, with
+ *       the case's portfolio and risk portfolio, and as {@link #TRADER_COMMENTS} its case ID and Sample Trade
  *       ({@link #comment}, {@link #requireOwnValues}); an event case needs none: its trade is its body's, with
- *       {@link #comment}, and its event the E2E case's request, each with what its file gives over it, when it
- *       has one (any field: its trade's backdated times, its event's {@code effectiveFrom}).</li>
+ *       {@link #comment}, and its event the E2E case's request, each with what its file gives over it, when it has one
+ *       (any field: its trade's backdated times, its event's {@code effectiveFrom}).</li>
  *   <li>A variant ({@code variants}, by name: {@code {"setup": ...}}) books a pair with another body: StepIn Full,
  *       StepIn Partial.</li>
  *   <li>An event row is a seed case too ({@code SEED-EVENT-001}): its event is booked with the request of an E2E
@@ -72,6 +72,12 @@ import java.util.regex.Pattern;
 public final class SeedData {
 
     public static final String CATALOG = "seed/catalog.json";
+    /** The trade's portfolio in {@code basic}, which a trade or step-in case's own file must give. */
+    public static final String PORTFOLIO = "portfolio_BookingEntityTradePortfolioName";
+    /** The trade's risk portfolio in {@code basic}, which a trade or step-in case's own file must give. */
+    public static final String RISK_PORTFOLIO = "riskPortfolio";
+    /** The trade's Comment in {@code basic}: {@link #comment} when the case gives none. */
+    public static final String TRADER_COMMENTS = "traderComments";
     public static final String DEFAULT_SETUP = "trade-create";
     /**
      * The seed's setups, {@code seed/setup/<name>.json}, which may extend the E2E's ({@code data/setup/}); a name
@@ -303,10 +309,11 @@ public final class SeedData {
 
     /**
      * Refuses booking {@code trade}, a seed case's, unless the case's own file ({@link #LOCAL_CASES}) gives its
-     * portfolio and risk portfolio ({@code request.basic}): the catalog holds no SIT value, so without them the
-     * booking would send the setup body's. Its {@code comment} is not checked: the file's is sent as it is,
-     * {@link #comment} when it gives none. An event row's case ({@link Trade#event()}, whatever its ID) needs no file:
-     * its trade is booked with its body's portfolios ({@code trade-create}'s by composition, the SIT ones on the company copy, as the E2E trades)
+     * portfolio and risk portfolio ({@link #PORTFOLIO}, {@link #RISK_PORTFOLIO} of {@code request.basic}): the
+     * catalog holds no SIT value, so without them the booking would send the setup body's. Its
+     * {@link #TRADER_COMMENTS} is not checked: the file's is sent as it is, {@link #comment} when it gives none. An
+     * event row's case ({@link Trade#event()}, whatever its ID) needs no file: its trade is booked with its body's
+     * portfolios ({@code trade-create}'s by composition, the SIT ones on the company copy, as the E2E trades)
      * and {@link #comment}, its event with its E2E case's request, and a file it has goes over them as it is (its
      * {@code request} over the body, its {@code eventRequest} over the event's, any field of either). Called
      * before a booking (the seed steps), never by {@link #forCase}: the offline checks resolve every case where
@@ -321,11 +328,11 @@ public final class SeedData {
         CaseEntry own = local(caseId);
         if (own == NO_LOCAL) {
             throw new IllegalStateException("[Seed] " + caseId + ": no " + file + " on the classpath, so no SIT values"
-                    + " (" + CATALOG + " holds none): write it, {\"request\": {\"basic\": {\"portfolioId\": ...,"
+                    + " (" + CATALOG + " holds none): write it, {\"request\": {\"basic\": {\"" + PORTFOLIO + "\": ...,"
                     + " \"riskPortfolio\": ...}}} at least, before booking (docs/sit-seed.md)");
         }
         JsonNode basic = own.request().path("basic");
-        for (String field : List.of("portfolioId", "riskPortfolio")) {
+        for (String field : List.of(PORTFOLIO, RISK_PORTFOLIO)) {
             if (!basic.hasNonNull(field) || basic.get(field).asText().isBlank()) {
                 throw new IllegalStateException("[Seed] " + file + " gives no request.basic." + field
                         + ": the booking would send the setup body's; give it before booking");
@@ -486,10 +493,10 @@ public final class SeedData {
         if (entry == null) entry = NO_LOCAL;
         CaseEntry own = caseId == null ? NO_LOCAL : local(caseId);           // the real SIT values, over the entry
         ObjectNode caseRequest = JsonLayers.compose(entry.request(), own.request());
-        if (caseId != null && !caseRequest.path("basic").hasNonNull("comment")) {
+        if (caseId != null && !caseRequest.path("basic").hasNonNull(TRADER_COMMENTS)) {
             JsonNode basic = caseRequest.get("basic");                     // a case's trade names its case
             (basic instanceof ObjectNode object ? object : caseRequest.putObject("basic"))
-                    .put("comment", comment(caseId, own.sampleTrade()));
+                    .put(TRADER_COMMENTS, comment(caseId, own.sampleTrade()));
         }
         ObjectNode caseEventRequest = JsonLayers.compose(entry.eventRequest(), own.eventRequest());
         return new Trade(caseId, composition, itradeableType, productId, taxonomy, variant,
@@ -518,8 +525,8 @@ public final class SeedData {
     /**
      * The trade part of the booking of {@code trade}, sent beside its dat file: {@link #request} with
      * {@code basic.productId} the trade's (a body names no product); every other field, its times
-     * ({@code effectiveTimestamp}, {@code mifidExeTime}) among them, as the setup and the case give it. The seed books
-     * with it and {@code TestDataTool seed-payload} prints it, so what is printed is what a booking sends.
+     * ({@code effectiveTimestamp}, {@code executionDateTime}) among them, as the setup and the case give it. The seed
+     * books with it and {@code TestDataTool seed-payload} prints it, so what is printed is what a booking sends.
      */
     public static String bookingRequest(Trade trade) {
         ObjectNode body = (ObjectNode) Json.parse(request(trade));

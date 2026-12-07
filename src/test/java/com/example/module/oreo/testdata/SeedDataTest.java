@@ -29,6 +29,9 @@ import static org.junit.Assert.fail;
 
 public class SeedDataTest {
 
+    /** The trade's entity in {@code basic}, which no booking of the seed sends. */
+    private static final String ENTITY = "entity_GeneralLedgerBusinessUnitName";
+
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
 
@@ -242,11 +245,12 @@ public class SeedDataTest {
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
                  "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001"}},
-                 "cases": {"SEED-EVENT-004": {"request": {"basic": {"portfolioId": "EXAMPLE_PORTFOLIO_E"}},
+                 "cases": {"SEED-EVENT-004": {"request": {"basic":
+                     {"portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_E"}},
                                               "eventRequest": {"seedField": "X", "nested": {"a": 1}}}}}"""));
         SeedData.Trade trade = catalog.forCase("SEED-EVENT-004", "FX_TRF", "FX_TRF", null);
         assertEquals("EXAMPLE_PORTFOLIO_E",
-                Json.parse(SeedData.request(trade)).path("basic").path("portfolioId").asText());
+                Json.parse(SeedData.request(trade)).path("basic").path(SeedData.PORTFOLIO).asText());
         String base = TestData.forCase("TC-TRADE-EARLY-TERMINATION-FX_TRF-API-001").request();
         com.fasterxml.jackson.databind.node.ObjectNode expected =
                 (com.fasterxml.jackson.databind.node.ObjectNode) Json.parse(base);
@@ -271,7 +275,8 @@ public class SeedDataTest {
                                             "dat": "termination.dat"},
                             "withdrawal": {"case": "TC-TRADE-CANCELLATION-<product_type>-API-001"}},
                  "cases": {"SEED-EVENT-005": {"dat": "own.dat"},
-                           "SEED-EVENT-009": {"request": {"basic": {"portfolioId": "EXAMPLE_PORTFOLIO_E"}}}}}"""));
+                           "SEED-EVENT-009": {"request": {"basic":
+                               {"portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_E"}}}}}"""));
         assertEquals("termination.dat", catalog.event("termination").dat());
         for (String caseId : List.of("SEED-EVENT-004", "SEED-EVENT-009")) {
             assertEquals(caseId + ": its event's", "seed/dat/FX_TRF/termination.dat",
@@ -398,7 +403,7 @@ public class SeedDataTest {
                     composition.equals("FX_TRF") ? "FX_TRF" : "FX_PSCRIPT");
             assertEquals("seed/dat/" + composition + "/allocation-full.dat", trade.dat());
             JsonNode basic = Json.parse(SeedData.request(trade)).path("basic");
-            assertTrue(caseId + ": the seed sends no scbEntity", basic.path("scbEntity").isMissingNode());
+            assertTrue(caseId + ": the seed sends no entity", basic.path(ENTITY).isMissingNode());
             assertEquals(caseId + ": the event sends its E2E case's request", 0, trade.caseEventRequest().size());
         }
     }
@@ -415,7 +420,7 @@ public class SeedDataTest {
                         "SEED-STEPIN-001"),
                 Json.parse(SeedData.request(full)));
         JsonNode basic = Json.parse(SeedData.request(full)).path("basic");
-        assertTrue("the seed sends no scbEntity", basic.path("scbEntity").isMissingNode());
+        assertTrue("the seed sends no entity", basic.path(ENTITY).isMissingNode());
         assertEquals("seed/dat/FX_TRF/stepin-partial.dat",
                 catalog.forVariant("SEED-STEPIN-002", "stepin-partial", "FX_TRF", "FX_TRF").dat());
         assertEquals("a variant case naming none, whose body gives none: the pair's", "seed/dat/FX_TRF/FX_TRF.dat",
@@ -492,10 +497,10 @@ public class SeedDataTest {
         }
     }
 
-    /** {@code request} with {@code basic.comment} {@code comment}, as the seed sends a case whose fields give none. */
+    /** {@code request} with {@code comment} as {@code basic.traderComments}, as the seed sends a case giving none. */
     private static JsonNode withComment(String request, String comment) {
         ObjectNode body = (ObjectNode) Json.parse(request);
-        ((ObjectNode) body.get("basic")).put("comment", comment);
+        ((ObjectNode) body.get("basic")).put(SeedData.TRADER_COMMENTS, comment);
         return body;
     }
 
@@ -505,38 +510,40 @@ public class SeedDataTest {
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
                  "trades": [{"composition": "FX_TRF", "productId": "FX_TRF", "dat": "FX_TRF_PAIR.dat"}],
                  "cases": {"_comment": "skipped",
-                           "SEED-TRADE-001": {"request": {"basic": {"portfolioId": "PORTFOLIO_1",
+                           "SEED-TRADE-001": {"request": {"basic":
+                               {"portfolio_BookingEntityTradePortfolioName": "PORTFOLIO_1",
                                                                     "riskPortfolio": "PORTFOLIO_1R"}}},
                            "SEED-TRADE-002": {"dat": "FX_TRF_CASE.dat", "setup": "trade-create-stepin-full",
-                                              "request": {"basic": {"counterpartyName": null}}}}}"""));
+                                              "request": {"basic": {"entity_CounterpartyLongName": null}}}}}"""));
         assertEquals(Set.of("SEED-TRADE-001", "SEED-TRADE-002"), catalog.caseIds());
         SeedData.Trade one = catalog.forCase("SEED-TRADE-001", "FX_TRF", "FX_TRF", "ComplexExotic");
         assertEquals("SEED-TRADE-001", one.caseId());
         assertEquals("seed/dat/FX_TRF/FX_TRF_PAIR.dat", one.dat());
         JsonNode basic = Json.parse(SeedData.request(one)).path("basic");
-        assertEquals("PORTFOLIO_1", basic.path("portfolioId").asText());
+        assertEquals("PORTFOLIO_1", basic.path(SeedData.PORTFOLIO).asText());
         assertEquals("PORTFOLIO_1R", basic.path("riskPortfolio").asText());
         JsonNode setupBasic = Json.parse(TestData.setup(SeedData.DEFAULT_SETUP).request()).path("basic");
-        assertEquals(setupBasic.path("direction"), basic.path("direction"));
+        assertEquals(setupBasic.path("buySellIndicator"), basic.path("buySellIndicator"));
         SeedData.Trade two = catalog.forCase("SEED-TRADE-002", "FX_TRF", "FX_TRF", "ComplexExotic");
         assertEquals("a case's own dat file is the seed's, even for a registered composition",
                 "seed/dat/FX_TRF/FX_TRF_CASE.dat", two.dat());
         assertEquals("trade-create-stepin-full", two.setup());
-        assertTrue(Json.parse(SeedData.request(two)).path("basic").path("counterpartyName").isMissingNode());
+        assertTrue(Json.parse(SeedData.request(two)).path("basic").path("entity_CounterpartyLongName").isMissingNode());
         SeedData.Trade three = catalog.forCase("SEED-TRADE-003", "FX_TRF", "FX_TRF", "ComplexExotic");
         // a case without fields of its own sends the setup body of its composition (the setup's byProduct included),
         // its case ID as Comment
         assertEquals(withComment(TestData.setup(SeedData.DEFAULT_SETUP).forProduct("FX_TRF").request(),
                 "SEED-TRADE-003"), Json.parse(SeedData.request(three)));
-        assertTrue("the setup body sends no scbEntity",
-                Json.parse(SeedData.request(three)).path("basic").path("scbEntity").isMissingNode());
+        assertTrue("the setup body sends no entity",
+                Json.parse(SeedData.request(three)).path("basic").path(ENTITY).isMissingNode());
         bad("""
                 {"cases": {"SEED-TRADE-001": {"request": []}}}""", "\"request\"");
         bad("""
                 {"cases": {"SEED-TRADE-001": {"dat": "a/b.dat"}}}""", "cases.SEED-TRADE-001");
         bad("""
-                {"cases": {"SEED-TRADE-007": {"request": {"basic": {"portfolioId": "TODO portfolio of FT2 SHA"}}}}}""",
-                "cases.SEED-TRADE-007: request.basic.portfolioId is still TODO");
+                {"cases": {"SEED-TRADE-007": {"request": {"basic":
+                    {"portfolio_BookingEntityTradePortfolioName": "TODO portfolio of FT2 SHA"}}}}}""",
+                "cases.SEED-TRADE-007: request.basic.portfolio_BookingEntityTradePortfolioName is still TODO");
     }
 
     @Test
@@ -544,28 +551,30 @@ public class SeedDataTest {
         String catalogJson = """
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
                  "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001"}},
-                 "cases": {"SEED-TRADE-001": {"request": {"basic": {"portfolioId": "EXAMPLE_A",
+                 "cases": {"SEED-TRADE-001": {"request": {"basic":
+                     {"portfolio_BookingEntityTradePortfolioName": "EXAMPLE_A",
                                                                   "riskPortfolio": "EXAMPLE_A"}}},
                            "SEED-EVENT-004": {"dat": "termination.dat", "eventRequest": {"keep": "E", "x": 1}}}}""";
         Map<String, JsonNode> files = Map.of(
                 "SEED-TRADE-001", Json.parse("""
                         {"_comment": "real values", "sampleTrade": "T1",
-                         "request": {"basic": {"riskPortfolio": "REAL_R", "counterpartyName": null,
+                         "request": {"basic": {"riskPortfolio": "REAL_R", "entity_CounterpartyLongName": null,
                                                "marketers": [{"marketerId": "M1", "revenueShare": 100}]}}}"""),
                 "SEED-TRADE-002", Json.parse("""
-                        {"request": {"basic": {"portfolioId": "REAL_2"}}}"""),
+                        {"request": {"basic": {"portfolio_BookingEntityTradePortfolioName": "REAL_2"}}}"""),
                 "SEED-EVENT-004", Json.parse("""
                         {"eventRequest": {"x": 2}}"""));
         SeedData catalog = SeedData.fromJson("t.json", Json.parse(catalogJson), files::get);
         JsonNode one = Json.parse(SeedData.request(catalog.forCase("SEED-TRADE-001", "FX_TRF", "FX_TRF", null)))
                 .path("basic");
-        assertEquals("the catalog's value where the file gives none", "EXAMPLE_A", one.path("portfolioId").asText());
+        assertEquals("the catalog's value where the file gives none", "EXAMPLE_A",
+                one.path(SeedData.PORTFOLIO).asText());
         assertEquals("the file's over the catalog's", "REAL_R", one.path("riskPortfolio").asText());
-        assertTrue("a null of the file deletes the body's field", one.path("counterpartyName").isMissingNode());
+        assertTrue("a null of the file deletes the field", one.path("entity_CounterpartyLongName").isMissingNode());
         assertEquals("M1", one.path("marketers").path(0).path("marketerId").asText());
         SeedData.Trade two = catalog.forCase("SEED-TRADE-002", "FX_TRF", "FX_TRF", null);
         assertEquals("a case with a file and no catalog entry", "REAL_2",
-                Json.parse(SeedData.request(two)).path("basic").path("portfolioId").asText());
+                Json.parse(SeedData.request(two)).path("basic").path(SeedData.PORTFOLIO).asText());
         SeedData.Trade event = catalog.forEvent("SEED-EVENT-004", "termination", "FX_TRF", "FX_TRF");
         assertEquals("the dat file stays the catalog's", "seed/dat/FX_TRF/termination.dat", event.dat());
         assertEquals(Json.parse("""
@@ -579,8 +588,8 @@ public class SeedDataTest {
                 {"""
                  {"request": []}""", "seed/cases/SEED-TRADE-003.json: {\"sampleTrade\""},
                 {"""
-                 {"request": {"basic": {"portfolioId": "TODO the portfolio"}}}""",
-                 "SEED-TRADE-003.json: request.basic.portfolioId is still TODO"}}) {
+                 {"request": {"basic": {"portfolio_BookingEntityTradePortfolioName": "TODO the portfolio"}}}""",
+                 "SEED-TRADE-003.json: request.basic.portfolio_BookingEntityTradePortfolioName is still TODO"}}) {
             SeedData withBad = SeedData.fromJson("t.json", Json.parse(catalogJson),
                     id -> id.equals("SEED-TRADE-003") ? Json.parse(bad[0]) : null);
             try {
@@ -596,10 +605,11 @@ public class SeedDataTest {
     public void anEventCaseBooksItsBodyAndItsTemplateItsOwnFileOverThemWhenItHasOne() {
         Map<String, JsonNode> files = Map.of(
                 "SEED-EVENT-005", Json.parse("""
-                        {"request": {"basic": {"comment": "SEED-EVENT-005 note"}}}"""),
+                        {"request": {"basic": {"traderComments": "SEED-EVENT-005 note"}}}"""),
                 "SEED-EVENT-007", Json.parse("""
                         {"sampleTrade": "T7",
-                         "request": {"basic": {"portfolioId": "P7", "effectiveTimestamp": "2026-08-01T09:00:00Z"}},
+                         "request": {"basic": {"portfolio_BookingEntityTradePortfolioName": "P7",
+                           "effectiveTimestamp": "2026-08-01T09:00:00Z"}},
                          "eventRequest": {"effectiveFrom": "2026-08-03T10:49:38.000Z", "reason": "Seed reason",
                                           "anyField": {"of": "its own"}}}"""));
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
@@ -613,20 +623,21 @@ public class SeedDataTest {
         SeedData.Trade four = catalog.forEvent("SEED-EVENT-004", "termination", "FX_TRF", "FX_TRF");
         catalog.requireOwnValues(four);
         JsonNode basic = Json.parse(SeedData.bookingRequest(four)).path("basic");
-        assertEquals("its body's portfolio", body.path("portfolioId"), basic.path("portfolioId"));
+        assertEquals("its body's portfolio", body.path(SeedData.PORTFOLIO), basic.path(SeedData.PORTFOLIO));
         assertEquals("its body's risk portfolio", body.path("riskPortfolio"), basic.path("riskPortfolio"));
-        assertEquals("its case ID as the trade's Comment", "SEED-EVENT-004", basic.path("comment").asText());
-        assertFalse("no time the data does not give", basic.has("effectiveTimestamp") || basic.has("mifidExeTime"));
+        assertEquals("its case ID as the trade's Comment", "SEED-EVENT-004",
+                basic.path(SeedData.TRADER_COMMENTS).asText());
+        assertFalse("no time not given", basic.has("effectiveTimestamp") || basic.has("executionDateTime"));
         assertEquals(template, Json.parse(SeedData.eventRequest(termination, four)));
         // its file's request over the body, its eventRequest over the template: any field, as it is given
         SeedData.Trade seven = catalog.forEvent("SEED-EVENT-007", "termination", "FX_TRF", "FX_TRF");
         catalog.requireOwnValues(seven);
         JsonNode own = Json.parse(SeedData.bookingRequest(seven)).path("basic");
-        assertEquals("P7", own.path("portfolioId").asText());
+        assertEquals("P7", own.path(SeedData.PORTFOLIO).asText());
         assertEquals("its body's risk portfolio", body.path("riskPortfolio"), own.path("riskPortfolio"));
-        assertEquals("SEED-EVENT-007 (Sample Trade T7)", own.path("comment").asText());
+        assertEquals("SEED-EVENT-007 (Sample Trade T7)", own.path(SeedData.TRADER_COMMENTS).asText());
         assertEquals("2026-08-01T09:00:00Z", own.path("effectiveTimestamp").asText());
-        assertFalse("nothing derived from it", own.has("mifidExeTime"));
+        assertFalse("nothing derived from it", own.has("executionDateTime"));
         JsonNode event = Json.parse(SeedData.eventRequest(termination, seven));
         assertEquals("2026-08-03T10:49:38.000Z", event.path("effectiveFrom").asText());
         assertEquals("Seed reason", event.path("reason").asText());
@@ -635,7 +646,7 @@ public class SeedDataTest {
         // a comment of its own is kept
         assertEquals("SEED-EVENT-005 note", Json.parse(SeedData.bookingRequest(
                 catalog.forEvent("SEED-EVENT-005", "termination", "FX_TRF", "FX_TRF"))).path("basic")
-                .path("comment").asText());
+                .path(SeedData.TRADER_COMMENTS).asText());
         // an event row's case needs no file whatever its ID; a trade case needs its file whatever its ID
         catalog.requireOwnValues(catalog.forEvent("SEED-UDP-EVENT-001", "termination", "FX_TRF", "FX_TRF"));
         for (String trade : new String[] {"SEED-TRADE-001", "SEED-EVENT-099"}) {
@@ -652,28 +663,36 @@ public class SeedDataTest {
     public void aBookingNeedsItsCasesOwnPortfoliosAndSendsAnyCommentItGives() throws Exception {
         Map<String, JsonNode> files = Map.of(
                 "SEED-TRADE-001", Json.parse("""
-                        {"sampleTrade": "T1", "request": {"basic": {"portfolioId": "P1", "riskPortfolio": "P1",
-                                                       "comment": "SEED-TRADE-001 (Sample Trade T1)"}}}"""),
+                        {"sampleTrade": "T1",
+                          "request": {"basic": {"portfolio_BookingEntityTradePortfolioName": "P1",
+                            "riskPortfolio": "P1",
+                                                       "traderComments": "SEED-TRADE-001 (Sample Trade T1)"}}}"""),
                 "SEED-TRADE-008", Json.parse("""
-                        {"request": {"basic": {"portfolioId": "P8", "riskPortfolio": "P8",
-                                               "comment": "SEED-TRADE-008"}}}"""),
+                        {"request": {"basic": {"portfolio_BookingEntityTradePortfolioName": "P8", "riskPortfolio": "P8",
+                                               "traderComments": "SEED-TRADE-008"}}}"""),
                 "SEED-TRADE-009", Json.parse("""
-                        {"sampleTrade": "T9", "request": {"basic": {"portfolioId": "P9", "riskPortfolio": "P9",
-                                                                    "comment": "SEED-TRADE-009"}}}"""),
+                        {"sampleTrade": "T9",
+                          "request": {"basic": {"portfolio_BookingEntityTradePortfolioName": "P9",
+                            "riskPortfolio": "P9",
+                                                                    "traderComments": "SEED-TRADE-009"}}}"""),
                 "SEED-TRADE-006", Json.parse("""
-                        {"request": {"basic": {"portfolioId": "P6", "riskPortfolio": "P6"}}}"""),
+                        {"request": {"basic": {"portfolio_BookingEntityTradePortfolioName": "P6",
+                          "riskPortfolio": "P6"}}}"""),
                 "SEED-TRADE-007", Json.parse("""
-                        {"request": {"basic": {"portfolioId": "P7", "riskPortfolio": "P7",
-                                               "comment": "SEED-TRADE-001"}}}"""),
+                        {"request": {"basic": {"portfolio_BookingEntityTradePortfolioName": "P7", "riskPortfolio": "P7",
+                                               "traderComments": "SEED-TRADE-001"}}}"""),
                 "SEED-TRADE-002", Json.parse("""
-                        {"request": {"basic": {"portfolioId": "P2", "riskPortfolio": " "}}}"""),
+                        {"request": {"basic": {"portfolio_BookingEntityTradePortfolioName": "P2",
+                          "riskPortfolio": " "}}}"""),
                 "SEED-TRADE-003", Json.parse("""
                         {"sampleTrade": "T3"}"""),
                 "SEED-TRADE-005", Json.parse("""
-                        {"request": {"basic": {"portfolioId": null, "riskPortfolio": null}}}"""));
+                        {"request": {"basic": {"portfolio_BookingEntityTradePortfolioName": null,
+                          "riskPortfolio": null}}}"""));
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
-                 "cases": {"SEED-TRADE-004": {"request": {"basic": {"portfolioId": "C4", "riskPortfolio": "C4"}}}}}"""),
+                 "cases": {"SEED-TRADE-004": {"request": {"basic":
+                     {"portfolio_BookingEntityTradePortfolioName": "C4", "riskPortfolio": "C4"}}}}}"""),
                 files::get);
         // the comment is never checked: the file's is sent as it is, the case ID and Sample Trade when it gives none
         for (String[] booked : new String[][] {
@@ -684,14 +703,15 @@ public class SeedDataTest {
                 {"SEED-TRADE-009", "SEED-TRADE-009"}}) {                    // written before it named the Sample Trade
             catalog.requireOwnValues(catalog.forCase(booked[0], "FX_TRF", "FX_TRF", null));
             assertEquals(booked[0], booked[1], Json.parse(SeedData.request(
-                    catalog.forCase(booked[0], "FX_TRF", "FX_TRF", null))).path("basic").path("comment").asText());
+                    catalog.forCase(booked[0], "FX_TRF", "FX_TRF", null))).path("basic")
+                    .path(SeedData.TRADER_COMMENTS).asText());
         }
         for (String[] refused : new String[][] {
                 {"SEED-TRADE-002", "seed/cases/SEED-TRADE-002.json gives no request.basic.riskPortfolio"},
-                {"SEED-TRADE-003", "seed/cases/SEED-TRADE-003.json gives no request.basic.portfolioId"},
+                {"SEED-TRADE-003", "seed/cases/SEED-TRADE-003.json gives no request.basic." + SeedData.PORTFOLIO},
                 {"SEED-TRADE-004", "SEED-TRADE-004: no seed/cases/SEED-TRADE-004.json"},
                 // a portfolio given as null
-                {"SEED-TRADE-005", "seed/cases/SEED-TRADE-005.json gives no request.basic.portfolioId"}}) {
+                {"SEED-TRADE-005", "seed/cases/SEED-TRADE-005.json gives no request.basic." + SeedData.PORTFOLIO}}) {
             try {
                 catalog.requireOwnValues(catalog.forCase(refused[0], "FX_TRF", "FX_TRF", null));
                 fail(refused[0] + " is refused (the catalog's values do not count)");
@@ -701,7 +721,7 @@ public class SeedDataTest {
         }
         try (var in = getClass().getClassLoader().getResourceAsStream(SeedData.CATALOG)) {
             Json.MAPPER.readTree(in).path("cases").properties().forEach(e -> {
-                for (String field : List.of("portfolioId", "riskPortfolio")) {
+                for (String field : List.of("portfolio_BookingEntityTradePortfolioName", "riskPortfolio")) {
                     assertTrue(SeedData.CATALOG + " cases." + e.getKey() + " gives " + field
                                     + ": a SIT value goes in the case's own file",
                             e.getValue().path("request").path("basic").path(field).isMissingNode());
@@ -716,18 +736,19 @@ public class SeedDataTest {
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"}}"""), id -> Json.parse(
                 id.equals("SEED-TRADE-001") ? """
                         {"request": {"basic": {"riskPortfolio": "REAL_R", "productId": "FX_OTHER"}}}""" : """
-                        {"request": {"basic": {"effectiveTimestamp": "2026-08-30", "mifidExeTime": "any text"}}}"""));
+                        {"request": {"basic": {"effectiveTimestamp": "2026-08-30",
+                          "executionDateTime": "any text"}}}"""));
         JsonNode basic = Json.parse(SeedData.bookingRequest(
                 catalog.forCase("SEED-TRADE-001", "FX_TRF", "FX_TRF_DLYSTTL", null))).path("basic");
         assertEquals("the case's product ID, whatever a file gives", "FX_TRF_DLYSTTL",
                 basic.path("productId").asText());
         assertEquals("the case's own value", "REAL_R", basic.path("riskPortfolio").asText());
-        assertFalse("no time the data does not give", basic.has("effectiveTimestamp") || basic.has("mifidExeTime"));
+        assertFalse("no time not given", basic.has("effectiveTimestamp") || basic.has("executionDateTime"));
         basic = Json.parse(SeedData.bookingRequest(catalog.forCase("SEED-TRADE-002", "FX_TRF", "FX_TRF", null)))
                 .path("basic");
         assertEquals("a time the case gives is sent as it is, never checked", "2026-08-30",
                 basic.path("effectiveTimestamp").asText());
-        assertEquals("any text", basic.path("mifidExeTime").asText());
+        assertEquals("any text", basic.path("executionDateTime").asText());
     }
 
     @Test

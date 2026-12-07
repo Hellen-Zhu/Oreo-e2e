@@ -8,5 +8,5 @@
     And response body contains a key 'data.trade.basic.notionalAmount' with stored variable 'data[0].value'
     And response body contains a key 'data.trade.trace.find { it.action == "NOVATION_REMAINING" }.action' as 'NOVATION_REMAINING'
     And response body contains a key 'data.trade.trace.find { it.action == "NOVATION_REMAINING" }.afterState.notionalAmount' with stored variable 'data[0].value'
-    And response body contains a key 'data.trade.basic.status' as 'Live'
+    And response body contains a key 'data.trade.basic.physicalStatus' as 'Live'
     And response body contains a key 'data.trade.basic.eventStatus' as 'Novated'

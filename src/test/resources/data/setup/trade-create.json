@@ -2,32 +2,32 @@
   "_comment": "The one trade body: submitted before a case by the provisioning steps (API, UI), the request of the API trade creation cases and the values of the UI New Trade form (api/ and ui/trade_creation.json: use setup/trade-create). The step sets basic.productId. byProduct: each composition the SIT seed books gets the portfolio and risk portfolio of one of its seed cases (placeholders here; on the company copy, that case's own file, seed/cases/<case ID>.json; the case of a registered composition's default product ID, else of the product ID named as the composition, else the first).",
   "request": {
     "basic": {
-      "counterpartyFmId": "900000001",
-      "counterpartyName": "EXAMPLE COUNTERPARTY A",
-      "portfolioId": "EXAMPLE_PORTFOLIO_A",
-      "direction": "Buy",
-      "premiumAmount": 10000,
-      "premiumCurrency": "USD"
+      "entity_CounterpartySCIFMID": "900000001",
+      "entity_CounterpartyLongName": "EXAMPLE COUNTERPARTY A",
+      "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_A",
+      "buySellIndicator": "Buy",
+      "productCommon_Premium": 10000,
+      "productCommon_PremiumCurrency": "USD"
     }
   },
   "byProduct": {
-    "FXBO": { "_comment": "SEED-TRADE-008", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
-    "FXStructure": { "_comment": "SEED-TRADE-034", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_Y", "riskPortfolio": "EXAMPLE_PORTFOLIO_Y" } } },
-    "FX_ACCUMULATOR": { "_comment": "SEED-TRADE-001", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_A", "riskPortfolio": "EXAMPLE_PORTFOLIO_A" } } },
-    "FX_ARO": { "_comment": "SEED-TRADE-004", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_D", "riskPortfolio": "EXAMPLE_PORTFOLIO_D" } } },
-    "FX_ASO": { "_comment": "SEED-TRADE-006", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_F", "riskPortfolio": "EXAMPLE_PORTFOLIO_F" } } },
-    "FX_CO": { "_comment": "SEED-TRADE-020", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_R", "riskPortfolio": "EXAMPLE_PORTFOLIO_R" } } },
-    "FX_FF": { "_comment": "SEED-TRADE-012", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_L", "riskPortfolio": "EXAMPLE_PORTFOLIO_L" } } },
-    "FX_FSB": { "_comment": "SEED-TRADE-028", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_E", "riskPortfolio": "EXAMPLE_PORTFOLIO_E" } } },
-    "FX_FVA": { "_comment": "SEED-TRADE-013", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_M", "riskPortfolio": "EXAMPLE_PORTFOLIO_M" } } },
-    "FX_OOS": { "_comment": "SEED-TRADE-016", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_P", "riskPortfolio": "EXAMPLE_PORTFOLIO_P" } } },
-    "FX_PSCRIPT_BOBO": { "_comment": "SEED-TRADE-023", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
-    "FX_PSCRIPT_CCK": { "_comment": "SEED-TRADE-021", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
-    "FX_PSCRIPT_EASO": { "_comment": "SEED-TRADE-026", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_S", "riskPortfolio": "EXAMPLE_PORTFOLIO_S" } } },
-    "FX_PSCRIPT_TRF": { "_comment": "SEED-TRADE-029", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_T", "riskPortfolio": "EXAMPLE_PORTFOLIO_T" } } },
-    "FX_PSCRIPT_VBD": { "_comment": "SEED-TRADE-025", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
-    "FX_RAO": { "_comment": "SEED-TRADE-030", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_U", "riskPortfolio": "EXAMPLE_PORTFOLIO_U" } } },
-    "FX_RVO": { "_comment": "SEED-TRADE-038", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_AC", "riskPortfolio": "EXAMPLE_PORTFOLIO_AC" } } },
-    "FX_TRF": { "_comment": "SEED-TRADE-035", "request": { "basic": { "portfolioId": "EXAMPLE_PORTFOLIO_Z", "riskPortfolio": "EXAMPLE_PORTFOLIO_Z" } } }
+    "FXBO": { "_comment": "SEED-TRADE-008", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
+    "FXStructure": { "_comment": "SEED-TRADE-034", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_Y", "riskPortfolio": "EXAMPLE_PORTFOLIO_Y" } } },
+    "FX_ACCUMULATOR": { "_comment": "SEED-TRADE-001", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_A", "riskPortfolio": "EXAMPLE_PORTFOLIO_A" } } },
+    "FX_ARO": { "_comment": "SEED-TRADE-004", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_D", "riskPortfolio": "EXAMPLE_PORTFOLIO_D" } } },
+    "FX_ASO": { "_comment": "SEED-TRADE-006", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_F", "riskPortfolio": "EXAMPLE_PORTFOLIO_F" } } },
+    "FX_CO": { "_comment": "SEED-TRADE-020", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_R", "riskPortfolio": "EXAMPLE_PORTFOLIO_R" } } },
+    "FX_FF": { "_comment": "SEED-TRADE-012", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_L", "riskPortfolio": "EXAMPLE_PORTFOLIO_L" } } },
+    "FX_FSB": { "_comment": "SEED-TRADE-028", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_E", "riskPortfolio": "EXAMPLE_PORTFOLIO_E" } } },
+    "FX_FVA": { "_comment": "SEED-TRADE-013", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_M", "riskPortfolio": "EXAMPLE_PORTFOLIO_M" } } },
+    "FX_OOS": { "_comment": "SEED-TRADE-016", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_P", "riskPortfolio": "EXAMPLE_PORTFOLIO_P" } } },
+    "FX_PSCRIPT_BOBO": { "_comment": "SEED-TRADE-023", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
+    "FX_PSCRIPT_CCK": { "_comment": "SEED-TRADE-021", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
+    "FX_PSCRIPT_EASO": { "_comment": "SEED-TRADE-026", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_S", "riskPortfolio": "EXAMPLE_PORTFOLIO_S" } } },
+    "FX_PSCRIPT_TRF": { "_comment": "SEED-TRADE-029", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_T", "riskPortfolio": "EXAMPLE_PORTFOLIO_T" } } },
+    "FX_PSCRIPT_VBD": { "_comment": "SEED-TRADE-025", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
+    "FX_RAO": { "_comment": "SEED-TRADE-030", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_U", "riskPortfolio": "EXAMPLE_PORTFOLIO_U" } } },
+    "FX_RVO": { "_comment": "SEED-TRADE-038", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_AC", "riskPortfolio": "EXAMPLE_PORTFOLIO_AC" } } },
+    "FX_TRF": { "_comment": "SEED-TRADE-035", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_Z", "riskPortfolio": "EXAMPLE_PORTFOLIO_Z" } } }
   }
 }

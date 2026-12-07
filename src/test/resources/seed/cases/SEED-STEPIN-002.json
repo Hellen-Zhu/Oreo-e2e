@@ -1,10 +1,10 @@
 {
-  "_comment": "SEED-STEPIN-002 (StepIn Partial, FX_TRF): its portfolio and risk portfolio placeholders; give the SIT ones on the company copy, with its Sample Trade there (sampleTrade, and the comment \"SEED-STEPIN-002 (Sample Trade <trade ID>)\").",
+  "_comment": "SEED-STEPIN-002 (StepIn Partial, FX_TRF): its portfolio and risk portfolio placeholders; give the SIT ones on the company copy, with its Sample Trade there (sampleTrade, and traderComments \"SEED-STEPIN-002 (Sample Trade <trade ID>)\").",
   "request": {
     "basic": {
-      "portfolioId": "EXAMPLE_PORTFOLIO_A",
+      "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_A",
       "riskPortfolio": "EXAMPLE_PORTFOLIO_A",
-      "comment": "SEED-STEPIN-002"
+      "traderComments": "SEED-STEPIN-002"
     }
   }
 }

@@ -20,11 +20,11 @@
     And click option from stored variable '$1'
 
 @When "^page new trade selects basic mandatory info for product '([^']*)'$"
-    When page new trade selects counterparty from stored variable 'basic.counterpartyName'
-    And page new trade selects portfolio from stored variable 'basic.portfolioId'
+    When page new trade selects counterparty from stored variable 'basic.entity_CounterpartyLongName'
+    And page new trade selects portfolio from stored variable 'basic.portfolio_BookingEntityTradePortfolioName'
     And store the product ID of '$1' as 'productId'
     And page new trade selects productId from stored variable 'productId'
-    And page new trade selects direction from stored variable 'basic.direction'
+    And page new trade selects direction from stored variable 'basic.buySellIndicator'
 
 @When "^page new trade (save|book) and captures trade id as '([^']*)'$"
     When click $1 using configured risk engine mode for new trade creation
@@ -45,42 +45,42 @@
     When type inner value '$1' from stored variable into 'new_trade.stepin_old_counterparty_select'
     And click option from stored variable '$1'
 
-# Every field of the trade basic the scenario stores, by its dot path (basic.counterpartyName; a seed case's file, see
-# the seed's flow), in the page's order: a field that is not stored is left as the page has it. Counterparty FM ID,
-# CI, Marketer, XVA Suppression and the notional currency are the page's own, never filled in.
+# Every field of the trade basic the scenario stores, by its dot path (basic.entity_CounterpartyLongName; a seed
+# case's file, see the seed's flow), in the page's order: a field that is not stored is left as the page has it.
+# Counterparty FM ID, CI, Marketer, XVA Suppression and the notional currency are the page's own, never filled in.
 @When "^page new trade fills in the stored trade basic$"
-    When select option 'basic.counterpartyName' from stored variable in 'new_trade.counterparty_select' if it is set
-    And select option 'basic.portfolioId' from stored variable in 'new_trade.portfolio_select' if it is set
+    When select option 'basic.entity_CounterpartyLongName' from stored variable in 'new_trade.counterparty_select' if it is set
+    And select option 'basic.portfolio_BookingEntityTradePortfolioName' from stored variable in 'new_trade.portfolio_select' if it is set
     And select option 'basic.btbType' from stored variable in 'new_trade.btb_type_select' if it is set
     And select option 'basic.riskPortfolio' from stored variable in 'new_trade.risk_portfolio_select' if it is set
     And select option 'basic.btbPortfolio' from stored variable in 'new_trade.btb_portfolio_select' if it is set
-    And select option 'basic.trader' from stored variable in 'new_trade.trader_select' if it is set
+    And select option 'basic.entity_Person_TraderPSID' from stored variable in 'new_trade.trader_select' if it is set
     And fill date 'basic.effectiveTimestamp' from stored variable into 'new_trade.effective_timestamp_input' if it is set
     And select option 'productId' from stored variable in 'new_trade.product_id_input' if it is set
-    And select option 'basic.direction' from stored variable in 'new_trade.direction_select' if it is set
-    And fill date 'basic.dealDate' from stored variable into 'new_trade.deal_date_input' if it is set
-    And click element 'new_trade.premium_direction_radio' with dynamic value from stored variable 'basic.premiumDirection' if it is set
-    And type inner value 'basic.premiumAmount' from stored variable into 'new_trade.premium_amount_input' if it is set
-    And select option 'basic.premiumCurrency' from stored variable in 'new_trade.premium_currency_select' if it is set
-    And fill date 'basic.premiumDate' from stored variable into 'new_trade.premium_date_input' if it is set
+    And select option 'basic.buySellIndicator' from stored variable in 'new_trade.direction_select' if it is set
+    And fill date 'basic.tradeDate' from stored variable into 'new_trade.deal_date_input' if it is set
+    And click element 'new_trade.premium_direction_radio' with dynamic value from stored variable 'basic.productCommon_PremiumPayerPartyReference' if it is set
+    And type inner value 'basic.productCommon_Premium' from stored variable into 'new_trade.premium_amount_input' if it is set
+    And select option 'basic.productCommon_PremiumCurrency' from stored variable in 'new_trade.premium_currency_select' if it is set
+    And fill date 'basic.productCommon_PremiumPaymentDate' from stored variable into 'new_trade.premium_date_input' if it is set
     And fill in the new trade's marketer rows from stored variable 'basic.marketers' if it is set
     And type inner value 'basic.hardMargin' from stored variable into 'new_trade.nr_input' if it is set
     And type inner value 'basic.vmc' from stored variable into 'new_trade.ar_input' if it is set
     And type inner value 'basic.ia' from stored variable into 'new_trade.ia_input' if it is set
     And select option 'basic.iaCcy' from stored variable in 'new_trade.ia_ccy_select' if it is set
     And type inner value 'basic.logicalPackageId' from stored variable into 'new_trade.logical_package_id_input' if it is set
-    And type inner value 'basic.cva' from stored variable into 'new_trade.cva_input' if it is set
-    And type inner value 'basic.fva' from stored variable into 'new_trade.fva_input' if it is set
+    And type inner value 'basic.creditValuationAdjustment' from stored variable into 'new_trade.cva_input' if it is set
+    And type inner value 'basic.fundingValuationAdjustment' from stored variable into 'new_trade.fva_input' if it is set
     And set switch 'basic.breakClause' from stored variable on 'new_trade.break_clause_switch' if it is set
     And select option 'basic.bcExerciseParty' from stored variable in 'new_trade.bc_exercise_party_select' if it is set
     And fill date 'basic.bcFirstDate' from stored variable into 'new_trade.bc_first_date_input' if it is set
-    And select option 'basic.bcFrequency' from stored variable in 'new_trade.bc_frequency_select' if it is set
-    And set switch 'basic.structuringInvolved' from stored variable on 'new_trade.structuring_involved_switch' if it is set
+    And select option 'basic.breakClauseFrequency' from stored variable in 'new_trade.bc_frequency_select' if it is set
+    And set switch 'basic.isStructurerInvolved' from stored variable on 'new_trade.structuring_involved_switch' if it is set
     And select option 'basic.pricingCapability' from stored variable in 'new_trade.pricing_capability_select' if it is set
     And set switch 'basic.esgLinked' from stored variable on 'new_trade.esg_linked_switch' if it is set
-    And type inner value 'basic.comment' from stored variable into 'new_trade.comment_input' if it is set
-    And fill date 'basic.mifidExeTime' from stored variable into 'new_trade.execution_date_time_input' if it is set
-    And set switch 'basic.excludeFromCsa' from stored variable on 'new_trade.exclude_from_csa_switch' if it is set
+    And type inner value 'basic.traderComments' from stored variable into 'new_trade.comment_input' if it is set
+    And fill date 'basic.executionDateTime' from stored variable into 'new_trade.execution_date_time_input' if it is set
+    And set switch 'basic.isTradeExcludedFromCSA' from stored variable on 'new_trade.exclude_from_csa_switch' if it is set
     And select option 'basic.settlementMethod' from stored variable in 'new_trade.settlement_method_select' if it is set
-    And set switch 'basic.manualConfo' from stored variable on 'new_trade.manual_confo_switch' if it is set
+    And set switch 'basic.confirmationMethod' from stored variable on 'new_trade.manual_confo_switch' if it is set
     And fill in the new trade's Advanced UDF tags from stored variable 'basic.udf' if it is set

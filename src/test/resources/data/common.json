@@ -4,10 +4,10 @@
     "trade-basic": {
       "request": {
         "basic": {
-          "portfolioId": "EXAMPLE_PORTFOLIO_A",
-          "counterpartyFmId": "900000001",
-          "counterpartyName": "EXAMPLE COUNTERPARTY A",
-          "direction": "Buy"
+          "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_A",
+          "entity_CounterpartySCIFMID": "900000001",
+          "entity_CounterpartyLongName": "EXAMPLE COUNTERPARTY A",
+          "buySellIndicator": "Buy"
         }
       }
     },
@@ -25,13 +25,13 @@
       "productPath": "basic.productId",
       "request": {
         "basic": {
-          "counterpartyFmId": "900000001",
-          "counterpartyName": "EXAMPLE COUNTERPARTY A",
-          "portfolioId": "EXAMPLE_PORTFOLIO_A",
+          "entity_CounterpartySCIFMID": "900000001",
+          "entity_CounterpartyLongName": "EXAMPLE COUNTERPARTY A",
+          "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_A",
           "productId": "FX_TRF",
-          "direction": "Buy",
-          "premiumAmount": 10000,
-          "premiumCurrency": "USD"
+          "buySellIndicator": "Buy",
+          "productCommon_Premium": 10000,
+          "productCommon_PremiumCurrency": "USD"
         }
       }
     },

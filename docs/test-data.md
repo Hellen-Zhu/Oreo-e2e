@@ -99,10 +99,10 @@ with the columns `| case | dataset |` (`001`, `002` ...); each case is its own r
 {
   "_comment": "features/api/trading/trade_creation.feature",
   "defaults":  { "use": ["setup/trade-create"], "dynamicFields": { "data.trade.id": "type" } },
-  "byProduct": { "FX_PSCRIPT_TRF": { "request": { "basic": { "direction": "Sell", "premiumAmount": null } } } },
+  "byProduct": { "FX_PSCRIPT_TRF": { "request": { "basic": { "buySellIndicator": "Sell", "productCommon_Premium": null } } } },
   "cases": [
     { "id": "TC-TRADE-CREATION-<product_type>-API-002", "_comment": "StepIn Partial", "use": ["stepin-partial"] },
-    { "id": "TC-TRADE-CREATION-API-004", "request": { "basic": { "counterpartyName": "" } }, "dynamicFields": null }
+    { "id": "TC-TRADE-CREATION-API-004", "request": { "basic": { "entity_CounterpartyLongName": "" } }, "dynamicFields": null }
   ]
 }
 ```
@@ -180,7 +180,7 @@ the product's `byProduct` values of the trade body stay) and the block with its 
   trade creation and provisioning steps, `set path parameter '<name>' to the product ID of '<C>'` and `store the
   product ID of '<C>' as '<key>'` read it, and the report shows `[test-data:productId]`.
 - The hook puts the request into ctx as before (`_tc.key`, `_tc.request`, `_tc.request.<field>`, flat leaves such as
-  `basic.counterpartyName`) and writes the applied layers to the report (`[test-data:layers]`). A UI flow reads a
+  `basic.entity_CounterpartyLongName`) and writes the applied layers to the report (`[test-data:layers]`). A UI flow reads a
   value by its path: `defaults.request.earlyTermination.amount` of `ui/trade_early_termination.json` is
   `from stored variable 'earlyTermination.amount'`. UI data has no `dynamicFields`, `expectedBase` or recordings.
 
@@ -191,7 +191,7 @@ them merged in order, each over the one before, all merged under this one, their
 `trade-create-stepin-full` is `"extends": ["trade-create", "stepin-full"]`; `${date:...}` as in case data). Read by the steps `... from test data '<name>'` and by `TestData.setup("<name>")`; its `request()` /
 `response()` fail when the file (with its `extends` chain) has no such part, so a caller never checks for null and
 asks `hasRequest()` / `hasResponse()` only when the part is optional. `byProduct` gives a product (a composition of
-`ProductDatFiles`, or one the SIT seed books: `seed/catalog.json` `itradeableTypes`) its own values: `"byProduct": { "FX_TRF": { "request": { "basic": { "portfolioId": "..." } } } }`,
+`ProductDatFiles`, or one the SIT seed books: `seed/catalog.json` `itradeableTypes`) its own values: `"byProduct": { "FX_TRF": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "..." } } } }`,
 a `request` only, merged over the whole chain's request for that product (`SetupData.forProduct`), each file's
 `byProduct` over its parents' product by product. A product whose request is long keeps it in a file of its own,
 which its entry names: `"FX_TRF": { "extends": "seed-trade-fx-trf" }` (a name or a list, as a setup's `extends`; the
@@ -248,9 +248,9 @@ shows what changes (`suggest <event>`), never guessed; the exception is a new fi
 case pass. A rule goes into the narrowest layer that covers it ("Where a value goes"): every case → `defaults`, one
 product → `byProduct`, one case → the row.
 
-A path may start at a shared part instead of the response root: `{basic}.dealDate`, or `{instrument}` for the whole
-part. It takes the part's path in the case's event (`sharedFragments`, "Shared parts"): `data.trade.basic.dealDate`
-in creation, `data.basic.dealDate` in an event without `trade`, from one rule. The block `trade-response-parts` of
+A path may start at a shared part instead of the response root: `{basic}.tradeDate`, or `{instrument}` for the whole
+part. It takes the part's path in the case's event (`sharedFragments`, "Shared parts"): `data.trade.basic.tradeDate`
+in creation, `data.basic.tradeDate` in an event without `trade`, from one rule. The block `trade-response-parts` of
 `api/common.json` holds them beside the parts. A case without the part (`"sharedFragments": null`, or the part `null`)
 has none of its rules. Never edit an expected file by hand: change the rule and record again.
 
@@ -360,7 +360,7 @@ it), a value without is the path of the part in this event's response. The block
 // api/common.json
 "trade-response-parts": {
   "sharedFragments": { "basic": "basic/<product_type>", "instrument": "instrument/<product_type>" },
-  "dynamicFields": { "{basic}.dealDate": "type", "{basic}.valueDate": "type", "{basic}.premiumDate": "type" } }
+  "dynamicFields": { "{basic}.tradeDate": "type", "{basic}.maturityDate": "type", "{basic}.productCommon_PremiumPaymentDate": "type" } }
 // trade_creation.json, trade_query.json
 "defaults": { "use": ["setup/trade-create", "trade-response-parts"],
               "sharedFragments": { "basic": "data.trade.basic", "instrument": "data.trade.instrument" } }

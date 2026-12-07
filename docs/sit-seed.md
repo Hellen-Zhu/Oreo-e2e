@@ -89,47 +89,44 @@ case sends of its own:
   `seed/setup/<name>.json`, else the E2E's, `data/setup/<name>.json`. A seed setup may `extends` an E2E one
   (`trade-create`), never has the name of one (an error), and the E2E cases never read it: a body only the seed
   books goes there, so that changing it changes no E2E case.
-- **`cases`**: what one seed case books of its own that every copy shares, by case ID, over `trades`; a case with
-  none has no entry. `request` is merged over the setup body (objects deeply, arrays and values replaced, `null`
-  deletes a field). The catalog holds no SIT value: a case's portfolio (`basic.portfolioId`) and risk portfolio
-  (`basic.riskPortfolio`) are in its own file (next item; an event case's are its body's), never here
-  (`SeedDataTest`). No booking of the seed sends an entity (`basic.scbEntity`): neither the catalog nor the setup
-  body has one (`SeedDataTest`). `dat` and `setup` replace the pair's. An event case (an event row's) books its
-  trade with them too, and its `eventRequest` is merged the same way over its event's request (the E2E case's): the
-  fields one event booking needs of its own.
-  **Dat file**, always a file of `seed/dat/<C>/`, never `data/dat`, the first given of: the case's own (`dat`
-  here), its event's (`events`), its body's (a seed setup's `dat`, by product: `eventSetup` below), the pair's
-  (`trades`, else `<productId>.dat`, the new trade's). The catalog gives each event its file, named after it:
-  `SEED-EVENT-004` (termination on FX_TRF) books `seed/dat/FX_TRF/termination.dat`, with no entry here; one case
-  that needs another names it. Placeholders until exported from Cortex. `seed-dats` and the manifest show the file
-  each case books. Every case
-  listed must be a row of the features (`SeedDataTest`), and a value starting with `TODO`
-  stops the catalog from loading. An event case needs no file of its own: it books its new trade with its body
-  (its portfolios `trade-create`'s, by composition: the SIT ones on the company copy, as for the E2E trades) and its
-  case ID as Comment, and its event with its E2E case's request, the template. A file it has goes over them, any
-  field, as it is given: its `request` over the body (its trade's times, portfolios, Comment), its `eventRequest`
-  over the template (such as a backdated `effectiveFrom`, Times, below), and its `sampleTrade` into the Comment.
-  The manifest and the report carry the portfolio and risk portfolio each booking sent.
-- **A case's real values: `seed/cases/<case ID>.json`**, one file per case, git-ignored but an event or
-  step-in case's (committed, its SIT values placeholders to replace on the company copy), never in the catalog:
-  `{"sampleTrade": "<the old system's trade ID>", "request": {"basic": {..., "comment":
-  "<case ID> (Sample Trade <trade ID>)"}}, "eventRequest": {...}}`. The seed
-  (`SeedData.catalog()`) merges its `request` and `eventRequest` over the catalog entry's, as the entry goes over the
-  setup body (objects deeply, `null` deletes); its dat file and body stay in the catalog. The catalog keeps the
-  structure, small and committed, and the company copy never changes it: a pull meets no local change, and one case
-  is one file to read. **A booking needs its case's file, giving `request.basic.portfolioId` and
-  `request.basic.riskPortfolio`** (the UI fills the risk portfolio from the portfolio; the API takes it as sent):
-  without them nothing is sent and the manifest has the booking as `failed`, saying what is missing
-  (`SeedData.requireOwnValues`); the setup body's portfolio is never booked. The comment is never checked: the
-  booked trade's Comment is the file's `request.basic.comment` as it is, or, when the file gives none, the case ID
-  and Sample Trade (`<case ID> (Sample Trade <trade ID>)`, the case ID alone with no `sampleTrade`:
-  `SeedData.comment`), which names its seed case and the old trade it copies in SIT. An
-  event case (an event row's, whatever its ID) needs no file (above): one it has is merged as it is. The
-  offline checks do not ask for the files, which the public copy has none of. The files are written on the company
-  copy, from each case's Sample
+- **`cases`**: what one seed case books of its own that every copy shares, by case ID, over `trades`; a case with none
+  has no entry. `request` is merged over the setup body (objects deeply, arrays and values replaced, `null` deletes a
+  field). The catalog holds no SIT value: a case's portfolio (`basic.portfolio_BookingEntityTradePortfolioName`) and
+  risk portfolio (`basic.riskPortfolio`) are in its own file (next item; an event case's are its body's), never here
+  (`SeedDataTest`). No booking of the seed sends an entity (`basic.entity_GeneralLedgerBusinessUnitName`): neither the
+  catalog nor the setup body has one (`SeedDataTest`). `dat` and `setup` replace the pair's. An event case (an event
+  row's) books its trade with them too, and its `eventRequest` is merged the same way over its event's request (the E2E
+  case's): the fields one event booking needs of its own. **Dat file**, always a file of `seed/dat/<C>/`, never
+  `data/dat`, the first given of: the case's own (`dat` here), its event's (`events`), its body's (a seed setup's `dat`,
+  by product: `eventSetup` below), the pair's (`trades`, else `<productId>.dat`, the new trade's). The catalog gives
+  each event its file, named after it: `SEED-EVENT-004` (termination on FX_TRF) books `seed/dat/FX_TRF/termination.dat`,
+  with no entry here; one case that needs another names it. Placeholders until exported from Cortex. `seed-dats` and the
+  manifest show the file each case books. Every case listed must be a row of the features (`SeedDataTest`), and a value
+  starting with `TODO` stops the catalog from loading. An event case needs no file of its own: it books its new trade
+  with its body (its portfolios `trade-create`'s, by composition: the SIT ones on the company copy, as for the E2E
+  trades) and its case ID as Comment, and its event with its E2E case's request, the template. A file it has goes over
+  them, any field, as it is given: its `request` over the body (its trade's times, portfolios, Comment), its
+  `eventRequest` over the template (such as a backdated `effectiveFrom`, Times, below), and its `sampleTrade` into the
+  Comment. The manifest and the report carry the portfolio and risk portfolio each booking sent.
+- **A case's real values: `seed/cases/<case ID>.json`**, one file per case, git-ignored but an event or step-in case's
+  (committed, its SIT values placeholders to replace on the company copy), never in the catalog: `{"sampleTrade": "<the
+  old system's trade ID>", "request": {"basic": {..., "traderComments": "<case ID> (Sample Trade <trade ID>)"}},
+  "eventRequest": {...}}`. The seed (`SeedData.catalog()`) merges its `request` and `eventRequest` over the catalog
+  entry's, as the entry goes over the setup body (objects deeply, `null` deletes); its dat file and body stay in the
+  catalog. The catalog keeps the structure, small and committed, and the company copy never changes it: a pull meets no
+  local change, and one case is one file to read. **A booking needs its case's file, giving
+  `request.basic.portfolio_BookingEntityTradePortfolioName` and `request.basic.riskPortfolio`** (the UI fills the risk
+  portfolio from the portfolio; the API takes it as sent): without them nothing is sent and the manifest has the booking
+  as `failed`, saying what is missing (`SeedData.requireOwnValues`); the setup body's portfolio is never booked. The
+  comment is never checked: the booked trade's Comment is the file's `request.basic.traderComments` as it is, or, when
+  the file gives none, the case ID and Sample Trade (`<case ID> (Sample Trade <trade ID>)`, the case ID alone with no
+  `sampleTrade`: `SeedData.comment`), which names its seed case and the old trade it copies in SIT. An event case (an
+  event row's, whatever its ID) needs no file (above): one it has is merged as it is. The offline checks do not ask for
+  the files, which the public copy has none of. The files are written on the company copy, from each case's Sample
   Trade. Each file must be `<case ID>.json` of a row of the features, and a value starting with `TODO` refuses its
-  booking (`SeedDataTest`). A case file or setup `byProduct` that still sets `scbEntity` sends it: delete it there.
-- **Times**: a booking sends the trade's times (`basic.effectiveTimestamp`, `basic.mifidExeTime`) as its setup body
+  booking (`SeedDataTest`). A case file or setup `byProduct` that still sets `entity_GeneralLedgerBusinessUnitName`
+  sends it: delete it there.
+- **Times**: a booking sends the trade's times (`basic.effectiveTimestamp`, `basic.executionDateTime`) as its setup body
   and its case's `request` give them, as any other field: none is added, derived from another or checked, and a case
   that gives none sends none. Every event's request has a
   top-level `effectiveFrom`, the time the event is effective from: the template's, unless an event case's own file
@@ -255,7 +252,7 @@ Given seed case 'SEED-TRADE-024' books a live trade of composition 'FX_PSCRIPT_T
 ```
 
 1. `SeedSteps` reads the case as the API booking does (catalog entry and own file, a trade or step-in case refused
-   without its portfolios) and stores every value of the file by its dot path (`basic.counterpartyName`,
+   without its portfolios) and stores every value of the file by its dot path (`basic.entity_CounterpartyLongName`,
    `basic.marketers[0].marketerId`, `basic.udf[0].key`), the product ID as `productId`, the dat file's classpath
    path as `seed.dat`. The setup body is not used: a field the case's file does not give stays as the page has it.
 2. The maker signs in and opens New Trade. `page new trade fills in the stored trade basic` has one line per field of
