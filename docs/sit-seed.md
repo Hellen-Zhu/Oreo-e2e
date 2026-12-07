@@ -126,12 +126,12 @@ case sends of its own:
   Trade. Each file must be `<case ID>.json` of a row of the features, and a value starting with `TODO` refuses its
   booking (`SeedDataTest`). A case file or setup `byProduct` that still sets `entity_GeneralLedgerBusinessUnitName`
   sends it: delete it there.
-- **Times**: a booking sends the trade's times (`basic.effectiveTimestamp`, `basic.executionDateTime`) as its setup body
+- **Times**: a booking sends the trade's times (`basic.effectiveDateTime`, `basic.executionDateTime`) as its setup body
   and its case's `request` give them, as any other field: none is added, derived from another or checked, and a case
   that gives none sends none. Every event's request has a
   top-level `effectiveFrom`, the time the event is effective from: the template's, unless an event case's own file
   gives it, as any field of its `eventRequest`, sent as it is given. Backdated with its trade's time:
-  `{"request": {"basic": {"effectiveTimestamp": "2026-08-01T09:00:00Z"}}, "eventRequest": {"effectiveFrom":
+  `{"request": {"basic": {"effectiveDateTime": "2026-08-01T09:00:00Z"}}, "eventRequest": {"effectiveFrom":
   "2026-08-03T10:49:38.000Z"}}` (the form the trade ticket sends).
 - **`variants`**: another body for any pair, by name (StepIn Full, StepIn Partial), the `variant` column. A step-in
   case (`SEED-STEPIN-001`) is booked with it and its own entry in `cases`: its dat file (`"dat": "stepin-full.dat"`,

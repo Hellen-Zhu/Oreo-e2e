@@ -68,7 +68,7 @@ with DevTools open, a mapping from the user or MO.
 ## 5. Output
 
 The payload files written, the counts by status, the rows that need MO and the case files written,
-`seed-cases/<case ID>.json` beside the scripts (with `<case ID> (Sample Trade <trade ID>)` as `comment`): copied into
-the oreo-e2e checkout's `src/test/resources/seed/cases/` (the run's last line names it; never into a commit), the
-seed books with them as they are. Name the deals the script moved (`moved`, `README.md`) and each date it kept
-(`warning`): the user gives it in the case's file in `seed-cases/`, which the next run keeps.
+`seed-cases/<case ID>.json` beside the scripts (with `<case ID> (Sample Trade <trade ID>)` as `traderComments`):
+copied into the oreo-e2e checkout's `src/test/resources/seed/cases/` (the run's last line names it; never into a
+commit), the seed books with them as they are. Name the deals the script moved (`moved`, `README.md`) and each
+date it kept (`warning`): the user gives it in the case's file in `seed-cases/`, which the next run keeps.

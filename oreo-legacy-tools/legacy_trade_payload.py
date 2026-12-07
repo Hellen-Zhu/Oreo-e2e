@@ -15,9 +15,9 @@ package. This script turns each trade given into the fields a case's request set
                          entry once copied into its src/test/resources/seed/cases/ (git-ignored there):
                          the payload merged over the file's own request (objects merge, anything else replaces), a
                          step-in case's without udf (it would replace its variant's), its portfolios OREO's
-                         (below), its comment the case ID and the Sample Trade's ID (comment(): the booking's
-                         Comment names its seed case and Sample Trade) and a deal after 2026-09-01 moved
-                         (below)
+                         (below), its traderComments the case ID and the Sample Trade's ID (comment(): the
+                         booking's Comment names its seed case and Sample Trade), an earlier run's field under its
+                         old name under its new one (RENAMED) and a deal after 2026-09-01 moved (below)
 
 --from-cases <file> instead writes the case files from the "cases" of a catalog, cases.local.json or an earlier
 cases.json, once: each case's request and eventRequest that no committed catalog had (its placeholders; the
@@ -25,22 +25,23 @@ catalog of the oreo-e2e checkout this folder is in, or of --e2e, and its git his
 
 A back-to-back trade is in a package of 3 legs; the package's own trade (its trade ID is the packageId) is the
 client's leg. Every value is that trade's, except the portfolios: btbPortfolio (BTB Portfolio) is the package trade's
-portfolioId, riskPortfolio and portfolioId the other legs' portfolioId that is not the package trade's. Two fields
-are not read but derived: marketer, the first marketer's ID, and ci, vmc + hardMargin as they are sent. Two are
-defaults: xvaSuppression false (a warning when the old trade has a field or tag named like it) and notionalCurrency "".
+portfolioId, riskPortfolio and portfolio_BookingEntityTradePortfolioName the other legs' portfolioId that is not the
+package trade's. Two fields are not read but derived: entity_Person_BookingMarketerPSID, the first marketer's ID, and
+ci, vmc + hardMargin as they are sent. Two are defaults: xvaSuppression false (a warning when the old trade has a
+field or tag named like it) and notionalAmountCurrency "".
 
 The payload and the report keep the old system's portfolios, as MO compares them with the trade. A case's file gets
-OREO's (portfolioId, riskPortfolio, btbPortfolio): --portfolios <the seed Excel> maps each of the old system's to it
-when the file is written, by the sheet with an "Oreo port" column (the old system's portfolio is the column before it;
-an .xlsx, or that sheet saved as CSV). A portfolio the map does not give, or gives several of, is null in the case's
+OREO's (PORTFOLIO_FIELDS): --portfolios <the seed Excel> maps each of the old system's to it when the file is
+written, by the sheet with an "Oreo port" column (the old system's portfolio is the column before it; an .xlsx, or
+that sheet saved as CSV). A portfolio the map does not give, or gives several of, is null in the case's
 file (printed), whose booking is then refused until the map or the file gives it; one already OREO's (in the map's
 column) stays. --from-cases maps its portfolios the same way.
 
-A case's file books no trade dealt after LATEST_DEAL_DATE (2026-09-01): its dealDate becomes MOVED_DEAL_DATE
-(2026-08-30, a Sunday), and so does the date of effectiveTimestamp and of mifidExeTime (their time of day kept); a
-premiumDate that was the deal date becomes that day, one 2 days after it (calendar days or weekdays) the second
-weekday after MOVED_DEAL_DATE (2026-09-01). Each move is
-printed (moved); a premiumDate otherwise is kept and printed as a warning. The payload and the report keep the old
+A case's file books no trade dealt after LATEST_DEAL_DATE (2026-09-01): its tradeDate becomes MOVED_DEAL_DATE
+(2026-08-30, a Sunday), and so does the date of effectiveDateTime and of executionDateTime (their time of day kept);
+a productCommon_PremiumPaymentDate that was the deal date becomes that day, one 2 days after it (calendar days or
+weekdays) the second weekday after MOVED_DEAL_DATE (2026-09-01). Each move is printed (moved); a premium date
+otherwise is kept and printed as a warning. The payload and the report keep the old
 trade's dates. OREO takes no Contract or Accounting Typology: strategy, typology and their tags are not read, and a
 case's file loses an earlier run's.
 
@@ -99,7 +100,7 @@ CHECK_COLUMNS = ["tradeId", "case", "packageId", "tradeType", "gap", "status", "
                  "known"]
 UNLABELLED = "a user-defined tag of no label of the booking page"
 STEP_IN = "SEED-STEPIN-"    # booked with a variant's body, whose udf a case's would replace (arrays replace)
-PORTFOLIO_FIELDS = ("portfolioId", "riskPortfolio", "btbPortfolio")
+PORTFOLIO_FIELDS = ("portfolio_BookingEntityTradePortfolioName", "riskPortfolio", "btbPortfolio")
 OREO_PORT = "OREOPORT"      # key() of the header of OREO's portfolios in the seed Excel
 # The portfolio map (--portfolios): by the old system's portfolio in upper case, OREO's as the sheet gives them
 PORTFOLIOS: dict[str, list[str]] = {}
@@ -107,6 +108,20 @@ PORTFOLIOS: dict[str, list[str]] = {}
 # go with the deal date moved with it (with_moved_dates). The payload and the report keep the old trade's.
 LATEST_DEAL_DATE = "2026-09-01"
 MOVED_DEAL_DATE = "2026-08-30"
+PREMIUM_DATE = "productCommon_PremiumPaymentDate"
+# The request fields under basic the API renamed (old -> new): an earlier run's case file gives them under the old name
+RENAMED = {
+    "counterpartyFmId": "entity_CounterpartySCIFMID", "counterpartyName": "entity_CounterpartyLongName",
+    "portfolioId": "portfolio_BookingEntityTradePortfolioName", "trader": "entity_Person_TraderPSID",
+    "effectiveTimestamp": "effectiveDateTime", "direction": "buySellIndicator", "dealDate": "tradeDate",
+    "premiumDirection": "productCommon_PremiumPayerPartyReference", "premiumAmount": "productCommon_Premium",
+    "premiumCurrency": "productCommon_PremiumCurrency", "premiumDate": PREMIUM_DATE,
+    "marketer": "entity_Person_BookingMarketerPSID", "cva": "creditValuationAdjustment",
+    "fva": "fundingValuationAdjustment", "bcFrequency": "breakClauseFrequency",
+    "structuringInvolved": "isStructurerInvolved", "comment": "traderComments", "mifidExeTime": "executionDateTime",
+    "excludeFromCsa": "isTradeExcludedFromCSA", "notionalCurrency": "notionalAmountCurrency",
+    "actorId": "actionById", "manualConfo": "confirmationMethod",
+}
 
 
 class Unconvertible(ValueError):
@@ -448,32 +463,36 @@ class Default:
 # value is (field names or tag:<name>, the first with a value; or a function, above), the conversion, the
 # status when there is a value, a note. In the booking page's order, Trade Basic then Advanced UDF.
 RULES = [
-    ("counterpartyFmId", "Counterparty", ["customerAccount"], text, "to confirm", "as it looks (the user)"),
-    ("counterpartyName", "Counterparty", ["customerCode"], text, "rule", "customerCode (the user)"),
-    ("portfolioId", "Portfolio", portfolio, text, None, "a package's: to confirm, one for both"),
+    ("entity_CounterpartySCIFMID", "Counterparty", ["customerAccount"], text, "to confirm", "as it looks (the user)"),
+    ("entity_CounterpartyLongName", "Counterparty", ["customerCode"], text, "rule", "customerCode (the user)"),
+    ("portfolio_BookingEntityTradePortfolioName", "Portfolio", portfolio, text, None,
+     "a package's: to confirm, one for both"),
     ("btbType", "BTB Type", btb, btb_type, None, "BTB3 is BTB-3; a trade in no package: none"),
     ("riskPortfolio", "Risk Portfolio", risk_portfolio, text, None,
      "the other legs have several besides the package trade's: the Sample Trade's, to confirm; the package trade's"
      " own: the leg's whose ta_legType is riskLeg (the user)"),
     ("btbPortfolio", "BTB Portfolio", btb_portfolio, text, None, "a trade in no package: none"),
-    ("trader", "Trader PSID", ["foId", "tag:FO"], text, "rule", ""),
-    ("effectiveTimestamp", "Effective Timestamp", ["dealDate"], instant, "rule",
+    ("entity_Person_TraderPSID", "Trader PSID", ["foId", "tag:FO"], text, "rule", ""),
+    ("effectiveDateTime", "Effective Timestamp", ["dealDate"], instant, "rule",
      "the old trade's dealDate as it is, UTC (the user); none, or no time of day: the booking's time"),
     ("productId", "Product ID", ["productId"], text, "rule",
      "the old trade's (the user); a case file takes none: the seed books its case's own"),
-    ("direction", "Direction", ["quantity"], direction, "rule", "the sign of the package trade's quantity"),
-    ("dealDate", "Deal Date", ["dealDate"], day, "to confirm", "the old trade's (in the past) or the booking's"),
-    ("premiumDirection", "Premium: Pay / Receive", ["tag:ta_premiumAmount"], premium_direction, "rule",
+    ("buySellIndicator", "Direction", ["quantity"], direction, "rule", "the sign of the package trade's quantity"),
+    ("tradeDate", "Deal Date", ["dealDate"], day, "to confirm", "the old trade's (in the past) or the booking's"),
+    ("productCommon_PremiumPayerPartyReference", "Premium: Pay / Receive", ["tag:ta_premiumAmount"],
+     premium_direction, "rule",
      "the sign of the tag ta_premiumAmount, the premium amount (the user): below 0 REC, above 0 PAY"),
-    ("premiumAmount", "Premium: Amount", ["tag:ta_premiumAmount"], absolute, "rule",
-     "the tag ta_premiumAmount (the user), its absolute value: its sign is premiumDirection"),
-    ("premiumCurrency", "Premium: CCY", ["premiumCurrency"], text, "rule", "the trade's own field (the user)"),
-    ("premiumDate", "Premium Date", ["premiumDate"], day, "to confirm",
+    ("productCommon_Premium", "Premium: Amount", ["tag:ta_premiumAmount"], absolute, "rule",
+     "the tag ta_premiumAmount (the user), its absolute value: its sign is the Pay / Receive"),
+    ("productCommon_PremiumCurrency", "Premium: CCY", ["premiumCurrency"], text, "rule",
+     "the trade's own field (the user)"),
+    ("productCommon_PremiumPaymentDate", "Premium Date", ["premiumDate"], day, "to confirm",
      "the trade's own field (the user); as the deal date"),
     ("marketers", "Coverage / Booking Marketer, %", coverage, marketers, "to confirm",
      "all COVERAGE; revenueShare: MARKETERS' value (the user); the IDs (the old system's ae_<digits>, OREO's"
      " digits) and the Booking Marketer's type to confirm"),
-    ("marketer", "", marketer, text, "to confirm", "a booking sends it beside marketers, the same ID"),
+    ("entity_Person_BookingMarketerPSID", "", marketer, text, "to confirm",
+     "a booking sends it beside marketers, the same ID"),
     ("", "Execution Marketer", None, None, "open", "no source (the Excel)"),
     ("hardMargin", "NR", ["tag:HARD_MARGIN", "hardMargin"], number, "to confirm",
      "the Excel: NR is HARD_MARGIN (marked ??); a trade booked on the old page: HARD_MARGIN + VMC = CI"),
@@ -485,30 +504,30 @@ RULES = [
      "the old page's INDEP AMTCCY, its tag IND_AMTCCY"),
     ("logicalPackageId", "Logical Package ID", ["tag:STRUCT_ID"], text, "rule",
      "the old trade's STRUCT_ID (the user, as the Excel); \"0\" is none"),
-    ("cva", "CVA", ["cva", "tag:CVA"], number, "rule", "the old trade's cva (the user)"),
-    ("fva", "FVA", ["fva", "tag:FVA"], number, "rule", "the old trade's fva (the user)"),
+    ("creditValuationAdjustment", "CVA", ["cva", "tag:CVA"], number, "rule", "the old trade's cva (the user)"),
+    ("fundingValuationAdjustment", "FVA", ["fva", "tag:FVA"], number, "rule", "the old trade's fva (the user)"),
     ("xvaSuppression", "", Default(False, ("XVA", "SUPPRESS")), None, "rule",
      "false (the user); a field or tag like it: a warning, to match"),
     ("breakClause", "Break Clause (BC)", ["tag:BREAK_CLSE"], boolean, "to confirm",
      "a boolean (the user); its source by the label (the Excel: no mapping)"),
     ("bcExerciseParty", "BC Exercise Party", ["tag:BC_EXR_PTY"], text, "to confirm", "by the label"),
     ("bcFirstDate", "BC First Date", ["tag:BC_FST_DTE"], day, "to confirm", "by the label"),
-    ("bcFrequency", "BC Frequency", ["tag:BC_FREQ"], text, "to confirm", "by the label"),
-    ("structuringInvolved", "Structuring Involved", ["isStructuringInvolved", "tag:STRUCTURING_INVOLVED"], boolean,
+    ("breakClauseFrequency", "BC Frequency", ["tag:BC_FREQ"], text, "to confirm", "by the label"),
+    ("isStructurerInvolved", "Structuring Involved", ["isStructuringInvolved", "tag:STRUCTURING_INVOLVED"], boolean,
      "rule", ""),
     ("pricingCapability", "Pricing Capability", ["tag:PRICING_CAPABILITY"], text, "to confirm", "by the label"),
     ("esgLinked", "ESG Linked", ["isEsgLinked", "tag:ESG_LINKED"], boolean, "rule", ""),
-    ("comment", "Comment", ["comments"], text, "to confirm",
+    ("traderComments", "Comment", ["comments"], text, "to confirm",
      "the latest amendment's; a case file sends its case ID and Sample Trade instead (the user)"),
-    ("mifidExeTime", "Execution Date Time", ["tag:MIFID_EXE_TIME", "dealDateExecutionTime"], text, "to confirm",
+    ("executionDateTime", "Execution Date Time", ["tag:MIFID_EXE_TIME", "dealDateExecutionTime"], text, "to confirm",
      "the Excel: the deal date; sent as the old system has it"),
-    ("excludeFromCsa", "Exclude from CSA", ["csaExcluded", "tag:CSA_EXCLUD"], boolean, "rule", ""),
-    ("notionalCurrency", "", Default(""), None, "rule", "\"\", as a booking sends it (the user)"),
+    ("isTradeExcludedFromCSA", "Exclude from CSA", ["csaExcluded", "tag:CSA_EXCLUD"], boolean, "rule", ""),
+    ("notionalAmountCurrency", "", Default(""), None, "rule", "\"\", as a booking sends it (the user)"),
     ("", "Broker", ["broker", "tag:BROKER"], text, "open", "no mapping (the Excel)"),
-    ("actorId", "", None, None, "booking", "the booking's user"),
+    ("actionById", "", None, None, "booking", "the booking's user"),
     ("settlementMethod", "Settlement Method", ["tag:Settlement Method"], text, "to confirm",
      "a field of basic, not a UDF (the user); by the label"),
-    ("manualConfo", "Manual Confo", ["tag:Manual Confo"], boolean, "to confirm",
+    ("confirmationMethod", "Manual Confo", ["tag:Manual Confo"], boolean, "to confirm",
      "a boolean of basic, not a UDF (the user); by the label"),
 ]
 
@@ -703,16 +722,17 @@ def with_day(value, new: date):
 
 
 def with_moved_dates(basic: dict, case: str) -> dict:
-    """basic of a case's file dealt after LATEST_DEAL_DATE as dealt on MOVED_DEAL_DATE (the user): dealDate that day,
-    and the date of effectiveTimestamp and of mifidExeTime, their time of day kept; premiumDate that day when it was
-    the deal date, 2 weekdays later when it was 2 days after it (calendar days or weekdays). Each move is printed; a
-    premiumDate otherwise, or a time with no date it can read, stays and is printed, to give by hand."""
-    deal = basic.get("dealDate")
+    """basic of a case's file dealt after LATEST_DEAL_DATE as dealt on MOVED_DEAL_DATE (the user): tradeDate that
+    day, and the date of effectiveDateTime and of executionDateTime, their time of day kept;
+    productCommon_PremiumPaymentDate that day when it was the deal date, 2 weekdays later when it was 2 days after it
+    (calendar days or weekdays). Each move is printed; a premium date otherwise, or a time with no date it can read,
+    stays and is printed, to give by hand."""
+    deal = basic.get("tradeDate")
     if not (isinstance(deal, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", deal) and deal > LATEST_DEAL_DATE):
         return basic
     old, new = date.fromisoformat(deal), date.fromisoformat(MOVED_DEAL_DATE)
-    basic, moved, kept = {**basic, "dealDate": MOVED_DEAL_DATE}, [f"dealDate {deal} -> {MOVED_DEAL_DATE}"], []
-    for field in ("effectiveTimestamp", "mifidExeTime"):
+    basic, moved, kept = {**basic, "tradeDate": MOVED_DEAL_DATE}, [f"tradeDate {deal} -> {MOVED_DEAL_DATE}"], []
+    for field in ("effectiveDateTime", "executionDateTime"):
         if basic.get(field) is not None:
             value = with_day(basic[field], new)
             if value is None:
@@ -720,15 +740,15 @@ def with_moved_dates(basic: dict, case: str) -> dict:
             else:
                 moved.append(f"{field} {basic[field]} -> {value}")
                 basic[field] = value
-    premium = basic.get("premiumDate")
+    premium = basic.get(PREMIUM_DATE)
     if premium is not None:
         to = (new if premium == deal else weekdays_after(new, 2)
               if premium in (str(old + timedelta(days=2)), str(weekdays_after(old, 2))) else None)
         if to is None:
-            kept.append(f"premiumDate {premium} is neither the deal date {deal} nor 2 days after it")
+            kept.append(f"{PREMIUM_DATE} {premium} is neither the deal date {deal} nor 2 days after it")
         else:
-            moved.append(f"premiumDate {premium} -> {to}")
-            basic["premiumDate"] = str(to)
+            moved.append(f"{PREMIUM_DATE} {premium} -> {to}")
+            basic[PREMIUM_DATE] = str(to)
     print(f"moved   {case}: dealt after {LATEST_DEAL_DATE}: " + ", ".join(moved))
     for why in kept:
         print(f"warning {case}: {why}: kept, give it by hand in its case file")
@@ -768,10 +788,12 @@ def comment(case: str, trade_id: str | None) -> str:
 def write_case(folder: Path, case: str, trade_id: str | None, request: dict | None,
                event_request: dict | None = None) -> Path:
     """Case's own file, <folder>/<case ID>.json: request and event_request merged over the file's own (objects
-    merge, anything else replaces), the Sample Trade's ID first; the seed sends no scbEntity, nor structureId (OREO
-    has none: an earlier run's goes), nor productId (the seed books its case's own), nor contractTypology and
-    accountingTypology (OREO takes none: an earlier run's go), its comment is comment()'s, and a deal after
-    LATEST_DEAL_DATE moves to MOVED_DEAL_DATE (with_moved_dates)."""
+    merge, anything else replaces), the Sample Trade's ID first; an earlier run's basic field under its old name goes
+    under its new one (RENAMED), unless the new one is given; the seed sends no entity
+    (entity_GeneralLedgerBusinessUnitName, scbEntity before), nor structureId (OREO has none: an earlier run's goes),
+    nor productId (the seed books its case's own), nor contractTypology and accountingTypology (OREO takes none: an
+    earlier run's go), its traderComments is comment()'s, and a deal after LATEST_DEAL_DATE moves to MOVED_DEAL_DATE
+    (with_moved_dates)."""
     file = folder / f"{case}.json"
     old = read_json(file) if file.is_file() else None
     old = old if isinstance(old, dict) else {}
@@ -779,15 +801,24 @@ def write_case(folder: Path, case: str, trade_id: str | None, request: dict | No
     if trade_id or old.get("sampleTrade"):
         new["sampleTrade"] = trade_id or old["sampleTrade"]
     for key, patch in (("request", request), ("eventRequest", event_request)):
-        value = merged(old.get(key) or {}, patch) if patch else old.get(key)
+        mine = old.get(key) or {}
+        if key == "request" and isinstance(mine, dict) and isinstance(mine.get("basic"), dict):
+            basic = dict(mine["basic"])
+            for was, now in RENAMED.items():
+                if was in basic:
+                    value = basic.pop(was)
+                    basic.setdefault(now, value)
+            mine = {**mine, "basic": basic}
+        value = merged(mine, patch) if patch else (mine or None)
         if isinstance(value, dict) and isinstance(value.get("basic"), dict):
-            for gone in ("scbEntity", "structureId", "productId", "contractTypology", "accountingTypology"):
+            for gone in ("entity_GeneralLedgerBusinessUnitName", "scbEntity", "structureId", "productId",
+                         "contractTypology", "accountingTypology"):
                 value["basic"].pop(gone, None)
         if value:
             new[key] = value
     request = new.setdefault("request", {})
     if isinstance(request, dict) and isinstance(request.setdefault("basic", {}), dict):
-        request["basic"]["comment"] = comment(case, new.get("sampleTrade"))   # names its case and Sample Trade
+        request["basic"]["traderComments"] = comment(case, new.get("sampleTrade"))   # names its case, Sample Trade
         request["basic"] = with_moved_dates(request["basic"], case)
     folder.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

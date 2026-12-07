@@ -130,7 +130,7 @@ the product's `byProduct` values of the trade body stay) and the block with its 
     (`DateUtil.resolveDate`).
   - `${datetime:T}`, `${datetime:T+N}`, `${datetime:T-N}`: the time, to the second, plus or minus N days;
     `${datetime:T+N HH:mm}` or `HH:mm:ss` (also after `T`, `T-N`): that UTC time on that date. Written
-    `yyyy-MM-dd'T'HH:mm:ss'Z'` (`DateUtil.resolveDateTime`): `"effectiveTimestamp": "${datetime:T}"` is
+    `yyyy-MM-dd'T'HH:mm:ss'Z'` (`DateUtil.resolveDateTime`): `"effectiveDateTime": "${datetime:T}"` is
     `2026-11-24T08:15:42Z` when the scenario starts then, `"${datetime:T+1 09:00}"` is `2026-11-25T09:00:00Z`.
 
   Any other `${...}` is left for the step that fills it. Another expression (`${date:tomorrow}`,

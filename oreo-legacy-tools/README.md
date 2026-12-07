@@ -114,8 +114,10 @@ one its blotter calls).
    - for each trade with a case, its case file `<case ID>.json` in `seed-cases/` beside the scripts (git-ignored;
      `--cases` names another folder): the payload merged over the file's own `request` (objects merge, anything
      else replaces; the fields in the payload's order, so a new one sits beside its neighbours; a field set by hand
-     and not in the payload stays, after them), with the trade's ID as `sampleTrade` and the comment the seed
-     requires (below). A step-in case's payload goes in without its `udf`, which would replace its variant's.
+     and not in the payload stays, after them), with the trade's ID as `sampleTrade` and the `traderComments` the
+     seed requires (below). A field an earlier run wrote under its old name (`portfolioId`, `dealDate`, ...: `RENAMED`,
+     before the API renamed them) goes under its new one, unless the new one is given. A step-in case's payload goes
+     in without its `udf`, which would replace its variant's.
      To book them, copy the case files into the oreo-e2e checkout's `src/test/resources/seed/cases/` (git-ignored
      there; the run's last line names it): oreo-e2e books with them as they are. A value set by hand goes into the
      file here, which the next run keeps, and is copied with it.
@@ -157,9 +159,9 @@ as a table. The decided ones:
   `riskPortfolio`: the trade's `portfolioId` when it is in no package; for a package, the `portfolioId` of the other
   two legs that is not the package trade's (when they have two, the Sample Trade's, to confirm, and for the
   package's own trade as Sample Trade the one of the leg whose tag `ta_legType` is `riskLeg` (the user), open when
-  no leg or legs of both portfolios have it; when they have none, missing). `portfolioId` is the same, one portfolio
-  for both as the Excel's rows give one (to confirm for a package). `btbType` is the package trade's `packageType`,
-  `BTB3` as `BTB-3`.
+  no leg or legs of both portfolios have it; when they have none, missing). `portfolio_BookingEntityTradePortfolioName`
+  (Portfolio) is the same, one portfolio for both as the Excel's rows give one (to confirm for a package). `btbType`
+  is the package trade's `packageType`, `BTB3` as `BTB-3`.
 - The payload and the report keep the old system's portfolios, which MO compares with the trade; the case's file gets
   OREO's, mapped when it is written. `--portfolios` (required, but by `--check` and `--rules`) is the seed Excel: its
   sheet with an `Oreo port` column, OREO's portfolio, the old system's in the column before (an `.xlsx`, or that sheet
@@ -167,43 +169,45 @@ as a table. The decided ones:
   the map gives OREO's, matched without case or surrounding spaces. A portfolio the map does not give, or gives two of,
   is `null` in the case's file (printed `invalid`), whose booking oreo-e2e refuses until the map or the file gives it. A
   portfolio already OREO's (in the map's column) stays.
-- `direction`: the sign of the package trade's `quantity`, above 0 `Buy`, below 0 `Sell`.
+- `buySellIndicator` (Direction): the sign of the package trade's `quantity`, above 0 `Buy`, below 0 `Sell`.
 - `ci` (CI) is `vmc` + `hardMargin` (AR + NR) as they are sent; with either not sent, it is not sent. The old trade's
   own `ci` is a check: when it is not the sum, the row is to confirm. A trade booked on the old page with typed
   values had tags `CI` = `VMC` + `HARD_MARGIN`, all positive; `hardMargin` is a tag only.
-- `marketer` is the first of the `marketers`' IDs: a booking sends both. A marketer's `revenueShare` is its share in
-  the `MARKETERS` tag, a JSON list of `[<ID>, <share>]` (as a trade booked on the old page has it); a value in
-  another form is reported and the marketer's `percent` sent. The old system's IDs are `ae_<digits>`, OREO's digits:
-  they are sent as they are, to confirm.
-- `cva` and `fva` are the trade's `cva` and `fva`. OREO takes no Contract or Accounting Typology (the user): the
-  trade's `strategy` and `typology` and their tags are not read, and a case file loses an earlier run's
-  `contractTypology` and `accountingTypology`.
-- `effectiveTimestamp` is the old trade's `dealDate` as it is, which is UTC (the user): a time with no zone gets its
+- `entity_Person_BookingMarketerPSID` is the first of the `marketers`' IDs: a booking sends both. A marketer's
+  `revenueShare` is its share in the `MARKETERS` tag, a JSON list of `[<ID>, <share>]` (as a trade booked on the old
+  page has it); a value in another form is reported and the marketer's `percent` sent. The old system's IDs are
+  `ae_<digits>`, OREO's digits: they are sent as they are, to confirm.
+- `creditValuationAdjustment` and `fundingValuationAdjustment` (CVA, FVA) are the trade's `cva` and `fva`. OREO
+  takes no Contract or Accounting Typology (the user): the trade's `strategy` and `typology` and their tags are not
+  read, and a case file loses an earlier run's `contractTypology` and `accountingTypology`.
+- `effectiveDateTime` is the old trade's `dealDate` as it is, which is UTC (the user): a time with no zone gets its
   `Z`, epoch milliseconds become ISO. A trade with no deal date, or a date with no time of day, gets the booking's
   time.
-- A case file books no trade dealt after 2026-09-01 (`LATEST_DEAL_DATE`, the user): its `dealDate` becomes
-  2026-08-30 (`MOVED_DEAL_DATE`, a Sunday), and so does the date of `effectiveTimestamp` and of `mifidExeTime`, their
-  time of day and form kept. A `premiumDate` that was the deal date becomes 2026-08-30, one 2 days after it
-  (calendar days or weekdays) the second weekday after that, 2026-09-01; another is kept and printed as a warning, to
-  give by hand, as is a time with no date the script can read. Each move is printed (`moved`). The payload and the
-  report keep the old trade's dates.
+- A case file books no trade dealt after 2026-09-01 (`LATEST_DEAL_DATE`, the user): its `tradeDate` becomes
+  2026-08-30 (`MOVED_DEAL_DATE`, a Sunday), and so does the date of `effectiveDateTime` and of `executionDateTime`,
+  their time of day and form kept. A `productCommon_PremiumPaymentDate` that was the deal date becomes 2026-08-30, one
+  2 days after it (calendar days or weekdays) the second weekday after that, 2026-09-01; another is kept and printed
+  as a warning, to give by hand, as is a time with no date the script can read. Each move is printed (`moved`). The
+  payload and the report keep the old trade's dates.
 - `productId` is the old trade's `productId` in the payload (the user). A case file takes none: the seed books the
   product ID of its case (the Outline's), whatever a file gives.
 - `shellId` is never sent: a booking sends none. `logicalPackageId` (Logical Package ID) is the old trade's
   `STRUCT_ID` tag (the user, as the Excel); its `"0"` is no ID, not sent. OREO has no `structureId`.
-- `counterpartyName` is `customerCode`; `counterpartyFmId` is `customerAccount`, to confirm.
-- `comment`: the old trade's `comments` in the payload and the report; its case file sends the case ID and the
-  Sample Trade's ID instead, `<case ID> (Sample Trade <trade ID>)` (the user), so the booked trade's Comment names its
-  seed case and the old trade it copies. oreo-e2e sends a case file's comment as it is, never checked, and the same
-  comment (its `SeedData.comment`) when the file gives none.
-- `breakClause` and `manualConfo` are booleans; `settlementMethod` and `manualConfo` are fields of `basic`, not UDFs.
-  `xvaSuppression` is `false` and `notionalCurrency` `""`, whatever the trade has; a field or tag of the trade named
-  like `XVA` or `SUPPRESS` makes the `xvaSuppression` row a warning, to match by hand.
-- SCB Entity is not read, and the seed sends none: a case file loses its `scbEntity` (and an earlier run's
-  `structureId`) when the script writes it.
-- `premiumAmount`: the package trade's tag `ta_premiumAmount` (the user, not its field `premiumAmount`), as an
-  absolute value. Its sign is `premiumDirection`: below 0 `REC`, above 0 `PAY`; a premium of 0 has no side, and none
-  is sent. `premiumCurrency` and `premiumDate` are the trade's own fields.
+- `entity_CounterpartyLongName` is `customerCode`; `entity_CounterpartySCIFMID` is `customerAccount`, to confirm.
+- `traderComments` (Comment): the old trade's `comments` in the payload and the report; its case file sends the case
+  ID and the Sample Trade's ID instead, `<case ID> (Sample Trade <trade ID>)` (the user), so the booked trade's
+  Comment names its seed case and the old trade it copies. oreo-e2e sends a case file's `traderComments` as it is,
+  never checked, and the same one (its `SeedData.comment`) when the file gives none.
+- `breakClause` and `confirmationMethod` (Manual Confo) are booleans; `settlementMethod` and `confirmationMethod` are
+  fields of `basic`, not UDFs. `xvaSuppression` is `false` and `notionalAmountCurrency` `""`, whatever the trade has;
+  a field or tag of the trade named like `XVA` or `SUPPRESS` makes the `xvaSuppression` row a warning, to match by
+  hand.
+- SCB Entity is not read, and the seed sends none: a case file loses its `entity_GeneralLedgerBusinessUnitName`
+  (`scbEntity` before; and an earlier run's `structureId`) when the script writes it.
+- `productCommon_Premium` (Premium: Amount): the package trade's tag `ta_premiumAmount` (the user, not its field
+  `premiumAmount`), as an absolute value. Its sign is `productCommon_PremiumPayerPartyReference`: below 0 `REC`,
+  above 0 `PAY`; a premium of 0 has no side, and none is sent. `productCommon_PremiumCurrency` and
+  `productCommon_PremiumPaymentDate` are the trade's own `premiumCurrency` and `premiumDate`.
 - Advanced UDF: a tag whose name is a UDF label of the booking page, compared by letters and digits only
   (`TRANCHE_ID` is `TRANCHE ID`), goes into `basic.udf` as `{"key": <the tag's name>, "value", "type": "Date" |
   "Text"}`. Its key and type are to confirm. A user-defined tag with no such label is reported as open. A trade
@@ -230,11 +234,11 @@ rows whose field is to confirm or not known.
 ## Open
 
 - The mapping (`RULES`) is read from the field names of one response, the Excel and the labels of both booking
-  pages: its rows to confirm are to confirm with MO. Open: the source of `counterpartyFmId`; the UDF keys and types
-  (`DECISION_MAKER`, `INDEP_AMT` and `Initial_Spot_Price` are Numeric tags); the marketers' IDs (`ae_` or not); the
-  source of `settlementMethod` (a booking sends `GROSS`; the tag `ta_physical`?) and of `manualConfo`; which of AR and
-  NR is `vmc` (the trade booked on the old page proves only their sum). Most of its fields were typed `123`: matched
-  by name only, a booking with a different value in each would prove them.
+  pages: its rows to confirm are to confirm with MO. Open: the source of `entity_CounterpartySCIFMID`; the UDF keys
+  and types (`DECISION_MAKER`, `INDEP_AMT` and `Initial_Spot_Price` are Numeric tags); the marketers' IDs (`ae_` or
+  not); the source of `settlementMethod` (a booking sends `GROSS`; the tag `ta_physical`?) and of
+  `confirmationMethod`; which of AR and NR is `vmc` (the trade booked on the old page proves only their sum). Most of
+  its fields were typed `123`: matched by name only, a booking with a different value in each would prove them.
 - The old system returns a trade's current version, an amended trade's latest, as Cortex exports its dat file: MO
   compares with that version.
 - A leg given as the Sample Trade whose two other legs have two portfolios takes its own, to confirm; the

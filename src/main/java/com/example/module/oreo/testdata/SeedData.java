@@ -525,7 +525,7 @@ public final class SeedData {
     /**
      * The trade part of the booking of {@code trade}, sent beside its dat file: {@link #request} with
      * {@code basic.productId} the trade's (a body names no product); every other field, its times
-     * ({@code effectiveTimestamp}, {@code executionDateTime}) among them, as the setup and the case give it. The seed
+     * ({@code effectiveDateTime}, {@code executionDateTime}) among them, as the setup and the case give it. The seed
      * books with it and {@code TestDataTool seed-payload} prints it, so what is printed is what a booking sends.
      */
     public static String bookingRequest(Trade trade) {
