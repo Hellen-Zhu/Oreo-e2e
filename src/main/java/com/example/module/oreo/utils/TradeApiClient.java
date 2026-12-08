@@ -71,7 +71,8 @@ public final class TradeApiClient {
     public static final String TRIGGER_EVENT_PATH = "/trades/trigger-event";
     /**
      * The messages OREO sent Stella for a trade, {@code ?tradeId=<OREO's trade ID>}, each with Stella's
-     * acknowledgements ({@code ack_history}), which name the trades Stella booked: {@link #stellaTrades}.
+     * acknowledgements ({@code ack_history}), which name the trades Stella booked: {@link #stellaTrades}. The SIT seed
+     * reads it ({@code SeedSteps}); the E2E cases do not.
      */
     public static final String STELLA_MESSAGES_PATH = "/stella/request-messages";
 
@@ -490,12 +491,13 @@ public final class TradeApiClient {
         return new CreatedTrade(tradeId, taskId.group(1).replaceAll("\\.$", ""));
     }
 
-    // ── Stella: the trades it booked for an OREO trade ───────────────────
+    // ── Stella: the trades it booked for an OREO trade (the seed's) ──────
 
     /**
      * The trades Stella booked for OREO trade {@code tradeId}, read once as {@code userId}
-     * ({@link #stellaTrades(JsonNode)}): none while Stella has not acknowledged it. Never waited for: a caller reads it
-     * once the trade is live. They go to the log, not the answer (it holds the whole message sent).
+     * ({@link #stellaTrades(JsonNode)}): none while Stella has not acknowledged it. Only the SIT seed reads them
+     * ({@code SeedSteps}), once its trade is live; never waited for. They go to the log, not the answer (it holds the
+     * whole message sent).
      *
      * @throws AssertionError when the read fails ({@link RestApiUtil#get})
      */
