@@ -107,10 +107,12 @@ public class SeedReportTest {
                 Json.parse("{\"kind\": \"trade\", \"tradeId\": \"T4\", \"status\": \"booked\"}")));
         List<String> lines = csv.lines().toList();
         List<String> header = List.of(lines.get(0).split(",", -1));
-        java.util.function.BiFunction<Integer, String, String> at =
-                (row, column) -> lines.get(row).split(",", -1)[header.indexOf(column)];
-        assertEquals("S1 S2 S3", at.apply(1, "stellaTradeIds"));
-        assertEquals("ReferenceLeg BtbToRisk RiskToBtb", at.apply(1, "stellaLegs"));
+        // a cell with commas is quoted: split on the commas outside quotes, then unquote
+        java.util.function.BiFunction<Integer, String, String> at = (row, column) -> lines.get(row)
+                .split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", -1)[header.indexOf(column)].replace("\"", "");
+        assertEquals("S1,S2,S3", at.apply(1, "stellaTradeIds"));
+        assertTrue("one quoted cell in the CSV", lines.get(1).contains("\"S1,S2,S3\""));
+        assertEquals("ReferenceLeg,BtbToRisk,RiskToBtb", at.apply(1, "stellaLegs"));
         assertEquals("a package once", "P1", at.apply(1, "stellaPackageIds"));
         assertEquals("S4", at.apply(2, "stellaTradeIds"));
         assertEquals("no package", "", at.apply(2, "stellaPackageIds"));

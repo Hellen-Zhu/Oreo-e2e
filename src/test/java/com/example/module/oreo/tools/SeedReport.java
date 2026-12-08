@@ -41,7 +41,8 @@ final class SeedReport {
 
     /**
      * The CSV's columns of the trades Stella booked for a booking, from its line's {@code stellaTrades}, and the field
-     * of each trade they give: its Stella trade ID and leg, one per trade in the same order; its package, each once.
+     * of each trade they give, joined by commas: its Stella trade ID and leg, one per trade in the same order; its
+     * package, each once.
      */
     static final Map<String, String> STELLA_COLUMNS = Map.of("stellaTradeIds", "tradeId", "stellaLegs", "leg",
             "stellaPackageIds", "packageId");
@@ -240,7 +241,7 @@ final class SeedReport {
 
     /**
      * The text of {@code column} of {@code entry}: an array's items joined by a space; a {@link #STELLA_COLUMNS}
-     * column's field of each of its {@code stellaTrades}, joined by a space (a package once).
+     * column's field of each of its {@code stellaTrades}, joined by commas (a package once).
      */
     static String text(JsonNode entry, String column) {
         String field = STELLA_COLUMNS.get(column);
@@ -251,7 +252,7 @@ final class SeedReport {
             String part = field != null ? item.path(field).asText("") : item.asText();
             if (!(part.isEmpty() && "packageId".equals(field))) parts.add(part);
         }
-        return String.join(" ", parts);
+        return String.join(field != null ? "," : " ", parts);
     }
 
     // ── seed-dats: where each seed case's dat file goes ─────────────────────────────────────────────────────────

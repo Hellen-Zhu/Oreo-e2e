@@ -71,7 +71,6 @@ tbody tr:last-child td { border-bottom: 0; }
 .copy:hover { color: var(--accent); }
 tr.failed td:first-child { color: var(--bad); }
 .type { color: var(--text-2); }
-.leg { color: var(--text-2); font-size: 11px; margin-left: 4px; }
 .note { color: var(--muted); font-size: 12px; }
 .note.bad { color: var(--bad); }
 .error td { white-space: normal; color: var(--bad); font-family: var(--mono); font-size: 12px;
@@ -128,9 +127,11 @@ tr.failed td:first-child { color: var(--bad); }
   // how each trade was booked, when one was from the booking page (a line with no channel is an API booking)
   const channel = bookings.some(b => b.channel === 'ui')
     ? [{ key: 'channel', title: 'Booked via', get: b => b.channel || 'api' }] : [];
-  // the trades Stella booked for the booking's trade, read once it was live: their IDs and legs, to search and sort by
+  // the trades Stella booked for the booking's trade, read once it was live: their IDs joined by commas, as shown and
+  // copied; to search, their legs too
+  const stellaIds = b => (b.stellaTrades || []).map(t => t.tradeId).join(',');
   const stella = { key: 'stellaTrades', title: 'Stella trade IDs',
-    get: b => (b.stellaTrades || []).map(t => t.tradeId + ' ' + t.leg).join(' ') || b.stellaError || '' };
+    get: b => [stellaIds(b), ...(b.stellaTrades || []).map(t => t.leg)].join(' ').trim() || b.stellaError || '' };
   // new trades (kind "trade") and lifecycle events (kind "event", a step-in variant included), each in a section of its own;
   // no status, taxonomy or variant column: the filter and the counts give the status, a failed row's case is red and its
   // error under it
@@ -303,21 +304,18 @@ tr.failed td:first-child { color: var(--bad); }
     return esc(v);
   }
 
-  // each Stella trade ID with its leg and a copy button, "all" for more than one, then its package; a line written before
-  // the seed read Stella shows nothing, one Stella named no trade for "not acknowledged yet", a failed read "not read"
+  // the Stella trade IDs joined by commas, with one copy button for them all; each one's leg and the package on hover. A
+  // line written before the seed read Stella shows nothing, one Stella named no trade for "not acknowledged yet", a
+  // failed read "not read"
   function stellaCell(b) {
     if (b.stellaError) return '<span class="note bad" title="' + esc(b.stellaError) + '">not read</span>';
     const trades = b.stellaTrades;
     if (!trades) return '';
     if (!trades.length) return '<span class="note">not acknowledged yet</span>';
-    const ids = trades.map(t => t.tradeId);
     const packages = [...new Set(trades.map(t => t.packageId).filter(Boolean))];
-    return trades.map(t => '<span class="trade">' + esc(t.tradeId) + '</span>'
-        + (t.leg ? '<span class="leg">' + esc(t.leg) + '</span>' : '') + copyBtn(t.tradeId)).join(' ')
-      + (ids.length > 1 ? ' <button class="copy" data-copy="' + esc(ids.join('\n'))
-        + '" title="Copy all Stella trade IDs">all</button>' : '')
-      + packages.map(p => ' <span class="leg">package</span> <span class="mono">' + esc(p) + '</span>' + copyBtn(p))
-        .join('');
+    const legs = trades.map(t => t.tradeId + (t.leg ? ' ' + t.leg : '')).join(', ')
+      + (packages.length ? '; package ' + packages.join(', ') : '');
+    return '<span class="trade" title="' + esc(legs) + '">' + esc(stellaIds(b)) + '</span>' + copyBtn(stellaIds(b));
   }
 
   const toast = document.getElementById('toast');

@@ -240,13 +240,13 @@ run. Merged, the latest run's line of each booking wins (a rerun's result over t
 each row's run, and the files are named after the runs (`seed-report-<run>+<run>`, `seed-report-<run>-on`). It keeps the latest line of each booking
 (environment, case, composition, product ID, taxonomy, variant, event) and writes it twice: a CSV, one row per booking
 (run, trade ID, then case, Itradeable Type, portfolio, risk portfolio, child trade IDs for allocation, Stella's trade
-IDs, their legs and packages, status, error, Stella's read error), and an HTML page beside it,
+IDs, their legs and packages, each joined by commas, status, error, Stella's read error), and an HTML page beside it,
 `seed-report-<runs>.html`, for UAT: counts, then the new trades and the lifecycle events (step-ins included), each a
 table with the Itradeable Type to search, filter by status and sort (no status, taxonomy or variant column: a failed
-row's case is red, its error under it), the Stella trade IDs by the trade ID (each with its leg, then the package; "not
-acknowledged yet" when Stella named none, "not read" when the read failed, its error on hover), a copy button by each
-trade ID, child trade ID and Stella trade ID and by each field of the Excel (Itradeable Type in full, composition,
-product ID, portfolio, risk portfolio, event), and a button that copies the case,
+row's case is red, its error under it), the Stella trade IDs by the trade ID, joined by commas with one copy button
+(each one's leg and the package on hover; "not acknowledged yet" when Stella named none, "not read" when the read
+failed, its error on hover), a copy button by each trade ID and child trade ID and by each field of the Excel
+(Itradeable Type in full, composition, product ID, portfolio, risk portfolio, event), and a button that copies the case,
 trade ID and child trade IDs of the rows shown. Each row folds out (▸, or "Show payloads" for the rows shown) what the
 booking sent, as the manifest keeps it: the dat file, the trade part of the create request (its product ID set) and,
 for an event, the event's body (its trade ID and amounts set), each with a copy button; a line of a run before the
