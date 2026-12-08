@@ -91,6 +91,37 @@ public class SeedReportTest {
     }
 
     @Test
+    public void theCsvListsTheTradesStellaBookedForEachBooking() {
+        String csv = SeedReport.csv(List.of(
+                Json.parse("""
+                        {"kind": "trade", "tradeId": "T1", "status": "booked", "stellaTrades": [
+                          {"tradeId": "S1", "leg": "ReferenceLeg", "packageId": "P1"},
+                          {"tradeId": "S2", "leg": "BtbToRisk", "packageId": "P1"},
+                          {"tradeId": "S3", "leg": "RiskToBtb", "packageId": "P1"}]}"""),
+                Json.parse("""
+                        {"kind": "trade", "tradeId": "T2", "status": "booked", "stellaTrades": [
+                          {"tradeId": "S4", "leg": "ReferenceLeg", "packageId": ""}]}"""),
+                Json.parse("""
+                        {"kind": "trade", "tradeId": "T3", "status": "booked",
+                         "stellaError": "GET /stella/request-messages returned HTTP 429"}"""),
+                Json.parse("{\"kind\": \"trade\", \"tradeId\": \"T4\", \"status\": \"booked\"}")));
+        List<String> lines = csv.lines().toList();
+        List<String> header = List.of(lines.get(0).split(",", -1));
+        java.util.function.BiFunction<Integer, String, String> at =
+                (row, column) -> lines.get(row).split(",", -1)[header.indexOf(column)];
+        assertEquals("S1 S2 S3", at.apply(1, "stellaTradeIds"));
+        assertEquals("ReferenceLeg BtbToRisk RiskToBtb", at.apply(1, "stellaLegs"));
+        assertEquals("a package once", "P1", at.apply(1, "stellaPackageIds"));
+        assertEquals("S4", at.apply(2, "stellaTradeIds"));
+        assertEquals("no package", "", at.apply(2, "stellaPackageIds"));
+        assertEquals("", at.apply(3, "stellaTradeIds"));
+        assertEquals("GET /stella/request-messages returned HTTP 429", at.apply(3, "stellaError"));
+        assertEquals("a line written before the seed read Stella", "", at.apply(4, "stellaLegs"));
+        assertEquals("childTradeIds stays a space-joined array", "C1 C2", SeedReport.text(
+                Json.parse("{\"childTradeIds\": [\"C1\", \"C2\"]}"), "childTradeIds"));
+    }
+
+    @Test
     public void aStepInIsReportedAmongTheEventsWhateverItsRunWrote() {
         List<JsonNode> in = List.of(
                 Json.parse("{\"kind\": \"trade\", \"case\": \"SEED-TRADE-001\"}"),

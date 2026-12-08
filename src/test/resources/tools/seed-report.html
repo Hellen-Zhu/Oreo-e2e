@@ -73,6 +73,9 @@ tbody tr:last-child td { border-bottom: 0; }
 .pill.booked { background: var(--ok-bg); color: var(--ok); }
 .pill.failed { background: var(--bad-bg); color: var(--bad); }
 .type { color: var(--text-2); }
+.leg { color: var(--text-2); font-size: 11px; margin-left: 4px; }
+.note { color: var(--muted); font-size: 12px; }
+.note.bad { color: var(--bad); }
 .error td { white-space: normal; color: var(--bad); font-family: var(--mono); font-size: 12px;
   background: var(--bad-bg); }
 .more { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 11px; padding: 0 6px 0 0;
@@ -127,16 +130,19 @@ tbody tr:last-child td { border-bottom: 0; }
   // how each trade was booked, when one was from the booking page (a line with no channel is an API booking)
   const channel = bookings.some(b => b.channel === 'ui')
     ? [{ key: 'channel', title: 'Booked via', get: b => b.channel || 'api' }] : [];
+  // the trades Stella booked for the booking's trade, read once it was live: their IDs and legs, to search and sort by
+  const stella = { key: 'stellaTrades', title: 'Stella trade IDs',
+    get: b => (b.stellaTrades || []).map(t => t.tradeId + ' ' + t.leg).join(' ') || b.stellaError || '' };
   // new trades (kind "trade") and lifecycle events (kind "event", a step-in variant included), each in a section of its own
   const sections = [
     { id: 'trades', title: 'New trades', rows: bookings.filter(b => b.kind !== 'event'), columns: [
-      { key: 'case', title: 'Case', get: label }, ...run, { key: 'tradeId', title: 'Trade ID' },
+      { key: 'case', title: 'Case', get: label }, ...run, { key: 'tradeId', title: 'Trade ID' }, stella,
       { key: 'status', title: 'Status' }, ...channel, { key: 'itradeableType', title: 'Itradeable Type' },
       { key: 'composition', title: 'Composition' }, { key: 'productId', title: 'Product ID' },
       { key: 'taxonomy', title: 'Taxonomy' }, { key: 'variant', title: 'Variant' }, ...common] },
     { id: 'events', title: 'Lifecycle events', rows: bookings.filter(b => b.kind === 'event'), columns: [
       { key: 'case', title: 'Case', get: label }, ...run, { key: 'event', title: 'Event', get: b => b.event || b.variant || '' },
-      { key: 'tradeId', title: 'Trade ID' }, { key: 'status', title: 'Status' },
+      { key: 'tradeId', title: 'Trade ID' }, stella, { key: 'status', title: 'Status' },
       { key: 'itradeableType', title: 'Itradeable Type' },
       { key: 'childTradeIds', title: 'Child trade IDs', get: b => (b.childTradeIds || []).join(' ') },
       { key: 'composition', title: 'Composition' }, { key: 'productId', title: 'Product ID' },
@@ -290,11 +296,29 @@ tbody tr:last-child td { border-bottom: 0; }
         + (ids.length > 1 ? ' <button class="copy" data-copy="' + esc(ids.join('\n'))
           + '" title="Copy all child trade IDs">all</button>' : '');
     }
+    if (c.key === 'stellaTrades') return stellaCell(b);
     if (c.key === 'status') return '<span class="pill ' + esc(v) + '">' + esc(v) + '</span>';
     if (c.key === 'itradeableType') return '<span class="type" title="' + esc(v) + '">' + esc(shortType(v)) + '</span>';
     if (['case', 'composition', 'productId', 'portfolioId', 'riskPortfolio', 'run', 'eventCase']
       .includes(c.key)) return '<span class="mono">' + esc(v) + '</span>';
     return esc(v);
+  }
+
+  // each Stella trade ID with its leg and a copy button, "all" for more than one, then its package; a line written before
+  // the seed read Stella shows nothing, one Stella named no trade for "not acknowledged yet", a failed read "not read"
+  function stellaCell(b) {
+    if (b.stellaError) return '<span class="note bad" title="' + esc(b.stellaError) + '">not read</span>';
+    const trades = b.stellaTrades;
+    if (!trades) return '';
+    if (!trades.length) return '<span class="note">not acknowledged yet</span>';
+    const ids = trades.map(t => t.tradeId);
+    const packages = [...new Set(trades.map(t => t.packageId).filter(Boolean))];
+    return trades.map(t => '<span class="trade">' + esc(t.tradeId) + '</span>'
+        + (t.leg ? '<span class="leg">' + esc(t.leg) + '</span>' : '') + copyBtn(t.tradeId)).join(' ')
+      + (ids.length > 1 ? ' <button class="copy" data-copy="' + esc(ids.join('\n'))
+        + '" title="Copy all Stella trade IDs">all</button>' : '')
+      + packages.map(p => ' <span class="leg">package</span> <span class="mono">' + esc(p) + '</span>' + copyBtn(p))
+        .join('');
   }
 
   const toast = document.getElementById('toast');

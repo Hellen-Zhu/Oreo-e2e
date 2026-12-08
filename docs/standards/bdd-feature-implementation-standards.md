@@ -200,6 +200,7 @@ Every element is registered in JSON and reached through it:
 | API trade provisioning | `ApiTradeProvisioningSteps` |
 | Provisioning calls shared by both (no scenario state) | `TradeApiClient` `provision...` methods |
 | Lifecycle event request and results (`childTradeIds` included) | `TradeApiClient.triggerEvent` |
+| The trades Stella booked for a live trade (Stella trade ID, leg, package), read once | `TradeApiClient.stellaTrades` |
 | Dynamic elements, inputs, eventual assertions | `CommonE2EInteraction`, `CommonE2EAssertion` |
 | Response wait / capture, eventual assertions (visible, text, count, ...), mocked routes, parameterized locators | `PlaywrightServiceResolver.Context` |
 | Risk calls in MOCK mode, awaited after a click, double click or navigation (`clickUsingRiskEngineMode`, `doubleClickUsingRiskEngineMode`, `navigateUsingRiskEngineMode`; opening the trade detail page mocks its risk metrics) | `PlaywrightServiceResolver.Context`, `data/setup/*-mock.json` |

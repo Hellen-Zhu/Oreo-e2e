@@ -13,7 +13,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,15 +27,24 @@ import java.util.TreeMap;
  * runs from one on, or every run, {@link #runs}), keeps the latest line of each booking
  * (environment, case, composition, product ID, taxonomy, variant, event) and writes
  * {@code target/seed/seed-report-<run ID or all>.csv}, one row per booking with its Itradeable Type (from the catalog's
- * {@code itradeableTypes} when the line has none), portfolio and risk portfolio; prints the counts, by kind and by Itradeable
- * Type, and the bookings that failed, a booking whose latest line is {@code submitted} among them. Checks the catalog
- * first. Never fails on a failed booking: the report lists it.
+ * {@code itradeableTypes} when the line has none), portfolio, risk portfolio and the trades Stella booked for it
+ * ({@link #STELLA_COLUMNS}); prints the counts, by kind and by Itradeable Type, and the bookings that failed, a booking
+ * whose latest line is {@code submitted} among them. Checks the catalog first. Never fails on a failed booking: the
+ * report lists it.
  */
 final class SeedReport {
 
     static final List<String> COLUMNS = List.of("run", "tradeId", "env", "kind", "channel", "case", "itradeableType",
             "composition", "productId", "taxonomy", "portfolioId", "riskPortfolio", "variant", "event",
-            "setup", "dat", "childTradeIds", "status", "at", "error");
+            "setup", "dat", "childTradeIds", "stellaTradeIds", "stellaLegs", "stellaPackageIds", "status", "at",
+            "error", "stellaError");
+
+    /**
+     * The CSV's columns of the trades Stella booked for a booking, from its line's {@code stellaTrades}, and the field
+     * of each trade they give: its Stella trade ID and leg, one per trade in the same order; its package, each once.
+     */
+    static final Map<String, String> STELLA_COLUMNS = Map.of("stellaTradeIds", "tradeId", "stellaLegs", "leg",
+            "stellaPackageIds", "packageId");
 
     /** The error of a booking whose latest line is {@code submitted}: {@link #unfinishedAsFailed}. */
     static final String UNFINISHED = "submitted, then no result: the run stopped before this booking ended;"
@@ -220,14 +231,27 @@ final class SeedReport {
         for (JsonNode entry : entries) {
             List<String> cells = new ArrayList<>();
             for (String column : COLUMNS) {
-                JsonNode value = entry.path(column);
-                List<String> parts = new ArrayList<>();
-                if (value.isArray()) value.forEach(v -> parts.add(v.asText()));
-                cells.add(cell(value.isArray() ? String.join(" ", parts) : value.asText("")));
+                cells.add(cell(text(entry, column)));
             }
             out.append(String.join(",", cells)).append('\n');
         }
         return out.toString();
+    }
+
+    /**
+     * The text of {@code column} of {@code entry}: an array's items joined by a space; a {@link #STELLA_COLUMNS}
+     * column's field of each of its {@code stellaTrades}, joined by a space (a package once).
+     */
+    static String text(JsonNode entry, String column) {
+        String field = STELLA_COLUMNS.get(column);
+        JsonNode value = entry.path(field != null ? "stellaTrades" : column);
+        if (!value.isArray()) return value.asText("");
+        Collection<String> parts = "packageId".equals(field) ? new LinkedHashSet<>() : new ArrayList<>();
+        for (JsonNode item : value) {
+            String part = field != null ? item.path(field).asText("") : item.asText();
+            if (!(part.isEmpty() && "packageId".equals(field))) parts.add(part);
+        }
+        return String.join(" ", parts);
     }
 
     // ── seed-dats: where each seed case's dat file goes ─────────────────────────────────────────────────────────

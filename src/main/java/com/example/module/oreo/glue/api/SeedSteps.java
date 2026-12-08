@@ -11,7 +11,9 @@ import com.example.module.oreo.utils.DateUtil;
 import com.example.module.oreo.utils.TradeApiClient;
 import com.example.module.oreo.utils.TradeApiClient.CreatedTrade;
 import com.example.module.oreo.utils.TradeApiClient.EventResult;
+import com.example.module.oreo.utils.TradeApiClient.StellaTrade;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import cucumber.api.Scenario;
 import cucumber.api.java.After;
@@ -31,7 +33,8 @@ import java.util.Map;
  * happened (a trade ID, an approved task), never the response: the seed makes data, the E2E cases test it. A case
  * booked from the booking page ({@code via ui}, {@code seed_trade.snippet}) is stored for it
  * ({@link #storeForBookingPage}), filled in and booked by the UI steps, then approved here
- * ({@link #approveBookedFromPage}); each manifest line names its {@code channel}, {@code api} or {@code ui}.
+ * ({@link #approveBookedFromPage}); each manifest line names its {@code channel}, {@code api} or {@code ui}. Once a
+ * trade is live, the trades Stella booked for it go to its entry ({@link #putStellaTrades}).
  */
 public class SeedSteps {
 
@@ -100,9 +103,10 @@ public class SeedSteps {
 
     /**
      * The trade the booking page's Book submitted ({@link #PAGE_ANSWER}) approved by the checker until it is live, as
-     * {@link #bookCase} does, and its manifest entry written: {@code submitted} before the approval, then
-     * {@code booked} or {@code failed}. The entry's {@code notFilled} lists the case's values the page took no step
-     * for or never filled in ({@link ScenarioContext#FILLED}).
+     * {@link #bookCase} does, with the trades Stella booked for it ({@link #putStellaTrades}), and its manifest entry
+     * written: {@code submitted} before the approval, then {@code booked} or {@code failed}. The entry's
+     * {@code notFilled} lists the case's values the page took no step for or never filled in
+     * ({@link ScenarioContext#FILLED}).
      */
     @Then("^the seed trade booked from the booking page is approved by the checker and live$")
     public void approveBookedFromPage() {
@@ -112,6 +116,7 @@ public class SeedSteps {
             CreatedTrade live = TradeApiClient.approveSubmissionUntilLive(ctx.helper(),
                     Json.parse(ctx.get(PAGE_ANSWER)), caseId, submitted -> submitted(entry, submitted));
             ctx.set("createdTradeId", live.tradeId());
+            putStellaTrades(entry, live.tradeId(), caseId);
             notFilled(entry);
             done(entry);
         } catch (Exception | AssertionError e) {
@@ -271,7 +276,42 @@ public class SeedSteps {
         CreatedTrade live = TradeApiClient.provisionLiveTradeWithBody(ctx.helper(), request, trade.productId(),
                 trade.dat(), what, submitted -> submitted(entry, submitted));
         ctx.set("createdTradeId", live.tradeId());
+        putStellaTrades(entry, live.tradeId(), what);
         return live;
+    }
+
+    /**
+     * The trades Stella booked for live trade {@code tradeId} ({@link TradeApiClient#stellaTrades}), as
+     * {@code entry}'s {@code stellaTrades} ({@code tradeId}, {@code leg}, {@code packageId} each; empty while Stella
+     * has not acknowledged the trade), in the scenario log and the run's log; {@code what} names the booking. Read
+     * once, not waited for: a trade is found only once its downstream booking is back
+     * ({@link TradeApiClient#waitForStatus}). A read that fails goes to {@code stellaError} and fails nothing: the
+     * booking is OREO's.
+     */
+    private void putStellaTrades(ObjectNode entry, String tradeId, String what) {
+        String message;
+        try {
+            List<StellaTrade> trades = TradeApiClient.stellaTrades(ctx.helper(), tradeId, TestUser.MAKER.email());
+            ArrayNode out = entry.putArray("stellaTrades");
+            trades.forEach(t -> out.addObject().put("tradeId", t.tradeId()).put("leg", t.leg())
+                    .put("packageId", t.packageId()));
+            message = "[seed] " + what + ": trade " + tradeId
+                    + (trades.isEmpty() ? " not acknowledged by Stella yet" : " is Stella's " + described(trades));
+        } catch (Exception | AssertionError e) {
+            entry.put("stellaError", shortened(String.valueOf(e.getMessage())));
+            message = "[seed] " + what + ": the trades Stella booked for trade " + tradeId + " could not be read: "
+                    + entry.get("stellaError").asText();
+        }
+        log.info("{}", message);
+        ctx.write(message);
+    }
+
+    /** {@code trades}, at least one, for the logs: {@code S1 (ReferenceLeg), S2 (BtbToRisk), package P1}. */
+    private static String described(List<StellaTrade> trades) {
+        String legs = String.join(", ", trades.stream()
+                .map(t -> t.tradeId() + (t.leg().isEmpty() ? "" : " (" + t.leg() + ")")).toList());
+        String packageId = trades.get(0).packageId();
+        return packageId.isEmpty() ? legs : legs + ", package " + packageId;
     }
 
     /**
@@ -307,11 +347,14 @@ public class SeedSteps {
     }
 
     private void fail(ObjectNode entry, Throwable e) {
-        String message = String.valueOf(e.getMessage());
-        entry.put("status", "failed")
-                .put("error", message.length() > MAX_ERROR ? message.substring(0, MAX_ERROR) + "..." : message);
+        entry.put("status", "failed").put("error", shortened(String.valueOf(e.getMessage())));
         SeedData.record(entry);
         ctx.write("[seed] " + summary(entry));
+    }
+
+    /** {@code message} cut to {@link #MAX_ERROR} characters, for the manifest. */
+    private static String shortened(String message) {
+        return message.length() > MAX_ERROR ? message.substring(0, MAX_ERROR) + "..." : message;
     }
 
     /**

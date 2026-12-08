@@ -215,7 +215,17 @@ The steps check only that a booking happened: a trade ID and an approved task. E
 as it is submitted, before its approval: a line with `status` `submitted` and its trade and task IDs. The booking's
 result follows as a line of its own, `booked`, or `failed` with its error and, once submitted, its trade ID. A failed
 booking fails its scenario. A booking whose latest line is still `submitted` (the run was killed or timed out after the
-submit) is reported failed, its trade ID kept: look the trade up, it may still be pending. To rerun only the failed ones, use `--name` with their scenario names
+submit) is reported failed, its trade ID kept: look the trade up, it may still be pending.
+
+Once a trade is live, the seed reads once the trades Stella booked for it, `GET /stella/request-messages?tradeId=<trade
+ID>` on the API (`TradeApiClient.stellaTrades`): each identifier of Stella's acknowledgements, its Stella trade ID, leg
+(`ReferenceLeg`, `BtbToRisk`, `RiskToBtb`) and back-to-back package. They go to the booking's line, `stellaTrades`
+(empty while Stella has not acknowledged the trade), to the scenario log and to the run's log. The read is not waited
+for, as a trade is found only once its downstream booking is back (`TradeApiClient.waitForStatus`), and never fails a
+booking: a read that fails goes to `stellaError`. An event case's are its trade's, read before the event is sent; a
+child trade's are not read.
+
+To rerun only the failed ones, use `--name` with their scenario names
 (`[SEED-TRADE-001]`, `[SEED-EVENT-004]`, `[SEED-STEPIN-001]`): the rerun is a run of
 its own, and `seed-report` merges it with the first run, so nothing is booked twice:
 
@@ -229,10 +239,13 @@ runs merged; `seed-report <run ID>..` that run and every later one (a first run 
 run. Merged, the latest run's line of each booking wins (a rerun's result over the first run's failure), the page shows
 each row's run, and the files are named after the runs (`seed-report-<run>+<run>`, `seed-report-<run>-on`). It keeps the latest line of each booking
 (environment, case, composition, product ID, taxonomy, variant, event) and writes it twice: a CSV, one row per booking
-(run, trade ID, then case, Itradeable Type, portfolio, risk portfolio, child trade IDs for allocation,
-status, error), and an HTML page beside it, `seed-report-<runs>.html`, for UAT: counts, then the new trades and the
-lifecycle events (step-ins included), each a table with the Itradeable Type to search, filter by status and sort, each
-failure's error under its row, a copy button by each trade ID and child trade ID and by each field of the Excel (Itradeable Type in full,
+(run, trade ID, then case, Itradeable Type, portfolio, risk portfolio, child trade IDs for allocation, Stella's trade
+IDs, their legs and packages, status, error, Stella's read error), and an HTML page beside it,
+`seed-report-<runs>.html`, for UAT: counts, then the new trades and the lifecycle events (step-ins included), each a
+table with the Itradeable Type to search, filter by status and sort, each failure's error under its row, the Stella
+trade IDs by the trade ID (each with its leg, then the package; "not acknowledged yet" when Stella named none, "not
+read" when the read failed, its error on hover), a copy button by each trade ID, child trade ID and Stella trade ID and
+by each field of the Excel (Itradeable Type in full,
 composition, product ID, taxonomy, portfolio, risk portfolio, event), and a button that copies the case,
 trade ID and child trade IDs of the rows shown. Each row folds out (▸, or "Show payloads" for the rows shown) what the
 booking sent, as the manifest keeps it: the dat file, the trade part of the create request (its product ID set) and,

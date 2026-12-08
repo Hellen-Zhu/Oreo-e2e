@@ -14,9 +14,13 @@ import org.slf4j.LoggerFactory;
 
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
@@ -65,6 +69,11 @@ public final class TradeApiClient {
     public static final String CHECKER_TASKS_PATH = "/checker/tasks/";
     /** Triggers a lifecycle event (cancellation, allocation, novation, ...) on one or more trades. */
     public static final String TRIGGER_EVENT_PATH = "/trades/trigger-event";
+    /**
+     * The messages OREO sent Stella for a trade, {@code ?tradeId=<OREO's trade ID>}, each with Stella's
+     * acknowledgements ({@code ack_history}), which name the trades Stella booked: {@link #stellaTrades}.
+     */
+    public static final String STELLA_MESSAGES_PATH = "/stella/request-messages";
 
     /**
      * A provisioned trade: its ID and the ID of its latest checker task, blank when it has none. After
@@ -78,6 +87,14 @@ public final class TradeApiClient {
      * ({@code childTradeIds}: allocation, novation; empty when none).
      */
     public record EventResult(String tradeId, String checkerTaskId, List<String> childTradeIds) {}
+
+    /**
+     * A trade Stella booked for an OREO trade, as its acknowledgement names it: Stella's trade ID
+     * ({@code trade_id}), the leg ({@code leg_classification}: {@code ReferenceLeg}, {@code BtbToRisk},
+     * {@code RiskToBtb}) and the back-to-back package ({@code btb_package_id}); blank when the acknowledgement gives
+     * none.
+     */
+    public record StellaTrade(String tradeId, String leg, String packageId) {}
 
     private TradeApiClient() {
         // Utility class
@@ -121,6 +138,11 @@ public final class TradeApiClient {
 
     public static String targetGainPath(String tradeId) {
         return tradePath(tradeId) + "/target-gain";
+    }
+
+    /** {@link #STELLA_MESSAGES_PATH} of OREO trade {@code tradeId}. */
+    public static String stellaMessagesPath(String tradeId) {
+        return STELLA_MESSAGES_PATH + "?tradeId=" + URLEncoder.encode(tradeId, StandardCharsets.UTF_8);
     }
 
     /**
@@ -466,6 +488,49 @@ public final class TradeApiClient {
                     + " names no checker task in msg: " + response);
         }
         return new CreatedTrade(tradeId, taskId.group(1).replaceAll("\\.$", ""));
+    }
+
+    // ── Stella: the trades it booked for an OREO trade ───────────────────
+
+    /**
+     * The trades Stella booked for OREO trade {@code tradeId}, read once as {@code userId}
+     * ({@link #stellaTrades(JsonNode)}): none while Stella has not acknowledged it. Never waited for: a caller reads it
+     * once the trade is live. They go to the log, not the answer (it holds the whole message sent).
+     *
+     * @throws AssertionError when the read fails ({@link RestApiUtil#get})
+     */
+    public static List<StellaTrade> stellaTrades(RequestResponseHelper helper, String tradeId,
+                                                 String userId) {
+        List<StellaTrade> trades = stellaTrades(RestApiUtil.get(helper, stellaMessagesPath(tradeId), userId));
+        log.info("[TradeApiClient] trade '{}' in Stella: {}", tradeId,
+                trades.isEmpty() ? "not acknowledged yet" : trades);
+        return trades;
+    }
+
+    /**
+     * The trades the acknowledgements of a {@link #STELLA_MESSAGES_PATH} answer name, in its order, each once (by
+     * Stella's trade ID): every {@code data[].ack_history[].payload.identifiers[]} with a {@code trade_id}, but one
+     * whose {@code success} is {@code false}, which goes to the log.
+     */
+    public static List<StellaTrade> stellaTrades(JsonNode response) {
+        List<StellaTrade> out = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (JsonNode message : response.path("data")) {
+            for (JsonNode ack : message.path("ack_history")) {
+                for (JsonNode id : ack.path("payload").path("identifiers")) {
+                    String stellaId = id.path("trade_id").asText("");
+                    if (stellaId.isBlank()) continue;
+                    if (!id.path("success").asBoolean(true)) {
+                        log.warn("[TradeApiClient] Stella did not book {} ({}): {}", stellaId,
+                                id.path("leg_classification").asText(""), id);
+                    } else if (seen.add(stellaId)) {
+                        out.add(new StellaTrade(stellaId, id.path("leg_classification").asText(""),
+                                id.path("btb_package_id").asText("")));
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     public static JsonNode approveTask(RequestResponseHelper helper, String taskId, String userId) {
