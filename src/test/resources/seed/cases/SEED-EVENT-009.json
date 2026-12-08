@@ -1,5 +1,5 @@
 {
-  "_comment": "SEED-EVENT-009 (partial-termination): the booking UI's PartialTermination request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. tradeIds is set by the seed.",
+  "_comment": "SEED-EVENT-009 (partial-termination): the booking UI's PartialTermination request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. tradeIds and tradeLinkIdsBySourceTradeId are set by the seed.",
   "eventRequest": {
     "eventType": "PartialTermination",
     "effectiveFrom": "2026-08-03T10:49:38.000Z",

@@ -268,6 +268,38 @@ public class SeedDataTest {
     }
 
     @Test
+    public void aTriggeredEventLinksItsTradeToTheReferenceLegStellaBooked() {
+        String request = """
+                {"eventType": "PortfolioReassignment", "tradeLinkIdsBySourceTradeId": {"TRD-OTHER": "S0"},
+                 "data": [], "tradeIds": ["PLACEHOLDER"]}""";
+        JsonNode entry = Json.parse("""
+                {"tradeId": "TRD-0001", "stellaTrades": [
+                    {"tradeId": "S2", "leg": "BtbToRisk", "packageId": "P1"},
+                    {"tradeId": "S1", "leg": "ReferenceLeg", "packageId": "P1"},
+                    {"tradeId": "S3", "leg": "RiskToBtb", "packageId": "P1"}]}""");
+        JsonNode linked = Json.parse(SeedData.withTradeLink(request, "TRD-0001", entry));
+        assertEquals(Json.parse("{\"TRD-0001\": \"S1\"}"), linked.get(SeedData.TRADE_LINKS));
+        // the request's own link replaced where it was, the rest as given
+        assertEquals(List.of("eventType", SeedData.TRADE_LINKS, "data", "tradeIds"),
+                Json.MAPPER.convertValue(linked, Map.class).keySet().stream().toList());
+        assertEquals("PLACEHOLDER", linked.path("tradeIds").path(0).asText());
+
+        Map<String, String> noLink = Map.of(
+                "{\"stellaTrades\": []}", "Stella has not acknowledged it",
+                "{\"stellaTrades\": [{\"tradeId\": \"S2\", \"leg\": \"BtbToRisk\"}]}", "Stella named no ReferenceLeg",
+                "{\"stellaError\": \"429 Too Many Requests\"}", "could not be read: 429 Too Many Requests");
+        noLink.forEach((line, why) -> {
+            try {
+                SeedData.withTradeLink(request, "TRD-0001", Json.parse(line));
+                fail("no reference leg, no event: " + line);
+            } catch (IllegalStateException e) {
+                assertTrue(e.getMessage(), e.getMessage().contains("trade TRD-0001 has no ReferenceLeg trade")
+                        && e.getMessage().contains(why));
+            }
+        });
+    }
+
+    @Test
     public void anEventCaseBooksItsOwnDatFileElseItsEventsElseThePairsNeverTheE2eOne() {
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},

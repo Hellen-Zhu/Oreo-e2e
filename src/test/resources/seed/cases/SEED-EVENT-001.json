@@ -1,5 +1,5 @@
 {
-  "_comment": "SEED-EVENT-001 (allocation-full): the booking UI's Allocation request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. notionalAmounts is shares of the trade's notional; premiumAmounts is sent as it is, half each of the setup's premium (trade-create, 10000): change it with the premium the trade is booked with. tradeIds is set by the seed.",
+  "_comment": "SEED-EVENT-001 (allocation-full): the booking UI's Allocation request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. notionalAmounts is shares of the trade's notional; premiumAmounts is sent as it is, half each of the setup's premium (trade-create, 10000): change it with the premium the trade is booked with. tradeIds and tradeLinkIdsBySourceTradeId are set by the seed.",
   "eventRequest": {
     "eventType": "Allocation",
     "effectiveFrom": "2026-08-03T10:43:42.000Z",

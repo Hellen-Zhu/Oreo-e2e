@@ -1,5 +1,5 @@
 {
-  "_comment": "SEED-EVENT-016 (remaining-party-partial): the booking UI's PartialNovationRemaining request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. tradeIds is set by the seed.",
+  "_comment": "SEED-EVENT-016 (remaining-party-partial): the booking UI's PartialNovationRemaining request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. tradeIds and tradeLinkIdsBySourceTradeId are set by the seed.",
   "eventRequest": {
     "eventType": "PartialNovationRemaining",
     "effectiveFrom": "2026-08-03T10:47:26.000Z",

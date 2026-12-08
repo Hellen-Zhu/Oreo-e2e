@@ -118,8 +118,18 @@ public final class SeedData {
      */
     public record Event(String name, String caseId, String via, String setup, String dat) {}
 
-    /** An event sent to {@code POST /trades/trigger-event}, its {@code tradeIds} replaced: the default. */
+    /**
+     * An event sent to {@code POST /trades/trigger-event}, its {@code tradeIds} replaced and its {@link #TRADE_LINKS}
+     * set ({@link #withTradeLink}): the default.
+     */
     public static final String TRIGGER_EVENT = "trigger-event";
+    /**
+     * The field of a {@link #TRIGGER_EVENT} body that links each of its trades to the trade Stella booked for it as its
+     * {@link #REFERENCE_LEG}: {@code {"<trade ID>": "<Stella trade ID>"}}.
+     */
+    public static final String TRADE_LINKS = "tradeLinkIdsBySourceTradeId";
+    /** The leg of the trades Stella books for an OREO trade that the trade's events link to ({@link #TRADE_LINKS}). */
+    public static final String REFERENCE_LEG = "ReferenceLeg";
     /** An event sent to {@code POST /trades/<id>/update}, the trade amendment. */
     public static final String UPDATE = "update";
 
@@ -628,6 +638,36 @@ public final class SeedData {
         if (trade.caseEventRequest().isEmpty()) return data.request();
         ObjectNode body = (ObjectNode) Json.parse(data.request());
         return Json.compact(JsonLayers.merge(body, trade.caseEventRequest()));
+    }
+
+    /**
+     * {@code request}, a {@link #TRIGGER_EVENT} body, with its {@link #TRADE_LINKS} linking trade {@code tradeId} to
+     * the trade Stella booked for it as its {@link #REFERENCE_LEG}, from {@code entry}, the trade's manifest line: its
+     * {@code stellaTrades} ({@code tradeId} and {@code leg} each), read when the trade went live. The link replaces any
+     * the request gives (one copied from another trade's request).
+     *
+     * @throws IllegalStateException when {@code entry} names no reference leg: Stella has not acknowledged the trade,
+     *                               named none, or could not be read ({@code stellaError}); the event is not sent
+     */
+    public static String withTradeLink(String request, String tradeId, JsonNode entry) {
+        JsonNode stella = entry.path("stellaTrades");
+        String link = "";
+        for (JsonNode trade : stella) {
+            if (REFERENCE_LEG.equals(trade.path("leg").asText())) {
+                link = trade.path("tradeId").asText("");
+                break;
+            }
+        }
+        if (link.isBlank()) {
+            String why = entry.hasNonNull("stellaError")
+                    ? "its trades in Stella could not be read: " + entry.get("stellaError").asText()
+                    : stella.isEmpty() ? "Stella has not acknowledged it" : "Stella named no " + REFERENCE_LEG;
+            throw new IllegalStateException("[Seed] trade " + tradeId + " has no " + REFERENCE_LEG + " trade for the"
+                    + " event's " + TRADE_LINKS + ": " + why);
+        }
+        ObjectNode body = (ObjectNode) Json.parse(request);
+        body.putObject(TRADE_LINKS).put(tradeId, link);
+        return Json.compact(body);
     }
 
     // ── Manifest ─────────────────────────────────────────────────────────────

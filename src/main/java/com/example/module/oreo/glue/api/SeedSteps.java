@@ -193,9 +193,10 @@ public class SeedSteps {
     /**
      * Seed case {@code caseId}: the catalog's event {@code event} on a new live trade of {@code composition} under
      * {@code productId}, booked with the case's fields ({@code cases}), the event sent by the maker with its E2E
-     * case's request and the seed case's {@code eventRequest} over it (triggered, or the amendment through the
-     * trade's update; its {@code ${tradeId}} the new trade's ID, {@link TestData#withTradeId}) and, when it made a
-     * checker task, approved by the checker.
+     * case's request and the seed case's {@code eventRequest} over it (triggered, its
+     * {@code tradeLinkIdsBySourceTradeId} the trade's reference leg in Stella, {@link SeedData#withTradeLink}; or the
+     * amendment through the trade's update; its {@code ${tradeId}} the new trade's ID, {@link TestData#withTradeId})
+     * and, when it made a checker task, approved by the checker.
      */
     @Given("^seed case '([^']*)' books event '([^']*)' on a new live trade of composition '([^']*)' and product ID '([^']*)' via api$")
     public void bookEvent(String caseId, String event, String composition, String productId) throws Exception {
@@ -206,6 +207,7 @@ public class SeedSteps {
             String request = SeedData.eventRequest(e, trade);
             CreatedTrade live = live(trade, entry);
             request = TestData.withTradeId(withAmounts(request, live.tradeId(), trade), live.tradeId());
+            if (!SeedData.UPDATE.equals(e.via())) request = SeedData.withTradeLink(request, live.tradeId(), entry);
             entry.set("eventRequest", sentEvent(request, live.tradeId(), e));
             showSent(caseId + ": event " + e.name() + " on trade " + live.tradeId()
                     + (SeedData.UPDATE.equals(e.via()) ? ", sent as the trade's update" : ", triggered"),
@@ -285,8 +287,9 @@ public class SeedSteps {
      * {@code entry}'s {@code stellaTrades} ({@code tradeId}, {@code leg}, {@code packageId} each; empty while Stella
      * has not acknowledged the trade), in the scenario log and the run's log; {@code what} names the booking. Read
      * once, not waited for: a trade is found only once its downstream booking is back
-     * ({@link TradeApiClient#waitForStatus}). A read that fails goes to {@code stellaError} and fails nothing: the
-     * booking is OREO's.
+     * ({@link TradeApiClient#waitForStatus}). A read that fails goes to {@code stellaError} and fails no trade: the
+     * booking is OREO's. An event on the trade links to its reference leg ({@link SeedData#withTradeLink}): without
+     * one the event is not sent.
      */
     private void putStellaTrades(ObjectNode entry, String tradeId, String what) {
         String message;

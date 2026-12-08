@@ -1,5 +1,5 @@
 {
-  "_comment": "SEED-EVENT-017 (step-out-full): the booking UI's StepOutFull request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. tradeIds is set by the seed.",
+  "_comment": "SEED-EVENT-017 (step-out-full): the booking UI's StepOutFull request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. tradeIds and tradeLinkIdsBySourceTradeId are set by the seed.",
   "eventRequest": {
     "eventType": "StepOutFull",
     "effectiveFrom": "2026-08-03T10:48:30.000Z",

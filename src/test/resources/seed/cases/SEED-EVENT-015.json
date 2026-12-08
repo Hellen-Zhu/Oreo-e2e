@@ -1,5 +1,5 @@
 {
-  "_comment": "SEED-EVENT-015 (remaining-party-full): the booking UI's NovationRemaining request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. tradeIds is set by the seed.",
+  "_comment": "SEED-EVENT-015 (remaining-party-full): the booking UI's NovationRemaining request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. tradeIds and tradeLinkIdsBySourceTradeId are set by the seed.",
   "eventRequest": {
     "eventType": "NovationRemaining",
     "effectiveFrom": "2026-12-03T10:46:35.000Z",
