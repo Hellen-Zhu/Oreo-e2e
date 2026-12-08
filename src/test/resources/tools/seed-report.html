@@ -130,6 +130,8 @@ tr.failed td:first-child { color: var(--bad); }
   // the trades Stella booked for the booking's trade, read once it was live: their IDs joined by commas, as shown and
   // copied; to search, their legs too
   const stellaIds = b => (b.stellaTrades || []).map(t => t.tradeId).join(',');
+  // Stella trade IDs as a query of Kibana's Discover on the trades index: "Trade_Id : <ID> or Trade_Id : <ID> ..."
+  const kibanaQuery = ids => ids.map(id => 'Trade_Id : ' + id).join(' or ');
   const stella = { key: 'stellaTrades', title: 'Stella trade IDs',
     get: b => [stellaIds(b), ...(b.stellaTrades || []).map(t => t.leg)].join(' ').trim() || b.stellaError || '' };
   // new trades (kind "trade") and lifecycle events (kind "event", a step-in variant included), each in a section of its own;
@@ -182,6 +184,7 @@ tr.failed td:first-child { color: var(--bad); }
       + '<button data-v="failed" aria-pressed="false">Failed</button></div>'
       + '<button class="btn payloads" title="Show or hide the request each row sent">Show payloads</button>'
       + '<button class="btn copy-all" title="Case, trade ID and child trade IDs of the rows shown, tab-separated">Copy trade IDs</button>'
+      + '<button class="btn copy-query" title="The Stella trade IDs of the rows shown as one Kibana query">Copy Kibana query</button>'
       + '<span class="count"></span></div>'
       + '<div class="table-wrap"><table><thead><tr></tr></thead><tbody></tbody></table></div>';
     const head = root.querySelector('thead tr'), body = root.querySelector('tbody'),
@@ -251,6 +254,11 @@ tr.failed td:first-child { color: var(--bad); }
       copy(rows.map(b => [label(b), b.tradeId, ...(b.childTradeIds || [])].join('\t')).join('\n'),
         'Copied ' + rows.length + ' trade ID(s)');
     });
+    root.querySelector('.copy-query').addEventListener('click', () => {
+      const ids = shown().flatMap(b => (b.stellaTrades || []).map(t => t.tradeId));
+      if (!ids.length) { copied('No Stella trade ID in the rows shown'); return; }
+      copy(kibanaQuery(ids), 'Copied the Kibana query of ' + ids.length + ' Stella trade(s)');
+    });
     render();
   }
 
@@ -304,9 +312,9 @@ tr.failed td:first-child { color: var(--bad); }
     return esc(v);
   }
 
-  // the Stella trade IDs joined by commas, with one copy button for them all; each one's leg and the package on hover. A
-  // line written before the seed read Stella shows nothing, one Stella named no trade for "not acknowledged yet", a
-  // failed read "not read"
+  // the Stella trade IDs joined by commas, with one copy button for them all and one for their Kibana query; each one's
+  // leg and the package on hover. A line written before the seed read Stella shows nothing, one Stella named no trade for
+  // "not acknowledged yet", a failed read "not read"
   function stellaCell(b) {
     if (b.stellaError) return '<span class="note bad" title="' + esc(b.stellaError) + '">not read</span>';
     const trades = b.stellaTrades;
@@ -315,12 +323,18 @@ tr.failed td:first-child { color: var(--bad); }
     const packages = [...new Set(trades.map(t => t.packageId).filter(Boolean))];
     const legs = trades.map(t => t.tradeId + (t.leg ? ' ' + t.leg : '')).join(', ')
       + (packages.length ? '; package ' + packages.join(', ') : '');
-    return '<span class="trade" title="' + esc(legs) + '">' + esc(stellaIds(b)) + '</span>' + copyBtn(stellaIds(b));
+    const query = kibanaQuery(trades.map(t => t.tradeId));
+    return '<span class="trade" title="' + esc(legs) + '">' + esc(stellaIds(b)) + '</span>' + copyBtn(stellaIds(b))
+      + ' <button class="copy" data-copy="' + esc(query) + '" data-what="Copied the Kibana query" title="Copy '
+      + esc(query) + '">query</button>';
   }
 
   const toast = document.getElementById('toast');
+  function copied(what) {
+    toast.textContent = what; toast.classList.add('on'); setTimeout(() => toast.classList.remove('on'), 1400);
+  }
   function copy(text, what) {
-    const done = () => { toast.textContent = what; toast.classList.add('on'); setTimeout(() => toast.classList.remove('on'), 1400); };
+    const done = () => copied(what);
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
     else fallback(text, done);
   }

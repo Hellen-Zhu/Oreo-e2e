@@ -243,16 +243,17 @@ each row's run, and the files are named after the runs (`seed-report-<run>+<run>
 IDs, their legs and packages, each joined by commas, status, error, Stella's read error), and an HTML page beside it,
 `seed-report-<runs>.html`, for UAT: counts, then the new trades and the lifecycle events (step-ins included), each a
 table with the Itradeable Type to search, filter by status and sort (no status, taxonomy or variant column: a failed
-row's case is red, its error under it), the Stella trade IDs by the trade ID, joined by commas with one copy button
-(each one's leg and the package on hover; "not acknowledged yet" when Stella named none, "not read" when the read
-failed, its error on hover), a copy button by each trade ID and child trade ID and by each field of the Excel
-(Itradeable Type in full, composition, product ID, portfolio, risk portfolio, event), and a button that copies the case,
-trade ID and child trade IDs of the rows shown. Each row folds out (▸, or "Show payloads" for the rows shown) what the
-booking sent, as the manifest keeps it: the dat file, the trade part of the create request (its product ID set) and,
-for an event, the event's body (its trade ID and amounts set), each with a copy button; a line of a run before the
-manifest kept them says so. The page opens offline. A manifest and a report hold the SIT values sent: they stay on the
-company machine, never in a commit. The console prints the counts by kind and by
-Itradeable Type and the failures.
+row's case is red, its error under it), the Stella trade IDs by the trade ID, joined by commas with one copy button and
+a `query` button that copies them as a query of Kibana's Discover (`Trade_Id : <ID> or Trade_Id : <ID>`) (each one's leg
+and the package on hover; "not acknowledged yet" when Stella named none, "not read" when the read failed, its error on
+hover), a copy button by each trade ID and child trade ID and by each field of the Excel (Itradeable Type in full,
+composition, product ID, portfolio, risk portfolio, event), a button that copies the case, trade ID and child trade IDs
+of the rows shown, and one that copies the Stella trade IDs of the rows shown as one Kibana query. Each row folds out
+(▸, or "Show payloads" for the rows shown) what the booking sent, as the manifest keeps it: the dat file, the trade part
+of the create request (its product ID set) and, for an event, the event's body (its trade ID and amounts set), each with
+a copy button; a line of a run before the manifest kept them says so. The page opens offline. A manifest and a report
+hold the SIT values sent: they stay on the company machine, never in a commit. The console prints the counts by kind and
+by Itradeable Type and the failures.
 
 ## Booking from the booking page
 
