@@ -69,9 +69,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .copy { margin-left: 6px; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 12px;
   padding: 0 2px; }
 .copy:hover { color: var(--accent); }
-.pill { display: inline-block; padding: 0 8px; border-radius: 9px; font-size: 12px; font-weight: 500; }
-.pill.booked { background: var(--ok-bg); color: var(--ok); }
-.pill.failed { background: var(--bad-bg); color: var(--bad); }
+tr.failed td:first-child { color: var(--bad); }
 .type { color: var(--text-2); }
 .leg { color: var(--text-2); font-size: 11px; margin-left: 4px; }
 .note { color: var(--muted); font-size: 12px; }
@@ -133,16 +131,17 @@ tbody tr:last-child td { border-bottom: 0; }
   // the trades Stella booked for the booking's trade, read once it was live: their IDs and legs, to search and sort by
   const stella = { key: 'stellaTrades', title: 'Stella trade IDs',
     get: b => (b.stellaTrades || []).map(t => t.tradeId + ' ' + t.leg).join(' ') || b.stellaError || '' };
-  // new trades (kind "trade") and lifecycle events (kind "event", a step-in variant included), each in a section of its own
+  // new trades (kind "trade") and lifecycle events (kind "event", a step-in variant included), each in a section of its own;
+  // no status, taxonomy or variant column: the filter and the counts give the status, a failed row's case is red and its
+  // error under it
   const sections = [
     { id: 'trades', title: 'New trades', rows: bookings.filter(b => b.kind !== 'event'), columns: [
       { key: 'case', title: 'Case', get: label }, ...run, { key: 'tradeId', title: 'Trade ID' }, stella,
-      { key: 'status', title: 'Status' }, ...channel, { key: 'itradeableType', title: 'Itradeable Type' },
-      { key: 'composition', title: 'Composition' }, { key: 'productId', title: 'Product ID' },
-      { key: 'taxonomy', title: 'Taxonomy' }, { key: 'variant', title: 'Variant' }, ...common] },
+      ...channel, { key: 'itradeableType', title: 'Itradeable Type' },
+      { key: 'composition', title: 'Composition' }, { key: 'productId', title: 'Product ID' }, ...common] },
     { id: 'events', title: 'Lifecycle events', rows: bookings.filter(b => b.kind === 'event'), columns: [
       { key: 'case', title: 'Case', get: label }, ...run, { key: 'event', title: 'Event', get: b => b.event || b.variant || '' },
-      { key: 'tradeId', title: 'Trade ID' }, stella, { key: 'status', title: 'Status' },
+      { key: 'tradeId', title: 'Trade ID' }, stella,
       { key: 'itradeableType', title: 'Itradeable Type' },
       { key: 'childTradeIds', title: 'Child trade IDs', get: b => (b.childTradeIds || []).join(' ') },
       { key: 'composition', title: 'Composition' }, { key: 'productId', title: 'Product ID' },
@@ -211,7 +210,8 @@ tbody tr:last-child td { border-bottom: 0; }
       const rows = shown();
       count.textContent = rows.length + ' of ' + all.length;
       body.innerHTML = rows.length ? rows.map(b =>
-        '<tr>' + columns.map((c, i) => '<td>' + (i === 0 ? more(b) : '') + cell(b, c) + '</td>').join('') + '</tr>'
+        '<tr' + (b.status === 'failed' ? ' class="failed"' : '') + '>'
+        + columns.map((c, i) => '<td>' + (i === 0 ? more(b) : '') + cell(b, c) + '</td>').join('') + '</tr>'
         + (opened.has(b._i) ? '<tr class="payload"><td colspan="' + columns.length + '">' + payload(b) + '</td></tr>' : '')
         + (b.status === 'failed' && b.error ? '<tr class="error"><td colspan="' + columns.length + '">'
           + esc(b.error) + '</td></tr>' : '')).join('')
@@ -279,7 +279,7 @@ tbody tr:last-child td { border-bottom: 0; }
   // a copy button: by the trade IDs, by the fields of the seed's Excel the table shows and by what a booking sent (dat
   // path, request JSON); not by the report's own fields (case, run, status, at, E2E case)
   const copyBtn = v => '<button class="copy" data-copy="' + esc(v) + '" title="Copy ' + esc(v) + '">⧉</button>';
-  const EXCEL = ['itradeableType', 'composition', 'productId', 'taxonomy', 'portfolioId', 'riskPortfolio', 'event'];
+  const EXCEL = ['itradeableType', 'composition', 'productId', 'portfolioId', 'riskPortfolio', 'event'];
 
   function cell(b, c) {
     const v = value(b, c);
@@ -297,7 +297,6 @@ tbody tr:last-child td { border-bottom: 0; }
           + '" title="Copy all child trade IDs">all</button>' : '');
     }
     if (c.key === 'stellaTrades') return stellaCell(b);
-    if (c.key === 'status') return '<span class="pill ' + esc(v) + '">' + esc(v) + '</span>';
     if (c.key === 'itradeableType') return '<span class="type" title="' + esc(v) + '">' + esc(shortType(v)) + '</span>';
     if (['case', 'composition', 'productId', 'portfolioId', 'riskPortfolio', 'run', 'eventCase']
       .includes(c.key)) return '<span class="mono">' + esc(v) + '</span>';
