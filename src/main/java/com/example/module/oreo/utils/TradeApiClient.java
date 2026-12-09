@@ -512,7 +512,8 @@ public final class TradeApiClient {
     /**
      * The trades the acknowledgements of a {@link #STELLA_MESSAGES_PATH} answer name, in its order, each once (by
      * Stella's trade ID): every {@code data[].ack_history[].payload.identifiers[]} with a {@code trade_id}, but one
-     * whose {@code success} is {@code false}, which goes to the log.
+     * whose {@code success} is {@code false}, which goes to the log. {@code bin/stella_trades.py}, which looks up any
+     * trade IDs from the command line, reads an answer the same way: a change here is one there.
      */
     public static List<StellaTrade> stellaTrades(JsonNode response) {
         List<StellaTrade> out = new ArrayList<>();

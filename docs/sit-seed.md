@@ -238,6 +238,18 @@ a single-leg one (none with a package) sends no link. When Stella named none of 
 yet, or the read failed), or no `ReferenceLeg` of a back-to-back one, the event is not sent and the case fails with
 the reason.
 
+For trades the seed did not book, or booked before it read Stella, `bin/stella_trades.py` makes the same read for
+any number of trade IDs and prints a line per trade (`TRD-0001  S1 (ReferenceLeg), S2 (BtbToRisk), package P1`), then
+Stella's trade IDs joined by commas and as the Kibana query of the report. It reads `rest.base.url` and the maker's
+e-mail as the suite does (`genie.properties`, then `sit.properties`; `--env`, `--properties`, `--url`, `--user` to
+change them); a list of trade IDs goes in a file named `trades.txt`, which `.gitignore` keeps out of a commit. Python
+3.9 or later, nothing to install:
+
+```shell
+python bin/stella_trades.py TRD-0001 TRD-0002
+python bin/stella_trades.py --file trades.txt
+```
+
 To rerun only the failed ones, use `--name` with their scenario names
 (`[SEED-TRADE-001]`, `[SEED-EVENT-004]`, `[SEED-STEPIN-001]`): the rerun is a run of
 its own, and `seed-report` merges it with the first run, so nothing is booked twice:
