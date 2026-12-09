@@ -49,15 +49,18 @@ public class SeedDataTest {
         for (SeedData.Event event : catalog.events().values()) {
             if (event.setup() != null) SeedData.setup(event.setup());
         }
-        assertEquals(SeedData.TRIGGER_EVENT, catalog.event("withdrawal").via());
+        SeedData.setup(catalog.amendment().setup());
         SeedData.Trade fsb = catalog.trade("FX_FSB", "FX_PSCRIPT_FSKO", null);
         assertEquals("Cortex.Finance.Tradeable.PayoffScript.Ctrl.FloatingStrikeB", fsb.itradeableType());
         assertTrue(fsb.registered());
-        assertEquals(SeedData.UPDATE, catalog.event("amendment").via());
+        // the amendment is the trade's update, not a lifecycle event: its own entry
+        assertFalse(catalog.events().containsKey(SeedData.AMENDMENT));
+        assertEquals("TC-TRADE-AMENDMENT-<product_type>-API-001", catalog.amendment().caseId());
     }
 
     /**
-     * Every row of the seed features resolves (its case ID, IDs, taxonomy, variant and event), has its dat file and
+     * Every row of the seed features resolves (its case ID, IDs, taxonomy, variant, event or amendment), has its dat
+     * file and
      * body, and no two rows of one channel (the step's {@code via api} or {@code via ui}) share a case ID or, without
      * one, book the same thing: a case may be booked through the API and from the booking page, by two features
      * that are never run together. The booking page books trade cases only. An event's composition is registered;
@@ -79,13 +82,16 @@ public class SeedDataTest {
             for (Path file : files.filter(f -> f.toString().endsWith(".feature")).sorted().toList()) {
                 List<String> header = null;
                 String channel = "api";
+                boolean amendment = false;
                 for (String line : Files.readAllLines(file)) {
                     Matcher m = row.matcher(line);
                     if (!m.matches()) {
                         if (line.trim().startsWith("Scenario")) {
                             header = null;
                             channel = "api";
+                            amendment = false;
                         }
+                        if (line.contains(SeedData.AMENDMENT_STEP)) amendment = true;
                         Matcher step = via.matcher(line);
                         if (step.matches()) channel = step.group(1);
                         continue;
@@ -101,7 +107,7 @@ public class SeedDataTest {
                         continue;
                     }
                     String variant = cell(header, cells, "variant");
-                    String event = cell(header, cells, "event");
+                    String event = amendment ? SeedData.AMENDMENT : cell(header, cells, "event");
                     String caseId = cell(header, cells, "case");
                     if (caseId != null) {
                         cases.add(caseId);
@@ -111,7 +117,10 @@ public class SeedDataTest {
                     assertTrue(file + ": the booking page books a seed trade case only (a case ID, no event or"
                             + " variant): " + line, !"ui".equals(channel)
                             || caseId != null && event == null && variant == null);
-                    SeedData.Trade trade = caseId != null && event != null
+                    SeedData.Trade trade = caseId != null && amendment
+                            ? catalog.forAmendment(caseId, cell(header, cells, "composition"),
+                                    cell(header, cells, "product_id"))
+                            : caseId != null && event != null
                             ? catalog.forEvent(caseId, event, cell(header, cells, "composition"),
                                     cell(header, cells, "product_id"))
                             : caseId != null && variant != null
@@ -130,7 +139,7 @@ public class SeedDataTest {
                             getClass().getClassLoader().getResource(trade.dat()) != null);
                     Json.parse(SeedData.request(trade));
                     if (event != null) {
-                        catalog.event(event);
+                        if (!amendment) catalog.event(event);
                         assertTrue(file + ": " + event + " on an unregistered " + trade.composition(),
                                 trade.registered());
                     } else {
@@ -396,6 +405,32 @@ public class SeedDataTest {
     }
 
     @Test
+    public void theAmendmentIsBookedLikeAnEventFromItsOwnEntry() {
+        SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
+                {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
+                 "eventSetup": "events-body",
+                 "events": {"withdrawal": {"case": "TC-TRADE-CANCELLATION-<product_type>-API-001"}},
+                 "amendment": {"case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "dat": "amendment.dat"}}"""));
+        SeedData.Trade trade = catalog.forAmendment("SEED-EVENT-002", "FX_TRF", "FX_TRF");
+        assertEquals(SeedData.AMENDMENT, trade.event());
+        assertEquals("the events' body, one place", "events-body", trade.setup());
+        assertEquals(SeedData.SEED_DAT_DIR + "FX_TRF/amendment.dat", trade.dat());
+        assertEquals("not a lifecycle event", List.of("withdrawal"), List.copyOf(catalog.events().keySet()));
+        try {
+            catalog.forEvent("SEED-EVENT-002", SeedData.AMENDMENT, "FX_TRF", "FX_TRF");
+            fail("the amendment is not booked as an event");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("no event 'amendment'"));
+        }
+        try {
+            SeedData.fromJson("t.json", Json.parse("{}")).amendment();
+            fail("a catalog without an amendment books none");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("no \"amendment\""));
+        }
+    }
+
+    @Test
     public void anEventOrVariantCaseWithoutADatFileBooksItsEventsElseItsBodys() throws IOException {
         Path classpath = tmp.newFolder("classpath").toPath();
         Path body = classpath.resolve("seed/setup/seed-test-event-body.json");
@@ -490,7 +525,13 @@ public class SeedDataTest {
         bad("""
                 {"events": {"e": {"case": "TC-TRADE-X-FX_TRF-API-001"}}}""", "events.e");
         bad("""
-                {"events": {"e": {"case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "via": "put"}}}""", "\"via\"");
+                {"events": {"e": {"case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "via": "update"}}}""",
+                "no \"via\"");
+        bad("""
+                {"events": {"amendment": {"case": "TC-TRADE-AMENDMENT-<product_type>-API-001"}}}""",
+                "events.amendment: the amendment is not a lifecycle event");
+        bad("""
+                {"amendment": {"case": "TC-TRADE-AMENDMENT-FX_TRF-API-001"}}""", "t.json amendment");
         bad("""
                 {"events": {"e": {"case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "dat": "FX_TRF/a.dat"}}}""",
                 "events.e");

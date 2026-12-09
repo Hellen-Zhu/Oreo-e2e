@@ -59,9 +59,10 @@ import java.util.regex.Pattern;
  *       StepIn Partial.</li>
  *   <li>An event row is a seed case too ({@code SEED-EVENT-001}): its event is booked with the request of an E2E
  *       case ({@code "case"}, the Outline's ID with {@code <product_type>}) on a new trade of the pair: one body for
- *       the test and the seed. {@code "via"} is
- *       {@code trigger-event} (the default, the body's {@code tradeIds} replaced) or {@code update} (the amendment,
- *       posted to the trade's update path). The pair's composition must be registered: the case's product. Its
+ *       the test and the seed, sent to {@code POST /trades/trigger-event} (its {@code tradeIds} replaced, its
+ *       {@link #TRADE_LINKS} set: {@link #withTradeLink}). The {@code amendment} is booked the same way, its own
+ *       entry and step: not a lifecycle event, it is posted to the trade's update path. The pair's composition must
+ *       be registered: the case's product. Its
  *       {@code "setup"} is the body of the trade every case of the event books (over the pair's; a case's own
  *       {@code setup} wins), one place for all its compositions; the catalog's {@code eventSetup}, that of every
  *       event without one, one place for all the events. An event case books the dat file it names, else its
@@ -112,27 +113,28 @@ public final class SeedData {
                         ObjectNode caseEventRequest, boolean registered) {}
 
     /**
-     * A lifecycle event of the catalog, booked with the request of the E2E case {@code caseId} through {@code via}
-     * on a trade of body {@code setup}: its own, else the catalog's {@code eventSetup} ({@code null}: the pair's);
-     * {@code dat}, the dat file each of its cases books that names none ({@code null}: its body's, else the pair's).
+     * What the catalog books on a new live trade with the request of the E2E case {@code caseId}: a lifecycle event
+     * ({@code events}, {@code name} its name) or the amendment ({@code amendment}, {@link #AMENDMENT}), on a trade of
+     * body {@code setup}: its own, else the catalog's {@code eventSetup} ({@code null}: the pair's); {@code dat}, the
+     * dat file each of its cases books that names none ({@code null}: its body's, else the pair's).
      */
-    public record Event(String name, String caseId, String via, String setup, String dat) {}
+    public record Event(String name, String caseId, String setup, String dat) {}
 
     /**
-     * An event sent to {@code POST /trades/trigger-event}, its {@code tradeIds} replaced and, on a back-to-back trade,
-     * its {@link #TRADE_LINKS} set ({@link #withTradeLink}): the default.
+     * The name of the catalog's {@code amendment} ({@link #amendment()}): the trade's update, not a lifecycle event, so
+     * never the name of one.
      */
-    public static final String TRIGGER_EVENT = "trigger-event";
+    public static final String AMENDMENT = "amendment";
+    /** The words of the seed step that books the amendment, which tells its rows in the seed features. */
+    public static final String AMENDMENT_STEP = " books an amendment on ";
     /**
-     * The field of a {@link #TRIGGER_EVENT} body that links each of its back-to-back trades to the trade Stella booked
-     * for it as its {@link #REFERENCE_LEG}: {@code {"<trade ID>": "<Stella trade ID>"}}; a single-leg trade's event
-     * sends none.
+     * The field of a lifecycle event's body ({@code POST /trades/trigger-event}) that links each of its back-to-back
+     * trades to the trade Stella booked for it as its {@link #REFERENCE_LEG}: {@code {"<trade ID>": "<Stella trade
+     * ID>"}}; a single-leg trade's event sends none.
      */
     public static final String TRADE_LINKS = "tradeLinkIdsBySourceTradeId";
     /** The leg of the trades Stella books for an OREO trade that the trade's events link to ({@link #TRADE_LINKS}). */
     public static final String REFERENCE_LEG = "ReferenceLeg";
-    /** An event sent to {@code POST /trades/<id>/update}, the trade amendment. */
-    public static final String UPDATE = "update";
 
     private record Override(String dat, String setup) {}
 
@@ -152,18 +154,21 @@ public final class SeedData {
     private final Map<String, CaseEntry> cases;
     private final Map<String, String> variants;
     private final Map<String, Event> events;
+    /** The catalog's {@code amendment}, {@code null} for none. */
+    private final Event amendment;
     /** A case's local file ({@link #LOCAL_CASES}), by case ID: its JSON, or {@code null} for none. */
     private final Function<String, JsonNode> localFiles;
     private final Map<String, CaseEntry> locals = new ConcurrentHashMap<>();
 
     private SeedData(Map<String, String> itradeableTypes, Map<String, Override> overrides,
                      Map<String, CaseEntry> cases, Map<String, String> variants, Map<String, Event> events,
-                     Function<String, JsonNode> localFiles) {
+                     Event amendment, Function<String, JsonNode> localFiles) {
         this.itradeableTypes = itradeableTypes;
         this.cases = cases;
         this.overrides = overrides;
         this.variants = variants;
         this.events = events;
+        this.amendment = amendment;
         this.localFiles = localFiles;
     }
 
@@ -288,16 +293,25 @@ public final class SeedData {
         });
         JsonNode defaultSetup = root.path("eventSetup");
         if (!defaultSetup.isMissingNode() && !defaultSetup.isNull() && !defaultSetup.isTextual()) {
-            throw new IllegalStateException("[Seed] " + resource + " eventSetup: the name of the setup every event"
-                    + " without its own books its trade with");
+            throw new IllegalStateException("[Seed] " + resource + " eventSetup: the name of the setup every event,"
+                    + " and the amendment, without its own books its trade with");
         }
         String eventSetup = text(root, "eventSetup");
         Map<String, Event> events = new LinkedHashMap<>();
-        root.path("events").properties().forEach(e ->
-                events.put(e.getKey(), event(resource, e.getKey(), e.getValue(), eventSetup)));
+        root.path("events").properties().forEach(e -> {
+            String at = "[Seed] " + resource + " events." + e.getKey();
+            if (e.getKey().equals(AMENDMENT)) {
+                throw new IllegalStateException(at + ": the amendment is not a lifecycle event: the catalog's"
+                        + " \"" + AMENDMENT + "\", beside \"events\"");
+            }
+            events.put(e.getKey(), event(at, e.getKey(), e.getValue(), eventSetup));
+        });
+        JsonNode amendmentNode = root.path(AMENDMENT);
+        Event amendment = amendmentNode.isMissingNode() ? null
+                : event("[Seed] " + resource + " " + AMENDMENT, AMENDMENT, amendmentNode, eventSetup);
         return new SeedData(Collections.unmodifiableMap(itradeableTypes), Collections.unmodifiableMap(overrides),
                 Collections.unmodifiableMap(cases), Collections.unmodifiableMap(variants),
-                Collections.unmodifiableMap(events), localFiles);
+                Collections.unmodifiableMap(events), amendment, localFiles);
     }
 
     /** Case {@code caseId}'s local file, read once: its request and event request ({@link #NO_LOCAL} for none). */
@@ -396,24 +410,25 @@ public final class SeedData {
         return null;
     }
 
-    /** Event {@code name}, whose body is its own {@code setup}, else the catalog's {@code eventSetup} (or none). */
-    private static Event event(String resource, String name, JsonNode node, String eventSetup) {
-        String at = "[Seed] " + resource + " events." + name;
+    /**
+     * Event {@code name} (or the amendment) at {@code at}, whose body is its own {@code setup}, else the catalog's
+     * {@code eventSetup} (or none).
+     */
+    private static Event event(String at, String name, JsonNode node, String eventSetup) {
         checkName(at, name);
         String caseId = text(node, "case");
         if (caseId == null || !caseId.contains(PRODUCT)) {
             throw new IllegalStateException(at + ": \"case\" is the E2E Outline's case ID with " + PRODUCT);
         }
         CaseId.checkRowId(caseId);
-        String via = text(node, "via");
-        if (via == null) via = TRIGGER_EVENT;
-        if (!via.equals(TRIGGER_EVENT) && !via.equals(UPDATE)) {
-            throw new IllegalStateException(at + ": \"via\" is " + TRIGGER_EVENT + " (the default) or " + UPDATE);
+        if (node.has("via")) {
+            throw new IllegalStateException(at + ": no \"via\": a lifecycle event is triggered, the amendment (the"
+                    + " catalog's \"" + AMENDMENT + "\") is the trade's update");
         }
         String setup = text(node, "setup");
         String dat = text(node, "dat");
         if (dat != null) checkDat(at, dat);
-        return new Event(name, caseId, via, setup != null ? setup : eventSetup, dat);
+        return new Event(name, caseId, setup != null ? setup : eventSetup, dat);
     }
 
     /** {@link #trade(String, String, String, String)} with no taxonomy. */
@@ -443,6 +458,16 @@ public final class SeedData {
     public Trade forEvent(String caseId, String event, String composition, String productId) {
         Event e = event(event);
         return resolve(caseId, composition, productId, null, null, e, true);
+    }
+
+    /**
+     * What seed case {@code caseId} books its amendment on: as {@link #forEvent}, with the catalog's
+     * {@code amendment} ({@link #amendment()}) for the event.
+     *
+     * @throws IllegalStateException when the catalog has no amendment, or as {@link #forCase}
+     */
+    public Trade forAmendment(String caseId, String composition, String productId) {
+        return resolve(caseId, composition, productId, null, null, amendment(), true);
     }
 
     /**
@@ -619,9 +644,19 @@ public final class SeedData {
     }
 
     /**
-     * The request of {@code event} on {@code trade}: its E2E case's merged request for the trade's composition, with
-     * the seed case's {@code eventRequest} merged over it (objects deeply, {@code null} deletes): any field, sent as
-     * it is given.
+     * The catalog's amendment, named {@link #AMENDMENT}.
+     *
+     * @throws IllegalStateException when it has none
+     */
+    public Event amendment() {
+        if (amendment == null) throw new IllegalStateException("[Seed] no \"" + AMENDMENT + "\" in " + CATALOG);
+        return amendment;
+    }
+
+    /**
+     * The request of {@code event} (a lifecycle event or the amendment) on {@code trade}: its E2E case's merged
+     * request for the trade's composition, with the seed case's {@code eventRequest} merged over it (objects deeply,
+     * {@code null} deletes): any field, sent as it is given.
      *
      * @throws IllegalStateException when the composition is not registered or the case has no request
      */
@@ -642,7 +677,7 @@ public final class SeedData {
     }
 
     /**
-     * {@code request}, a {@link #TRIGGER_EVENT} body, as the event on trade {@code tradeId} is sent, from
+     * {@code request}, a lifecycle event's body, as the event on trade {@code tradeId} is sent, from
      * {@code entry}, the trade's manifest line: its {@code stellaTrades} ({@code tradeId}, {@code leg} and
      * {@code packageId} each), read when the trade went live. A back-to-back trade, one with a {@code packageId}, gets
      * its {@link #TRADE_LINKS} linking it to the trade Stella booked as its {@link #REFERENCE_LEG}; a single-leg trade,

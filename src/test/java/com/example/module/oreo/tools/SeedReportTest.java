@@ -66,6 +66,7 @@ public class SeedReportTest {
                 byCase.get("SEED-TRADE-008").path());
         assertEquals("src/test/resources/seed/dat/FXBO/FX_BO_MULTIDIGI.dat", byCase.get("SEED-TRADE-009").path());
         assertEquals("src/test/resources/seed/dat/FX_TRF/FX_TRF_DLYSTTL.dat", byCase.get("SEED-TRADE-037").path());
+        assertEquals("src/test/resources/seed/dat/FX_TRF/amendment.dat", byCase.get("SEED-EVENT-002").path());
         for (SeedReport.CaseDat d : dats) {
             assertTrue(d.caseId() + " books a seed file, never data/dat: " + d.path(),
                     d.path().startsWith(SeedReport.RESOURCES + com.example.module.oreo.testdata.SeedData.SEED_DAT_DIR
@@ -81,6 +82,9 @@ public class SeedReportTest {
         Map<String, List<String>> rows = SeedReport.seedRows(
                 com.example.module.oreo.testdata.ProjectPaths.projectRoot());
         assertEquals(List.of("FX_PSCRIPT_TRF", "FX_PSCRIPT", "ComplexExotic", "", ""), rows.get("SEED-TRADE-024"));
+        // a row of the amendment's own step, no event column: its event is the amendment
+        assertEquals(List.of("FX_TRF", "FX_TRF", "", com.example.module.oreo.testdata.SeedData.AMENDMENT, ""),
+                rows.get("SEED-EVENT-002"));
         com.example.module.oreo.testdata.SeedData catalog = com.example.module.oreo.testdata.SeedData.catalog();
         rows.forEach((caseId, cells) -> {
             com.fasterxml.jackson.databind.JsonNode basic = com.example.module.oreo.testdata.Json.parse(

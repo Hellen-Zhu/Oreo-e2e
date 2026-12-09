@@ -10,8 +10,8 @@ data). When the API changes, one fix serves both.
 | What | Where |
 |---|---|
 | Runner, never run by a plain `mvn test` (surefire excludes it) | `src/test/java/com/example/module/oreo/SeedTest.java` |
-| Catalog: composition → Itradeable Type, what a pair needs beyond its IDs, variants, events | `src/test/resources/seed/catalog.json` (`SeedData`) |
-| What a run books: one row per seed case (a new trade, or an event on a new trade) or variant | `src/test/resources/seed/features/*.feature` |
+| Catalog: composition → Itradeable Type, what a pair needs beyond its IDs, variants, events, the amendment | `src/test/resources/seed/catalog.json` (`SeedData`) |
+| What a run books: one row per seed case (a new trade, or an event or the amendment on a new trade) or variant | `src/test/resources/seed/features/*.feature` |
 | The new trades booked from the booking page instead (the same cases) | `seed/features/seed_new_trades_ui.feature` |
 | Steps | `glue/api/SeedSteps.java`; from the booking page, the flow `snippet/ui/flows/seed_trade.snippet` and `page new trade fills in the stored trade basic` (`new_trade_page.snippet`) |
 | Manifest: one file per run, one line per trade submitted, then one per booking or failure, with what it sent (request, dat, event request) | `target/seed/manifest-<run ID>.jsonl` (generated, never committed) |
@@ -27,24 +27,27 @@ A new trade is a **seed case** of the Excel's new-trade sheet: its case ID (`SEE
 **composition** (the E2E's, mapped from the Itradeable Type in the catalog), **product ID** and **taxonomy**, the ISDA
 taxonomy of column A after the asset class (`ComplexExotic`, `SimpleExotic:Digital`, `Metals:Precious:Exotic`). The
 taxonomy labels the booking in the manifest and the report and can pick a catalog entry; it is never sent to the API.
-An event row is a seed case too (`SEED-EVENT-001`): the event on a new live trade of a composition and product ID.
-A step-in row is a seed case too (`SEED-STEPIN-001` full and `002` partial, FX_TRF), in the lifecycle events
-feature: a variant's body with the case's own dat file and portfolio, reported among the events. Each row is one booking:
+An event row is a seed case too (`SEED-EVENT-001`): the event on a new live trade of a composition and product ID. An
+amendment row too (`SEED-EVENT-002`, `012`), its own step and Outline: the amendment is the trade's update, not a
+lifecycle event, booked the same way otherwise and reported among the events. A step-in row is a seed case too
+(`SEED-STEPIN-001` full and `002` partial, FX_TRF), in the lifecycle events feature: a variant's body with the case's
+own dat file and portfolio, reported among the events. Each row is one booking:
 
 ```gherkin
 Given seed case 'SEED-TRADE-024' books a live trade of composition 'FX_PSCRIPT_TRF' and product ID 'FX_PSCRIPT' with taxonomy 'ComplexExotic' via api
 Given seed case 'SEED-STEPIN-001' books a live 'stepin-full' trade of composition 'FX_TRF' and product ID 'FX_TRF' via api
 Given seed case 'SEED-EVENT-004' books event 'termination' on a new live trade of composition 'FX_TRF' and product ID 'FX_TRF' via api
+Given seed case 'SEED-EVENT-002' books an amendment on a new live trade of composition 'FX_TRF' and product ID 'FX_TRF' via api
 ```
 
 One composition can be booked under several product IDs, and one pair under several taxonomies, each its own row.
 A case ID is any name, its format unchecked (`SEED-UDP-TRADE-001` too). An event case is the case of a row that books an
-event (`books event ...`), whatever its ID: that, never its name, lets it book without a file of its own (below), and a
-trade or step-in row needs its file even when its ID reads `SEED-EVENT-`. `SeedDataTest` fails when a case ID is used
-twice, when two variant rows book the same composition, product ID and variant (two seed cases may book one pair with
-their own `cases` entries), when a row's dat file or setup is missing, when an event's composition is not registered,
-and when a case that is not an event row has an `eventRequest`. Continue the numbering for a new row; never renumber,
-UAT knows the cases by their IDs.
+event or the amendment (`books event ...`, `books an amendment ...`), whatever its ID: that, never its name, lets it
+book without a file of its own (below), and a trade or step-in row needs its file even when its ID reads `SEED-EVENT-`.
+`SeedDataTest` fails when a case ID is used twice, when two variant rows book the same composition, product ID and
+variant (two seed cases may book one pair with their own `cases` entries), when a row's dat file or setup is missing,
+when an event's composition is not registered, and when a case that is not an event row has an `eventRequest`. Continue
+the numbering for a new row; never renumber, UAT knows the cases by their IDs.
 
 The catalog maps each composition to its Itradeable Type, holds what a pair needs beyond its two IDs and what each
 case sends of its own:
@@ -68,9 +71,9 @@ case sends of its own:
   },
   "eventSetup": "seed-event-trade",
   "events": {
-    "termination": { "case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001", "dat": "termination.dat" },
-    "amendment": { "case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "via": "update" }
-  }
+    "termination": { "case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001", "dat": "termination.dat" }
+  },
+  "amendment": { "case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "dat": "amendment.dat" }
 }
 ```
 
@@ -141,19 +144,23 @@ case sends of its own:
   trade's notional as the E2E step sends them, and the checker approves the task when the event creates one. `setup`
   is the body of the new trade every case of the event books, in every composition (with the setup's `byProduct`):
   one place, over the pair's `trades` entry, a case's own `setup` winning; none books the pair's. `dat` is the dat
-  file of each of its cases that names none, in its composition's folder (`termination.dat`). `via` is how it
-  is sent: `trigger-event` (the default, `POST /trades/trigger-event`, its `tradeIds` replaced and, on a
-  back-to-back trade, its `tradeLinkIdsBySourceTradeId` set to `{"<trade ID>": "<Stella trade ID>"}`, the trade's
-  `ReferenceLeg` in Stella, below) or `update` (the amendment, `POST /trades/<id>/update`, its task read from `msg`,
-  no link). Either way a `${tradeId}` of the body is the new trade's ID (`docs/test-data.md`), filled in before the
-  body is shown and sent. The pair's composition must be registered, because the case data is per composition.
-- **`eventSetup`** (optional): the `setup` of every event without its own, one place for all the events; an event's
-  own `setup` wins over it, and a case's own over both. Trade and variant cases never book it. Its `byProduct` gives
-  each composition its body, the row's composition choosing. The catalog's is `seed-event-trade`, which extends
-  `trade-create` and only names each composition's file (`docs/test-data.md`, "Setup data"):
+  file of each of its cases that names none, in its composition's folder (`termination.dat`). It is sent to
+  `POST /trades/trigger-event`, its `tradeIds` replaced and, on a back-to-back trade, its
+  `tradeLinkIdsBySourceTradeId` set to `{"<trade ID>": "<Stella trade ID>"}`, the trade's `ReferenceLeg` in Stella
+  (below). A `${tradeId}` of the body is the new trade's ID (`docs/test-data.md`), filled in before the body is shown
+  and sent. The pair's composition must be registered, because the case data is per composition. An event has no
+  `via`, and none is named `amendment`: the catalog refuses both.
+- **`amendment`**: the amendment, not a lifecycle event: its own entry, step (`books an amendment ...`) and Outline
+  (`@seed-amendment`). It is booked as an event is (`case`, `setup`, `dat`, the case's `eventRequest`, `eventSetup`),
+  but sent as the trade's update, `POST /trades/<id>/update`, its task read from `msg`: no `tradeIds`, no link, no
+  shares of the notional.
+- **`eventSetup`** (optional): the `setup` of every event, and the amendment, without its own, one place for all the
+  events; an event's own `setup` wins over it, and a case's own over both. Trade and variant cases never book it. Its
+  `byProduct` gives each composition its body, the row's composition choosing. The catalog's is `seed-event-trade`,
+  which extends `trade-create` and only names each composition's file (`docs/test-data.md`, "Setup data"):
   `"FX_TRF": { "extends": "seed-trade-fx-trf" }` (the TRF trade of `SEED-EVENT-001` to `010`), `FX_PSCRIPT_TRF` the
-  TRF Generic one of `011` to `020`. A product's request is `seed/setup/seed-trade-<composition>.json`, the fields it
-  sends over `trade-create` and nothing else: no product ID (the row's is set), no portfolio (`trade-create`'s
+  TRF Generic one of `011` to `020`. A product's request is `seed/setup/seed-trade-<composition>.json`, the fields
+  it sends over `trade-create` and nothing else: no product ID (the row's is set), no portfolio (`trade-create`'s
   `byProduct` gives each composition's), no real value. It may also name the dat file its trade is booked with,
   `"dat": "<file>.dat"` in `seed/dat/<C>/`: the dat of every event case of the product whose case and event name
   none. A new product's events are then one line in `seed-event-trade` and its file, with no entry in `cases`. An
@@ -185,6 +192,7 @@ mvn -Ptest-data process-test-classes -DskipTests "-Dexec.args=seed-payload all"
 mvn -B test -Dtest=SeedTest
 mvn -B test -Dtest=SeedTest "-Dcucumber.options=--tags @seed-trade"
 mvn -B test -Dtest=SeedTest "-Dcucumber.options=--tags @seed-event"
+mvn -B test -Dtest=SeedTest "-Dcucumber.options=--tags @seed-amendment"
 mvn -B test -Dtest=SeedTest "-Dcucumber.options=--name ^\[SEED-TRADE-024\].*$"
 mvn -B test -Dtest=SeedTest "-Dcucumber.options=--name ^\[SEED-EVENT-004\].*$"
 mvn -Ptest-data process-test-classes "-Dexec.args=seed-report"
@@ -335,9 +343,9 @@ double-click its `{Object ITradeable}` ("View"), Export > Save As..., "Cortex ob
 
 ## Open
 
-- The Excel's events and the catalog: Withdrawal is `withdrawal` (Cancellation), Amendment is `amendment` (`via:
-  update`), StepInFull / StepInPartial are the variants `stepin-full`, `stepin-partial`. OptionEvent_knockout is left
-  out for now: it needs market data that triggers the knock-out.
+- The Excel's events and the catalog: Withdrawal is `withdrawal` (Cancellation), Amendment is the catalog's
+  `amendment` (its own step), StepInFull / StepInPartial are the variants `stepin-full`, `stepin-partial`.
+  OptionEvent_knockout is left out for now: it needs market data that triggers the knock-out.
 - To confirm: RemainingPartyFull / RemainingPartyPartial are NovationRemaining / PartialNovationRemaining, and the
   Excel's FX_PSCRIPT with payoff script TRFGeneric is the composition FX_PSCRIPT_TRF under product ID FX_PSCRIPT (the
   lifecycle rows book it so).

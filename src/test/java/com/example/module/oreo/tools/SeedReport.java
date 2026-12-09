@@ -364,7 +364,8 @@ final class SeedReport {
 
     /**
      * The cells of each seed case's row in the features under {@code root}, commented-out rows too, by case ID:
-     * composition, product ID, taxonomy, event, variant ({@code ""} for none).
+     * composition, product ID, taxonomy, event ({@link SeedData#AMENDMENT} for a row of the amendment's step, no
+     * event's name), variant ({@code ""} for none).
      */
     static Map<String, List<String>> seedRows(Path root) throws IOException {
         java.util.regex.Pattern row = java.util.regex.Pattern.compile("^\\s*(?:#\\s*)?\\|(.*)\\|\\s*$");
@@ -372,10 +373,15 @@ final class SeedReport {
         try (var files = Files.list(root.resolve(SEED_FEATURES))) {
             for (Path file : files.filter(f -> f.toString().endsWith(".feature")).sorted().toList()) {
                 List<String> header = null;
+                boolean amendment = false;
                 for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
                     var m = row.matcher(line);
                     if (!m.matches()) {
-                        if (line.trim().startsWith("Scenario")) header = null;
+                        if (line.trim().startsWith("Scenario")) {
+                            header = null;
+                            amendment = false;
+                        }
+                        if (line.contains(SeedData.AMENDMENT_STEP)) amendment = true;
                         continue;
                     }
                     List<String> cells = java.util.Arrays.stream(m.group(1).split("\\|")).map(String::trim).toList();
@@ -386,7 +392,8 @@ final class SeedReport {
                         cases.put(cells.get(h.indexOf("case")), List.of(cells.get(h.indexOf("composition")),
                                 cells.get(h.indexOf("product_id")),
                                 h.contains("taxonomy") ? cells.get(h.indexOf("taxonomy")) : "",
-                                h.contains("event") ? cells.get(h.indexOf("event")) : "",
+                                amendment ? SeedData.AMENDMENT
+                                        : h.contains("event") ? cells.get(h.indexOf("event")) : "",
                                 h.contains("variant") ? cells.get(h.indexOf("variant")) : ""));
                     }
                 }
@@ -398,7 +405,8 @@ final class SeedReport {
     /** The trade seed case {@code caseId} of the row {@code cells} ({@link #seedRows}) books. */
     static SeedData.Trade trade(SeedData catalog, String caseId, List<String> cells) {
         String taxonomy = cells.get(2).isEmpty() ? null : cells.get(2);
-        return !cells.get(3).isEmpty() ? catalog.forEvent(caseId, cells.get(3), cells.get(0), cells.get(1))
+        return SeedData.AMENDMENT.equals(cells.get(3)) ? catalog.forAmendment(caseId, cells.get(0), cells.get(1))
+                : !cells.get(3).isEmpty() ? catalog.forEvent(caseId, cells.get(3), cells.get(0), cells.get(1))
                 : !cells.get(4).isEmpty() ? catalog.forVariant(caseId, cells.get(4), cells.get(0), cells.get(1))
                 : catalog.forCase(caseId, cells.get(0), cells.get(1), taxonomy);
     }

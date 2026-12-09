@@ -191,13 +191,12 @@ public class SeedSteps {
     }
 
     /**
-     * Seed case {@code caseId}: the catalog's event {@code event} on a new live trade of {@code composition} under
-     * {@code productId}, booked with the case's fields ({@code cases}), the event sent by the maker with its E2E
-     * case's request and the seed case's {@code eventRequest} over it (triggered, its
-     * {@code tradeLinkIdsBySourceTradeId} the trade's reference leg in Stella when the trade is back-to-back, none when
-     * it is single-leg, {@link SeedData#withTradeLink}; or the amendment through the trade's update; its
-     * {@code ${tradeId}} the new trade's ID, {@link TestData#withTradeId}) and, when it made a checker task, approved
-     * by the checker.
+     * Seed case {@code caseId}: the catalog's lifecycle event {@code event} on a new live trade of {@code composition}
+     * under {@code productId}, booked with the case's fields ({@code cases}), the event triggered by the maker with its
+     * E2E case's request and the seed case's {@code eventRequest} over it (its {@code ${tradeId}} the new trade's ID,
+     * {@link TestData#withTradeId}; its {@code tradeLinkIdsBySourceTradeId} the trade's reference leg in Stella when
+     * the trade is back-to-back, none when it is single-leg, {@link SeedData#withTradeLink}) and, when it made a
+     * checker task, approved by the checker.
      */
     @Given("^seed case '([^']*)' books event '([^']*)' on a new live trade of composition '([^']*)' and product ID '([^']*)' via api$")
     public void bookEvent(String caseId, String event, String composition, String productId) throws Exception {
@@ -208,30 +207,58 @@ public class SeedSteps {
             String request = SeedData.eventRequest(e, trade);
             CreatedTrade live = live(trade, entry);
             request = TestData.withTradeId(withAmounts(request, live.tradeId(), trade), live.tradeId());
-            if (!SeedData.UPDATE.equals(e.via())) request = SeedData.withTradeLink(request, live.tradeId(), entry);
-            entry.set("eventRequest", sentEvent(request, live.tradeId(), e));
-            showSent(caseId + ": event " + e.name() + " on trade " + live.tradeId()
-                    + (SeedData.UPDATE.equals(e.via()) ? ", sent as the trade's update" : ", triggered"),
+            request = SeedData.withTradeLink(request, live.tradeId(), entry);
+            entry.set("eventRequest", sentEvent(request, live.tradeId()));
+            showSent(caseId + ": event " + e.name() + " on trade " + live.tradeId() + ", triggered",
                     entry.get("eventRequest"));
-            String taskId;
-            if (SeedData.UPDATE.equals(e.via())) {
-                taskId = TradeApiClient.provisionPendingAmendmentWithBody(ctx.helper(), live.tradeId(), request,
-                        e.caseId()).taskId();
-            } else {
-                EventResult result = TradeApiClient.triggerEventWithBody(ctx.helper(), List.of(live.tradeId()),
-                        TestUser.MAKER.email(), request, e.caseId()).get(0);
-                taskId = result.checkerTaskId();
-                result.childTradeIds().forEach(entry.putArray("childTradeIds")::add);
-            }
-            entry.put("eventTaskId", taskId);
-            if (!taskId.isBlank()) {
-                TradeApiClient.approveTask(ctx.helper(), taskId, TestUser.CHECKER.email());
-            }
-            done(entry);
+            EventResult result = TradeApiClient.triggerEventWithBody(ctx.helper(), List.of(live.tradeId()),
+                    TestUser.MAKER.email(), request, e.caseId()).get(0);
+            result.childTradeIds().forEach(entry.putArray("childTradeIds")::add);
+            approved(entry, result.checkerTaskId());
         } catch (Exception | AssertionError ex) {
             fail(entry, ex);
             throw ex;
         }
+    }
+
+    /**
+     * Seed case {@code caseId}: the catalog's amendment ({@link SeedData#amendment()}), not a lifecycle event, on a new
+     * live trade of {@code composition} under {@code productId}, booked with the case's fields ({@code cases}): the
+     * trade's update sent by the maker with the amendment's E2E case's request and the seed case's
+     * {@code eventRequest} over it (its {@code ${tradeId}} the new trade's ID, {@link TestData#withTradeId}), its task
+     * approved by the checker. Its manifest line is an event's, named {@code amendment}: the report lists it with the
+     * events.
+     */
+    @Given("^seed case '([^']*)' books an amendment on a new live trade of composition '([^']*)' and product ID '([^']*)' via api$")
+    public void bookAmendment(String caseId, String composition, String productId) throws Exception {
+        SeedData.Trade trade = SeedData.catalog().forAmendment(caseId, composition, productId);
+        SeedData.Event amendment = SeedData.catalog().amendment();
+        ObjectNode entry = entry("event", trade).put("event", amendment.name()).put("eventCase", amendment.caseId());
+        try {
+            String request = SeedData.eventRequest(amendment, trade);
+            CreatedTrade live = live(trade, entry);
+            request = TestData.withTradeId(request, live.tradeId());
+            entry.set("eventRequest", Json.parse(request));
+            showSent(caseId + ": the amendment of trade " + live.tradeId() + ", sent as the trade's update",
+                    entry.get("eventRequest"));
+            approved(entry, TradeApiClient.provisionPendingAmendmentWithBody(ctx.helper(), live.tradeId(), request,
+                    amendment.caseId()).taskId());
+        } catch (Exception | AssertionError ex) {
+            fail(entry, ex);
+            throw ex;
+        }
+    }
+
+    /**
+     * The task {@code taskId} an event or amendment made, as {@code entry}'s {@code eventTaskId}, approved by the
+     * checker when there is one; {@code entry} then written as booked.
+     */
+    private void approved(ObjectNode entry, String taskId) {
+        entry.put("eventTaskId", taskId);
+        if (!taskId.isBlank()) {
+            TradeApiClient.approveTask(ctx.helper(), taskId, TestUser.CHECKER.email());
+        }
+        done(entry);
     }
 
     /**
@@ -248,13 +275,11 @@ public class SeedSteps {
 
     /**
      * The event body as sent, for the manifest: {@code request} with its {@code tradeIds} replaced by the trade's, as
-     * {@link TradeApiClient#triggerEventWithBody} does; an amendment's body as it is.
+     * {@link TradeApiClient#triggerEventWithBody} does.
      */
-    private static JsonNode sentEvent(String request, String tradeId, SeedData.Event e) {
+    private static JsonNode sentEvent(String request, String tradeId) {
         JsonNode body = Json.parse(request);
-        if (!SeedData.UPDATE.equals(e.via()) && body instanceof ObjectNode object) {
-            object.putArray("tradeIds").add(tradeId);
-        }
+        if (body instanceof ObjectNode object) object.putArray("tradeIds").add(tradeId);
         return body;
     }
 
