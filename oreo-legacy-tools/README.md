@@ -262,13 +262,16 @@ The same goes to `stella-trades.csv` beside the script (`--csv <file>` for anoth
 run, a row as soon as its trade is read), with the Stella columns of the seed report's CSV: `tradeId`, then
 `stellaTradeIds`, `stellaLegs` and `stellaPackageIds`, joined by commas (a package once), and `stellaError` when the
 read failed; then `kibanaQuery`, the trade's Stella trade IDs as the Kibana query. A trade Stella has not acknowledged
-has none of them:
+has none of them. An ID cell starting with a digit (`tradeId`, `stellaTradeIds`, `stellaPackageIds`) is written
+`="<IDs>"`: Excel shows and copies it as it is, where it would read a bare one as a number in scientific notation
+(`9.08E+09`, the digits past the 15th lost). Another program reading the CSV sees the `="..."`:
 
 ```
 tradeId,stellaTradeIds,stellaLegs,stellaPackageIds,stellaError,kibanaQuery
 TRD-0001,"S1,S2,S3","ReferenceLeg,BtbToRisk,RiskToBtb",P1,,Trade_Id : S1 or Trade_Id : S2 or Trade_Id : S3
 TRD-0002,S4,,,,Trade_Id : S4
 TRD-0003,,,,,
+"=""2000001""","=""100001""",ReferenceLeg,,,Trade_Id : 100001
 ```
 
 With no trade ID, it reads `stella-trades.txt` beside the script (OREO trade IDs, one per line or several separated

@@ -20,7 +20,8 @@ Writes a row per trade to stella-trades.csv beside this script (--csv <file> for
 each run, a row as soon as its trade is read), with the Stella columns of the seed report's CSV: tradeId, then
 stellaTradeIds, stellaLegs and stellaPackageIds, joined by commas (a package once), and stellaError when the read
 failed; then kibanaQuery, its Stella trade IDs as the query of Kibana's Discover. A trade Stella has not acknowledged
-has none of them.
+has none of them. An ID cell starting with a digit is written ="<IDs>", so that Excel shows it as it is, not as a
+number in scientific notation (9.08E+09).
 
 Fill STELLA_MESSAGES_URL and STELLA_USER_ID in stella-trades.local.properties beside this script (--config names
 another file), a <key>=<value> line each: the URL of OREO's GET .../stella/request-messages, without ?tradeId= (as
@@ -195,10 +196,19 @@ def kibana_query(stella_ids: list[str]) -> str:
 
 
 def csv_row(trade_id: str, trades: list[StellaTrade], error: str) -> list[str]:
-    """A row of CSV_COLUMNS: the trades' fields joined by commas, as the seed report's are (a package once)."""
+    """A row of CSV_COLUMNS: the trades' fields joined by commas, as the seed report's are (a package once); the IDs
+    as Excel keeps them (excel_text)."""
     ids = [t.trade_id for t in trades]
     packages = dict.fromkeys(t.package_id for t in trades if t.package_id)
-    return [trade_id, ",".join(ids), ",".join(t.leg for t in trades), ",".join(packages), error, kibana_query(ids)]
+    return [excel_text(trade_id), excel_text(",".join(ids)), ",".join(t.leg for t in trades),
+            excel_text(",".join(packages)), error, kibana_query(ids)]
+
+
+def excel_text(value: str) -> str:
+    """An ID cell as Excel keeps it when it opens the CSV: one starting with a digit (or + - .) as ="<value>", which
+    Excel shows, and copies, as the text itself; as it is, Excel would read it as a number (9.08E+09, the digits past
+    the 15th lost) or a date."""
+    return f'="{value}"' if value and value[0] in "0123456789+-." and '"' not in value else value
 
 
 def main(argv: list[str] | None = None) -> int:
