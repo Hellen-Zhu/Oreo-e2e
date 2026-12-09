@@ -260,8 +260,9 @@ row's case is red, its error under it), the Stella trade IDs by the trade ID, jo
 a `query` button that copies them as a query of Kibana's Discover (`Trade_Id : <ID> or Trade_Id : <ID>`) (each one's leg
 and the package on hover; "not acknowledged yet" when Stella named none, "not read" when the read failed, its error on
 hover), a copy button by each trade ID and child trade ID and by each field of the Excel (Itradeable Type in full,
-composition, product ID, portfolio, risk portfolio, event), a button that copies the case, trade ID and child trade IDs
-of the rows shown, and one that copies the Stella trade IDs of the rows shown as one Kibana query. Each row folds out
+composition, product ID, portfolio, risk portfolio, event), a button that copies, for the rows shown, the case, trade
+ID, Stella trade IDs, their Kibana query and child trade IDs (tab-separated under a header: Excel takes them as
+columns), and one that copies the Stella trade IDs of the rows shown as one Kibana query. Each row folds out
 (▸, or "Show payloads" for the rows shown) what the booking sent, as the manifest keeps it: the dat file, the trade part
 of the create request (its product ID set) and, for an event, the event's body (its trade ID and amounts set), each with
 a copy button; a line of a run before the manifest kept them says so. The page opens offline. A manifest and a report

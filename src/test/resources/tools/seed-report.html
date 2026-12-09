@@ -183,7 +183,7 @@ tr.failed td:first-child { color: var(--bad); }
       + '<button data-v="" aria-pressed="true">All</button><button data-v="booked" aria-pressed="false">Booked</button>'
       + '<button data-v="failed" aria-pressed="false">Failed</button></div>'
       + '<button class="btn payloads" title="Show or hide the request each row sent">Show payloads</button>'
-      + '<button class="btn copy-all" title="Case, trade ID and child trade IDs of the rows shown, tab-separated">Copy trade IDs</button>'
+      + '<button class="btn copy-all" title="Case, trade ID, Stella trade IDs, their Kibana query and child trade IDs of the rows shown, tab-separated, under a header">Copy trade IDs</button>'
       + '<button class="btn copy-query" title="The Stella trade IDs of the rows shown as one Kibana query">Copy Kibana query</button>'
       + '<span class="count"></span></div>'
       + '<div class="table-wrap"><table><thead><tr></tr></thead><tbody></tbody></table></div>';
@@ -250,9 +250,15 @@ tr.failed td:first-child { color: var(--bad); }
     });
     root.querySelector('.copy-all').addEventListener('click', () => {
       const rows = shown().filter(b => b.tradeId);
-      // an event's child trades follow its trade ID, tab-separated
-      copy(rows.map(b => [label(b), b.tradeId, ...(b.childTradeIds || [])].join('\t')).join('\n'),
-        'Copied ' + rows.length + ' trade ID(s)');
+      if (!rows.length) { copied('No trade ID in the rows shown'); return; }
+      // a row per trade under a header, tab-separated: its Stella trade IDs (joined by commas) and their Kibana query
+      // after its trade ID; an event's child trades last, as many as it has
+      const head = ['Case', 'Trade ID', 'Stella trade IDs', 'Kibana query',
+        ...(columns.some(c => c.key === 'childTradeIds') ? ['Child trade IDs'] : [])];
+      copy([head, ...rows.map(b => [label(b), b.tradeId, stellaIds(b),
+        kibanaQuery((b.stellaTrades || []).map(t => t.tradeId)), ...(b.childTradeIds || [])])]
+        .map(cells => cells.join('\t')).join('\n'),
+        'Copied ' + rows.length + ' trade ID(s) with their Stella trade IDs and Kibana queries');
     });
     root.querySelector('.copy-query').addEventListener('click', () => {
       const ids = shown().flatMap(b => (b.stellaTrades || []).map(t => t.tradeId));
