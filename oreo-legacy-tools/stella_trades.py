@@ -19,7 +19,8 @@ joined by commas and as a query of Kibana's Discover, as the seed report does.
 Writes a row per trade to stella-trades.csv beside this script (--csv <file> for another; git-ignored, rewritten by
 each run, a row as soon as its trade is read), with the Stella columns of the seed report's CSV: tradeId, then
 stellaTradeIds, stellaLegs and stellaPackageIds, joined by commas (a package once), and stellaError when the read
-failed. A trade Stella has not acknowledged has none of them.
+failed; then kibanaQuery, its Stella trade IDs as the query of Kibana's Discover. A trade Stella has not acknowledged
+has none of them.
 
 rest.base.url and oreo.user.maker.email are read as the suite reads them, from the oreo-e2e checkout this folder is
 in (--e2e <checkout> for another): its src/test/resources/genie.properties, then the environment's file over it,
@@ -47,8 +48,9 @@ ENCLOSING = HERE.parent                                   # the oreo-e2e checkou
 E2E_RESOURCES = Path("src") / "test" / "resources"        # an oreo-e2e checkout's genie.properties and <env>.properties
 TRADES = HERE / "stella-trades.txt"                       # the OREO trade IDs to look up, by default; git-ignored
 CSV = HERE / "stella-trades.csv"                          # what was found, a row per trade, by default; git-ignored
-# The CSV's columns: the trade ID and the Stella columns of oreo-e2e's seed report (SeedReport.STELLA_COLUMNS)
-CSV_COLUMNS = ["tradeId", "stellaTradeIds", "stellaLegs", "stellaPackageIds", "stellaError"]
+# The CSV's columns: the trade ID, the Stella columns of oreo-e2e's seed report (SeedReport.STELLA_COLUMNS), and the
+# trade's query of Kibana's Discover
+CSV_COLUMNS = ["tradeId", "stellaTradeIds", "stellaLegs", "stellaPackageIds", "stellaError", "kibanaQuery"]
 STELLA_MESSAGES_PATH = "/stella/request-messages"
 USER_HEADER = "X-User-Id"
 REQUEST_ID_HEADER = "X-Request-Id"
@@ -195,10 +197,16 @@ def described(trades: list[StellaTrade]) -> str:
     return f"{legs}, package {trades[0].package_id}" if trades[0].package_id else legs
 
 
+def kibana_query(stella_ids: list[str]) -> str:
+    """Stella trade IDs as a query of Kibana's Discover, as the seed report copies them: Trade_Id : S1 or ..."""
+    return " or ".join(f"Trade_Id : {s}" for s in stella_ids)
+
+
 def csv_row(trade_id: str, trades: list[StellaTrade], error: str) -> list[str]:
     """A row of CSV_COLUMNS: the trades' fields joined by commas, as the seed report's are (a package once)."""
+    ids = [t.trade_id for t in trades]
     packages = dict.fromkeys(t.package_id for t in trades if t.package_id)
-    return [trade_id, ",".join(t.trade_id for t in trades), ",".join(t.leg for t in trades), ",".join(packages), error]
+    return [trade_id, ",".join(ids), ",".join(t.leg for t in trades), ",".join(packages), error, kibana_query(ids)]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -258,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
     print()
     print(f"Stella trade IDs ({len(stella_ids)}): {','.join(stella_ids) or 'none'}")
     if stella_ids:
-        print("Kibana: " + " or ".join(f"Trade_Id : {s}" for s in stella_ids))
+        print("Kibana: " + kibana_query(stella_ids))
     print(f"Wrote {args.csv}")
     if failed:
         print(f"{failed} of {len(ids)} trades could not be read", file=sys.stderr)

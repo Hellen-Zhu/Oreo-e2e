@@ -259,13 +259,14 @@ Wrote .../oreo-legacy-tools/stella-trades.csv
 The same goes to `stella-trades.csv` beside the script (`--csv <file>` for another; git-ignored, rewritten by each
 run, a row as soon as its trade is read), with the Stella columns of the seed report's CSV: `tradeId`, then
 `stellaTradeIds`, `stellaLegs` and `stellaPackageIds`, joined by commas (a package once), and `stellaError` when the
-read failed. A trade Stella has not acknowledged has none of them:
+read failed; then `kibanaQuery`, the trade's Stella trade IDs as the Kibana query. A trade Stella has not acknowledged
+has none of them:
 
 ```
-tradeId,stellaTradeIds,stellaLegs,stellaPackageIds,stellaError
-TRD-0001,"S1,S2,S3","ReferenceLeg,BtbToRisk,RiskToBtb",P1,
-TRD-0002,S4,,,
-TRD-0003,,,,
+tradeId,stellaTradeIds,stellaLegs,stellaPackageIds,stellaError,kibanaQuery
+TRD-0001,"S1,S2,S3","ReferenceLeg,BtbToRisk,RiskToBtb",P1,,Trade_Id : S1 or Trade_Id : S2 or Trade_Id : S3
+TRD-0002,S4,,,,Trade_Id : S4
+TRD-0003,,,,,
 ```
 
 With no trade ID, it reads `stella-trades.txt` beside the script (OREO trade IDs, one per line or several separated
@@ -275,8 +276,10 @@ e-mail, a new `X-Request-Id`) and reads the answer as the suite does: each ident
 a `trade_id`, once; one whose `success` is `false` is not a booking and goes to stderr. A change of that reading in
 oreo-e2e is one here. The URL and the e-mail come from the properties of the oreo-e2e checkout this folder is in
 (`--e2e <checkout>` for another): `genie.properties`, then `sit.properties` over it (`--env <env>`, `--properties
-<file>`); `--url` and `--user` win over them. A 429 is retried three times, after its `Retry-After` or 1, 2 and 4
-seconds; it exits 1 when a trade's read failed.
+<file>`); `--url` and `--user` win over them. Those are the files the seed runs with on the company machine, so there
+is nothing to fill in; a copy without them (the public one has placeholders and no `sit.properties`) stops and names
+the value it lacks. A 429 is retried three times, after its `Retry-After` or 1, 2 and 4 seconds; it exits 1 when a
+trade's read failed.
 
 ## Open
 
