@@ -13,7 +13,7 @@ Cortex export also needs `pywinauto`).
 | Fetch the Sample Trades by trade ID from the old system's trade query, a back-to-back trade's package too | `legacy_trade_fetch.py` → `seed-response/` |
 | The fetched trades as the cases' request values, a payload per case, a report for MO and each case's own file; its `RULES` map each request field to the old system's (offline) | `legacy_trade_payload.py` → `seed-payloads/` |
 | The gaps its `--check` expects in the old system's trades, each with its why (committed) | `legacy_known_gaps.json` |
-| Print the trades Stella booked for OREO trades: Stella trade IDs, legs, package, a Kibana query | `stella_trades.py` |
+| Print the trades Stella booked for OREO trades: Stella trade IDs, legs, package, a Kibana query | `stella_trades.py` → `stella-trades.csv` |
 
 Everything they read or write but the scripts holds real trades, portfolios or the user's context: the trades file,
 the query template, the credentials, the responses, the payloads, the report and the seed Excel. They stay on the
@@ -253,6 +253,19 @@ TRD-0003  not acknowledged by Stella yet
 
 Stella trade IDs (4): S1,S2,S3,S4
 Kibana: Trade_Id : S1 or Trade_Id : S2 or Trade_Id : S3 or Trade_Id : S4
+Wrote .../oreo-legacy-tools/stella-trades.csv
+```
+
+The same goes to `stella-trades.csv` beside the script (`--csv <file>` for another; git-ignored, rewritten by each
+run, a row as soon as its trade is read), with the Stella columns of the seed report's CSV: `tradeId`, then
+`stellaTradeIds`, `stellaLegs` and `stellaPackageIds`, joined by commas (a package once), and `stellaError` when the
+read failed. A trade Stella has not acknowledged has none of them:
+
+```
+tradeId,stellaTradeIds,stellaLegs,stellaPackageIds,stellaError
+TRD-0001,"S1,S2,S3","ReferenceLeg,BtbToRisk,RiskToBtb",P1,
+TRD-0002,S4,,,
+TRD-0003,,,,
 ```
 
 With no trade ID, it reads `stella-trades.txt` beside the script (OREO trade IDs, one per line or several separated

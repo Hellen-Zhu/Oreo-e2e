@@ -16,6 +16,11 @@ no trade ID and no --file, stella-trades.txt beside this script is read. It is n
 the old system (README.md); .gitignore keeps both out of a commit. Prints a line per trade, then Stella's trade IDs
 joined by commas and as a query of Kibana's Discover, as the seed report does.
 
+Writes a row per trade to stella-trades.csv beside this script (--csv <file> for another; git-ignored, rewritten by
+each run, a row as soon as its trade is read), with the Stella columns of the seed report's CSV: tradeId, then
+stellaTradeIds, stellaLegs and stellaPackageIds, joined by commas (a package once), and stellaError when the read
+failed. A trade Stella has not acknowledged has none of them.
+
 rest.base.url and oreo.user.maker.email are read as the suite reads them, from the oreo-e2e checkout this folder is
 in (--e2e <checkout> for another): its src/test/resources/genie.properties, then the environment's file over it,
 sit.properties (--env <env> for <env>.properties, --properties <file> for another); --url and --user win over all.
@@ -25,6 +30,7 @@ Python 3.9 or later, nothing to install. Exits 1 when a trade's read failed, 2 o
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import re
 import sys
@@ -40,6 +46,9 @@ HERE = Path(__file__).resolve().parent
 ENCLOSING = HERE.parent                                   # the oreo-e2e checkout this folder is in, when it is one
 E2E_RESOURCES = Path("src") / "test" / "resources"        # an oreo-e2e checkout's genie.properties and <env>.properties
 TRADES = HERE / "stella-trades.txt"                       # the OREO trade IDs to look up, by default; git-ignored
+CSV = HERE / "stella-trades.csv"                          # what was found, a row per trade, by default; git-ignored
+# The CSV's columns: the trade ID and the Stella columns of oreo-e2e's seed report (SeedReport.STELLA_COLUMNS)
+CSV_COLUMNS = ["tradeId", "stellaTradeIds", "stellaLegs", "stellaPackageIds", "stellaError"]
 STELLA_MESSAGES_PATH = "/stella/request-messages"
 USER_HEADER = "X-User-Id"
 REQUEST_ID_HEADER = "X-Request-Id"
@@ -186,6 +195,12 @@ def described(trades: list[StellaTrade]) -> str:
     return f"{legs}, package {trades[0].package_id}" if trades[0].package_id else legs
 
 
+def csv_row(trade_id: str, trades: list[StellaTrade], error: str) -> list[str]:
+    """A row of CSV_COLUMNS: the trades' fields joined by commas, as the seed report's are (a package once)."""
+    packages = dict.fromkeys(t.package_id for t in trades if t.package_id)
+    return [trade_id, ",".join(t.trade_id for t in trades), ",".join(t.leg for t in trades), ",".join(packages), error]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Print the trades Stella booked for OREO trades.")
     parser.add_argument("trade_ids", nargs="*", metavar="TRADE_ID", help="OREO trade IDs")
@@ -198,6 +213,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--properties", help="the environment's properties file, in place of --env's")
     parser.add_argument("--url", help="the API's base URL, rest.base.url (e.g. http://<host>:<port>/api/v1)")
     parser.add_argument("--user", help="the X-User-Id, oreo.user.maker.email")
+    parser.add_argument("--csv", type=Path, default=CSV, help=f"where the rows go (default: {CSV.name} beside this"
+                                                               " script)")
     parser.add_argument("--timeout", type=float, default=30.0, help="seconds per request (default: 30)")
     args = parser.parse_args(argv)
 
@@ -212,23 +229,37 @@ def main(argv: list[str] | None = None) -> int:
     width = max(len(t) for t in ids)
     stella_ids: list[str] = []
     failed = 0
-    for trade_id in ids:
-        try:
-            trades = read(base_url, user, trade_id, args.timeout)
-        except Exception as e:  # noqa: BLE001 - a trade's read failing is a line, not the end of the run
-            failed += 1
-            line = f"could not be read: {e}"
-        else:
-            line = described(trades) if trades else "not acknowledged by Stella yet"
-            for trade in trades:
-                if trade.trade_id not in stella_ids:
-                    stella_ids.append(trade.trade_id)
-        print(f"{trade_id.ljust(width)}  {line}", flush=True)
+    try:
+        args.csv.parent.mkdir(parents=True, exist_ok=True)
+        out = args.csv.open("w", newline="", encoding="utf-8")
+    except OSError as e:
+        parser.error(f"--csv {args.csv}: {e}")
+    with out:
+        rows = csv.writer(out)
+        rows.writerow(CSV_COLUMNS)
+        for trade_id in ids:
+            trades: list[StellaTrade] = []
+            try:
+                trades = read(base_url, user, trade_id, args.timeout)
+            except Exception as e:  # noqa: BLE001 - a trade's read failing is a line, not the end of the run
+                failed += 1
+                error = str(e)
+                line = f"could not be read: {error}"
+            else:
+                error = ""
+                line = described(trades) if trades else "not acknowledged by Stella yet"
+                for trade in trades:
+                    if trade.trade_id not in stella_ids:
+                        stella_ids.append(trade.trade_id)
+            print(f"{trade_id.ljust(width)}  {line}", flush=True)
+            rows.writerow(csv_row(trade_id, trades, error))
+            out.flush()
 
     print()
     print(f"Stella trade IDs ({len(stella_ids)}): {','.join(stella_ids) or 'none'}")
     if stella_ids:
         print("Kibana: " + " or ".join(f"Trade_Id : {s}" for s in stella_ids))
+    print(f"Wrote {args.csv}")
     if failed:
         print(f"{failed} of {len(ids)} trades could not be read", file=sys.stderr)
     return 1 if failed else 0
