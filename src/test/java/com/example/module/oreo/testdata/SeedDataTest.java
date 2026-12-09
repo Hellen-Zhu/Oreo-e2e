@@ -268,7 +268,7 @@ public class SeedDataTest {
     }
 
     @Test
-    public void aTriggeredEventLinksItsTradeToTheReferenceLegStellaBooked() {
+    public void aTriggeredEventOnABackToBackTradeLinksItToTheReferenceLegStellaBooked() {
         String request = """
                 {"eventType": "PortfolioReassignment", "tradeLinkIdsBySourceTradeId": {"TRD-OTHER": "S0"},
                  "data": [], "tradeIds": ["PLACEHOLDER"]}""";
@@ -284,17 +284,28 @@ public class SeedDataTest {
                 Json.MAPPER.convertValue(linked, Map.class).keySet().stream().toList());
         assertEquals("PLACEHOLDER", linked.path("tradeIds").path(0).asText());
 
-        Map<String, String> noLink = Map.of(
-                "{\"stellaTrades\": []}", "Stella has not acknowledged it",
-                "{\"stellaTrades\": [{\"tradeId\": \"S2\", \"leg\": \"BtbToRisk\"}]}", "Stella named no ReferenceLeg",
-                "{\"stellaError\": \"429 Too Many Requests\"}", "could not be read: 429 Too Many Requests");
-        noLink.forEach((line, why) -> {
+        // a single-leg trade, no package: no link, and none the request gives
+        for (String single : List.of("""
+                {"stellaTrades": [{"tradeId": "S1", "leg": "ReferenceLeg", "packageId": ""}]}""", """
+                {"stellaTrades": [{"tradeId": "S1", "leg": "", "packageId": ""}]}""")) {
+            JsonNode sent = Json.parse(SeedData.withTradeLink(request, "TRD-0001", Json.parse(single)));
+            assertFalse(single, sent.has(SeedData.TRADE_LINKS));
+            assertEquals(List.of("eventType", "data", "tradeIds"),
+                    Json.MAPPER.convertValue(sent, Map.class).keySet().stream().toList());
+        }
+
+        Map<String, String> notSent = Map.of(
+                "{\"stellaTrades\": []}", "is not known: Stella has not acknowledged it",
+                "{\"stellaError\": \"429 Too Many Requests\"}", "is not known: its trades in Stella could not be"
+                        + " read: 429 Too Many Requests",
+                "{\"stellaTrades\": [{\"tradeId\": \"S2\", \"leg\": \"BtbToRisk\", \"packageId\": \"P1\"}]}",
+                "is back-to-back in Stella but has no ReferenceLeg trade");
+        notSent.forEach((line, why) -> {
             try {
                 SeedData.withTradeLink(request, "TRD-0001", Json.parse(line));
-                fail("no reference leg, no event: " + line);
+                fail("the event is not sent: " + line);
             } catch (IllegalStateException e) {
-                assertTrue(e.getMessage(), e.getMessage().contains("trade TRD-0001 has no ReferenceLeg trade")
-                        && e.getMessage().contains(why));
+                assertTrue(e.getMessage(), e.getMessage().contains("trade TRD-0001") && e.getMessage().contains(why));
             }
         });
     }

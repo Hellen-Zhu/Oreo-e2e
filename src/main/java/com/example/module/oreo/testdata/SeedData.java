@@ -119,13 +119,14 @@ public final class SeedData {
     public record Event(String name, String caseId, String via, String setup, String dat) {}
 
     /**
-     * An event sent to {@code POST /trades/trigger-event}, its {@code tradeIds} replaced and its {@link #TRADE_LINKS}
-     * set ({@link #withTradeLink}): the default.
+     * An event sent to {@code POST /trades/trigger-event}, its {@code tradeIds} replaced and, on a back-to-back trade,
+     * its {@link #TRADE_LINKS} set ({@link #withTradeLink}): the default.
      */
     public static final String TRIGGER_EVENT = "trigger-event";
     /**
-     * The field of a {@link #TRIGGER_EVENT} body that links each of its trades to the trade Stella booked for it as its
-     * {@link #REFERENCE_LEG}: {@code {"<trade ID>": "<Stella trade ID>"}}.
+     * The field of a {@link #TRIGGER_EVENT} body that links each of its back-to-back trades to the trade Stella booked
+     * for it as its {@link #REFERENCE_LEG}: {@code {"<trade ID>": "<Stella trade ID>"}}; a single-leg trade's event
+     * sends none.
      */
     public static final String TRADE_LINKS = "tradeLinkIdsBySourceTradeId";
     /** The leg of the trades Stella books for an OREO trade that the trade's events link to ({@link #TRADE_LINKS}). */
@@ -641,31 +642,42 @@ public final class SeedData {
     }
 
     /**
-     * {@code request}, a {@link #TRIGGER_EVENT} body, with its {@link #TRADE_LINKS} linking trade {@code tradeId} to
-     * the trade Stella booked for it as its {@link #REFERENCE_LEG}, from {@code entry}, the trade's manifest line: its
-     * {@code stellaTrades} ({@code tradeId} and {@code leg} each), read when the trade went live. The link replaces any
-     * the request gives (one copied from another trade's request).
+     * {@code request}, a {@link #TRIGGER_EVENT} body, as the event on trade {@code tradeId} is sent, from
+     * {@code entry}, the trade's manifest line: its {@code stellaTrades} ({@code tradeId}, {@code leg} and
+     * {@code packageId} each), read when the trade went live. A back-to-back trade, one with a {@code packageId}, gets
+     * its {@link #TRADE_LINKS} linking it to the trade Stella booked as its {@link #REFERENCE_LEG}; a single-leg trade,
+     * none with a package, sends none. Either replaces what the request gives (a link copied from another trade's).
      *
-     * @throws IllegalStateException when {@code entry} names no reference leg: Stella has not acknowledged the trade,
-     *                               named none, or could not be read ({@code stellaError}); the event is not sent
+     * @throws IllegalStateException when Stella named none of the trade's trades (not acknowledged yet, or the read
+     *                               failed: {@code stellaError}), or a back-to-back trade's {@link #REFERENCE_LEG};
+     *                               the event is not sent
      */
     public static String withTradeLink(String request, String tradeId, JsonNode entry) {
         JsonNode stella = entry.path("stellaTrades");
-        String link = "";
-        for (JsonNode trade : stella) {
-            if (REFERENCE_LEG.equals(trade.path("leg").asText())) {
-                link = trade.path("tradeId").asText("");
-                break;
-            }
-        }
-        if (link.isBlank()) {
+        if (stella.isEmpty()) {
             String why = entry.hasNonNull("stellaError")
                     ? "its trades in Stella could not be read: " + entry.get("stellaError").asText()
-                    : stella.isEmpty() ? "Stella has not acknowledged it" : "Stella named no " + REFERENCE_LEG;
-            throw new IllegalStateException("[Seed] trade " + tradeId + " has no " + REFERENCE_LEG + " trade for the"
-                    + " event's " + TRADE_LINKS + ": " + why);
+                    : "Stella has not acknowledged it";
+            throw new IllegalStateException("[Seed] trade " + tradeId + ": whether its event sends " + TRADE_LINKS
+                    + " (a back-to-back trade's does, a single-leg one's not) is not known: " + why);
+        }
+        boolean backToBack = false;
+        String link = "";
+        for (JsonNode trade : stella) {
+            if (!trade.path("packageId").asText("").isBlank()) backToBack = true;
+            if (link.isEmpty() && REFERENCE_LEG.equals(trade.path("leg").asText())) {
+                link = trade.path("tradeId").asText("");
+            }
         }
         ObjectNode body = (ObjectNode) Json.parse(request);
+        if (!backToBack) {
+            body.remove(TRADE_LINKS);
+            return Json.compact(body);
+        }
+        if (link.isBlank()) {
+            throw new IllegalStateException("[Seed] trade " + tradeId + " is back-to-back in Stella but has no "
+                    + REFERENCE_LEG + " trade for the event's " + TRADE_LINKS + ": " + stella);
+        }
         body.putObject(TRADE_LINKS).put(tradeId, link);
         return Json.compact(body);
     }

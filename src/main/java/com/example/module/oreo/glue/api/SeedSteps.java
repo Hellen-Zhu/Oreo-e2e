@@ -194,9 +194,10 @@ public class SeedSteps {
      * Seed case {@code caseId}: the catalog's event {@code event} on a new live trade of {@code composition} under
      * {@code productId}, booked with the case's fields ({@code cases}), the event sent by the maker with its E2E
      * case's request and the seed case's {@code eventRequest} over it (triggered, its
-     * {@code tradeLinkIdsBySourceTradeId} the trade's reference leg in Stella, {@link SeedData#withTradeLink}; or the
-     * amendment through the trade's update; its {@code ${tradeId}} the new trade's ID, {@link TestData#withTradeId})
-     * and, when it made a checker task, approved by the checker.
+     * {@code tradeLinkIdsBySourceTradeId} the trade's reference leg in Stella when the trade is back-to-back, none when
+     * it is single-leg, {@link SeedData#withTradeLink}; or the amendment through the trade's update; its
+     * {@code ${tradeId}} the new trade's ID, {@link TestData#withTradeId}) and, when it made a checker task, approved
+     * by the checker.
      */
     @Given("^seed case '([^']*)' books event '([^']*)' on a new live trade of composition '([^']*)' and product ID '([^']*)' via api$")
     public void bookEvent(String caseId, String event, String composition, String productId) throws Exception {
@@ -288,8 +289,8 @@ public class SeedSteps {
      * has not acknowledged the trade), in the scenario log and the run's log; {@code what} names the booking. Read
      * once, not waited for: a trade is found only once its downstream booking is back
      * ({@link TradeApiClient#waitForStatus}). A read that fails goes to {@code stellaError} and fails no trade: the
-     * booking is OREO's. An event on the trade links to its reference leg ({@link SeedData#withTradeLink}): without
-     * one the event is not sent.
+     * booking is OREO's. A triggered event on the trade needs them ({@link SeedData#withTradeLink}): a back-to-back
+     * trade's links to its reference leg, a single-leg one's sends no link; without them the event is not sent.
      */
     private void putStellaTrades(ObjectNode entry, String tradeId, String what) {
         String message;
