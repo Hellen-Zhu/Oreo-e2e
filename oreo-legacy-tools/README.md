@@ -1,7 +1,8 @@
 # oreo-legacy-tools
 
 Tools for the SIT seed of oreo-e2e (its `docs/sit-seed.md`): they take each seed case's dat file and request values
-from the case's Sample Trade, the trade of the seed Excel booked in the old system. They sit in the oreo-e2e
+from the case's Sample Trade, the trade of the seed Excel booked in the old system, and look up the trades Stella
+booked for OREO trades. They sit in the oreo-e2e
 repository in this folder of their own, apart from the E2E suite and its documents: the suite books what they write
 and knows nothing of them, and the folder works as well copied anywhere else. Python 3, standard library only (the
 Cortex export also needs `pywinauto`).
@@ -12,6 +13,7 @@ Cortex export also needs `pywinauto`).
 | Fetch the Sample Trades by trade ID from the old system's trade query, a back-to-back trade's package too | `legacy_trade_fetch.py` → `seed-response/` |
 | The fetched trades as the cases' request values, a payload per case, a report for MO and each case's own file; its `RULES` map each request field to the old system's (offline) | `legacy_trade_payload.py` → `seed-payloads/` |
 | The gaps its `--check` expects in the old system's trades, each with its why (committed) | `legacy_known_gaps.json` |
+| Print the trades Stella booked for OREO trades: Stella trade IDs, legs, package, a Kibana query | `stella_trades.py` |
 
 Everything they read or write but the scripts holds real trades, portfolios or the user's context: the trades file,
 the query template, the credentials, the responses, the payloads, the report and the seed Excel. They stay on the
@@ -230,6 +232,38 @@ as a table. The decided ones:
 
 A booking from the page with DevTools open shows, in its request, the field of each page control. That settles the
 rows whose field is to confirm or not known.
+
+## Stella trades of OREO trades
+
+The seed reads, once a trade is live, the trades Stella booked for it (oreo-e2e's `TradeApiClient.stellaTrades`) and
+its report shows them. `stella_trades.py` makes the same read for any OREO trade IDs, the ones the seed did not book
+(by hand, in the UI) or booked before it read Stella, and prints a line per trade, then Stella's trade IDs joined by
+commas and as a query of Kibana's Discover (`Trade_Id : <ID> or Trade_Id : <ID>`):
+
+```
+python stella_trades.py TRD-0001 TRD-0002
+python stella_trades.py --file stella-trades.txt
+python stella_trades.py
+```
+
+```
+TRD-0001  S1 (ReferenceLeg), S2 (BtbToRisk), S3 (RiskToBtb), package P1
+TRD-0002  S4
+TRD-0003  not acknowledged by Stella yet
+
+Stella trade IDs (4): S1,S2,S3,S4
+Kibana: Trade_Id : S1 or Trade_Id : S2 or Trade_Id : S3 or Trade_Id : S4
+```
+
+With no trade ID, it reads `stella-trades.txt` beside the script (OREO trade IDs, one per line or several separated
+by commas or spaces, `#` starts a comment; git-ignored, apart from the old system's `trades.txt`). It sends
+`GET <rest.base.url>/stella/request-messages?tradeId=<trade ID>` with the suite's headers (`X-User-Id` the maker's
+e-mail, a new `X-Request-Id`) and reads the answer as the suite does: each identifier of Stella's acknowledgements with
+a `trade_id`, once; one whose `success` is `false` is not a booking and goes to stderr. A change of that reading in
+oreo-e2e is one here. The URL and the e-mail come from the properties of the oreo-e2e checkout this folder is in
+(`--e2e <checkout>` for another): `genie.properties`, then `sit.properties` over it (`--env <env>`, `--properties
+<file>`); `--url` and `--user` win over them. A 429 is retried three times, after its `Retry-After` or 1, 2 and 4
+seconds; it exits 1 when a trade's read failed.
 
 ## Open
 

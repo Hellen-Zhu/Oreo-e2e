@@ -8,6 +8,7 @@
 **/seed-legacy/
 **/seed-dats/
 **/trades.txt
+**/stella-trades.txt
 **/tradesQuery.json
 **/api-log.txt
 **/fetch-log.csv

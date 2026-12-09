@@ -7,16 +7,19 @@ a new X-Request-Id) and the same reading of the answer. Each identifier of Stell
 one whose success is false is not, and goes to stderr. For trades the seed did not book (by hand, in the UI) or
 booked before it read Stella:
 
-    python bin/stella_trades.py TRD-0001 TRD-0002
-    python bin/stella_trades.py --file trades.txt
+    python stella_trades.py TRD-0001 TRD-0002
+    python stella_trades.py --file stella-trades.txt
+    python stella_trades.py
 
-A trades file holds trade IDs, one per line or several separated by commas or spaces; # starts a comment. Name it
-trades.txt: .gitignore keeps that name out of a commit wherever it is, and real trade IDs with it. Prints a line per
-trade, then Stella's trade IDs joined by commas and as a query of Kibana's Discover, as the seed report does.
+A trades file holds OREO trade IDs, one per line or several separated by commas or spaces; # starts a comment. With
+no trade ID and no --file, stella-trades.txt beside this script is read. It is not trades.txt, the Sample Trades of
+the old system (README.md); .gitignore keeps both out of a commit. Prints a line per trade, then Stella's trade IDs
+joined by commas and as a query of Kibana's Discover, as the seed report does.
 
-rest.base.url and oreo.user.maker.email are read as the suite reads them: src/test/resources/genie.properties, then
-the environment's file over it, sit.properties (--env <env> for <env>.properties, --properties <file> for another);
---url and --user win over both. A 429 is retried after its Retry-After (else 1, 2, 4 seconds), three times.
+rest.base.url and oreo.user.maker.email are read as the suite reads them, from the oreo-e2e checkout this folder is
+in (--e2e <checkout> for another): its src/test/resources/genie.properties, then the environment's file over it,
+sit.properties (--env <env> for <env>.properties, --properties <file> for another); --url and --user win over all.
+A 429 is retried after its Retry-After (else 1, 2, 4 seconds), three times.
 Python 3.9 or later, nothing to install. Exits 1 when a trade's read failed, 2 on a usage or settings error.
 """
 from __future__ import annotations
@@ -33,8 +36,10 @@ import uuid
 from pathlib import Path
 from typing import NamedTuple
 
-ROOT = Path(__file__).resolve().parent.parent
-RESOURCES = ROOT / "src" / "test" / "resources"
+HERE = Path(__file__).resolve().parent
+ENCLOSING = HERE.parent                                   # the oreo-e2e checkout this folder is in, when it is one
+E2E_RESOURCES = Path("src") / "test" / "resources"        # an oreo-e2e checkout's genie.properties and <env>.properties
+TRADES = HERE / "stella-trades.txt"                       # the OREO trade IDs to look up, by default; git-ignored
 STELLA_MESSAGES_PATH = "/stella/request-messages"
 USER_HEADER = "X-User-Id"
 REQUEST_ID_HEADER = "X-Request-Id"
@@ -76,26 +81,35 @@ def settings(args: argparse.Namespace) -> tuple[str, str]:
 
     :raises ValueError: when a file or a value is missing, or a value is still the placeholder (<host>)
     """
-    env_file = Path(args.properties) if args.properties else RESOURCES / f"{args.env}.properties"
+    files = [args.e2e / E2E_RESOURCES / "genie.properties"] if args.e2e else []
+    if args.properties:
+        files.append(Path(args.properties))
+    elif args.e2e:
+        files.append(args.e2e / E2E_RESOURCES / f"{args.env}.properties")
     values: dict[str, str] = {}
     if not args.url or not args.user:
-        for path in (RESOURCES / "genie.properties", env_file):
+        if not files:
+            raise ValueError("this folder is in no oreo-e2e checkout: pass --e2e <checkout>, --properties <file>,"
+                             " or --url and --user")
+        for path in files:
             if not path.is_file():
-                raise ValueError(f"no {path}: pass --env, --properties, or --url and --user")
+                raise ValueError(f"no {path}: pass --env, --e2e, --properties, or --url and --user")
             values.update(read_properties(path))
     url = args.url or values.get("rest.base.url", "")
     user = args.user or values.get("oreo.user.maker.email", "")
+    where = files[-1] if files else "a properties file"
     for name, value, option in (("rest.base.url", url, "--url"), ("oreo.user.maker.email", user, "--user")):
         if not value or "<" in value:
-            raise ValueError(f"no {name} (found '{value}'): set it in {env_file} or pass {option}")
+            raise ValueError(f"no {name} (found '{value}'): set it in {where} or pass {option}")
     return url.rstrip("/"), user
 
 
 def trade_ids(args: argparse.Namespace) -> list[str]:
-    """The trade IDs of the arguments, then of --file, each once, in order."""
+    """The trade IDs of the arguments, then of --file (TRADES when neither is given), each once, in order."""
     found = list(args.trade_ids)
-    if args.file:
-        for line in Path(args.file).read_text(encoding="utf-8-sig").splitlines():
+    file = Path(args.file) if args.file else TRADES if not found and TRADES.is_file() else None
+    if file:
+        for line in file.read_text(encoding="utf-8-sig").splitlines():
             found.extend(re.split(r"[\s,]+", line.split("#", 1)[0]))
     return list(dict.fromkeys(t.strip() for t in found if t.strip()))
 
@@ -175,7 +189,11 @@ def described(trades: list[StellaTrade]) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Print the trades Stella booked for OREO trades.")
     parser.add_argument("trade_ids", nargs="*", metavar="TRADE_ID", help="OREO trade IDs")
-    parser.add_argument("--file", help="a file of trade IDs: one per line, or separated by commas or spaces")
+    parser.add_argument("--file", help="a file of trade IDs: one per line, or separated by commas or spaces"
+                                       f" (default, with no trade ID: {TRADES.name} beside this script)")
+    enclosing = ENCLOSING if (ENCLOSING / E2E_RESOURCES / "genie.properties").is_file() else None
+    parser.add_argument("--e2e", type=Path, default=enclosing,
+                        help="the oreo-e2e checkout whose properties to read (default: the one this folder is in)")
     parser.add_argument("--env", default="sit", help="read src/test/resources/<env>.properties (default: sit)")
     parser.add_argument("--properties", help="the environment's properties file, in place of --env's")
     parser.add_argument("--url", help="the API's base URL, rest.base.url (e.g. http://<host>:<port>/api/v1)")
@@ -189,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as e:
         parser.error(str(e))
     if not ids:
-        parser.error("no trade ID: give them as arguments or with --file")
+        parser.error(f"no trade ID: give them as arguments, with --file, or in {TRADES.name} beside this script")
 
     width = max(len(t) for t in ids)
     stella_ids: list[str] = []
