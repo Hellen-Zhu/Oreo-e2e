@@ -1,0 +1,9 @@
+# stella_trades.py's settings. Its first run copies this file to stella-trades.local.properties beside it
+# (git-ignored): fill in that copy, never this file. It holds an environment address: never commit it.
+# A value still <placeholder>, or empty, is read from the environment variable of its name; --url and --user win.
+
+# The URL of OREO's GET .../stella/request-messages, without ?tradeId= (as Bruno calls it)
+STELLA_MESSAGES_URL=http://<oreo-host>:<api-port>/api/v1/stella/request-messages
+
+# The X-User-Id header: the e-mail the requests are made as (the seed's is the maker's)
+STELLA_USER_ID=<maker e-mail>

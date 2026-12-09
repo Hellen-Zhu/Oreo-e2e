@@ -1,0 +1,13 @@
+# legacy_trade_fetch.py's settings, from one query of the old system's blotter (DevTools, Network, Headers). Its first
+# run copies this file to legacy-fetch.local.properties beside it (git-ignored): fill in that copy, never this file.
+# Credentials and an environment address: never commit them.
+# A value still <placeholder>, or empty, is read from the environment variable of its name; --url wins over the URL.
+
+# The trade query's URL (the --url of the curl)
+LEGACY_QUERY_URL=<the URL of the blotter's trade query>
+
+# The accesstoken header; the script also sends it as the body's jwt
+LEGACY_ACCESS_TOKEN=<accesstoken header>
+
+# The x-csrf-token header
+LEGACY_CSRF_TOKEN=<x-csrf-token header>

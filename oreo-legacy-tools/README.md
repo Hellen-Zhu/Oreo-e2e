@@ -13,6 +13,7 @@ Cortex export also needs `pywinauto`).
 | Fetch the Sample Trades by trade ID from the old system's trade query, a back-to-back trade's package too | `legacy_trade_fetch.py` → `seed-response/` |
 | The fetched trades as the cases' request values, a payload per case, a report for MO and each case's own file; its `RULES` map each request field to the old system's (offline) | `legacy_trade_payload.py` → `seed-payloads/` |
 | The gaps its `--check` expects in the old system's trades, each with its why (committed) | `legacy_known_gaps.json` |
+| The settings to fill in, with `<placeholders>` (committed; the first run copies each to its `.local.properties`) | `*.local.properties.example` |
 | Print the trades Stella booked for OREO trades: Stella trade IDs, legs, package, a Kibana query | `stella_trades.py` → `stella-trades.csv` |
 
 Everything they read or write but the scripts holds real trades, portfolios or the user's context: the trades file,
@@ -67,12 +68,13 @@ one its blotter calls).
 
    First fill `LEGACY_QUERY_URL`, `LEGACY_ACCESS_TOKEN` and `LEGACY_CSRF_TOKEN` in `legacy-fetch.local.properties`
    beside the script (`--config` names another file), a `<key>=<value>` line each: the URL of one query of the old
-   system's blotter, its `accesstoken` and `x-csrf-token` headers. The first run writes the file with them empty.
-   They are credentials and an environment address: the file is git-ignored and the script holds no value, so a new
-   token is an edit of that file only and a pull never meets it. A key left empty is read from the environment
-   variable of its name (in PowerShell, `$env:LEGACY_ACCESS_TOKEN = "..."`); `--url` wins over the URL of both. The
-   template is the JSON of the `tradesQuery` form field of one query of the blotter (DevTools, Network, Payload),
-   beside the scripts too (`tradesQuery.json`, git-ignored): its `userContext` names the user.
+   system's blotter, its `accesstoken` and `x-csrf-token` headers. The first run copies the file from
+   `legacy-fetch.local.properties.example` (committed), whose values are `<placeholders>` to replace. They are
+   credentials and an environment address: the file is git-ignored and the script holds no value, so a new token is
+   an edit of that file only and a pull never meets it. A key left empty, or still a placeholder, is read from the
+   environment variable of its name (in PowerShell, `$env:LEGACY_ACCESS_TOKEN = "..."`); `--url` wins over the URL
+   of both. The template is the JSON of the `tradesQuery` form field of one query of the blotter (DevTools, Network,
+   Payload), beside the scripts too (`tradesQuery.json`, git-ignored): its `userContext` names the user.
    The script sets its `tradeId`, and its `userContext.authToken.jwt` to the access token; the headers `user` and
    `authtype` are its `authToken`'s `userId` and `authenticationType`. A trade with a `packageId` (a back-to-back
    leg's, or its own trade ID when it is the package's own trade) is queried again by `packageId` (set in the
@@ -275,8 +277,9 @@ by commas or spaces, `#` starts a comment; git-ignored, apart from the old syste
 First fill `STELLA_MESSAGES_URL` and `STELLA_USER_ID` in `stella-trades.local.properties` beside the script
 (`--config` names another file), a `<key>=<value>` line each: the URL of OREO's `GET .../stella/request-messages`,
 without `?tradeId=` (as Bruno calls it), and the e-mail the requests are made as, their `X-User-Id` (the seed's is the
-maker's). The first run writes the file with them empty. It holds an environment address: the file is git-ignored and
-the script holds no value. A key left empty is read from the environment variable of its name (in PowerShell,
+maker's). The first run copies the file from `stella-trades.local.properties.example` (committed), whose values are
+`<placeholders>` to replace. It holds an environment address: the file is git-ignored and the script holds no value.
+A key left empty, or still a placeholder, is read from the environment variable of its name (in PowerShell,
 `$env:STELLA_USER_ID = "..."`); `--url` and `--user` win over both.
 
 It sends `GET <STELLA_MESSAGES_URL>?tradeId=<trade ID>` with the headers the seed sends (`X-User-Id`, a new
@@ -301,7 +304,8 @@ seconds; it exits 1 when a trade's read failed.
 ## Rules of this folder
 
 - Never commit a server address, IP, account, token, company name, real trade ID, portfolio or any file the tools
-  read or write but `legacy_known_gaps.json`; tests and examples use made-up IDs.
+  read or write but `legacy_known_gaps.json` and the `*.local.properties.example` templates (`<placeholders>` only);
+  tests and examples use made-up IDs.
 - The procedure for an agent is the skill `generating-seed-legacy-payloads` (`.claude/skills/`); the rules live here
   and in `RULES`, never in the skill.
 - The E2E suite's documents (`docs/`, `CLAUDE.md`) do not describe these tools: their documents are this folder's.

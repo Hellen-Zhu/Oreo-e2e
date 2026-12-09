@@ -24,9 +24,10 @@ has none of them.
 
 Fill STELLA_MESSAGES_URL and STELLA_USER_ID in stella-trades.local.properties beside this script (--config names
 another file), a <key>=<value> line each: the URL of OREO's GET .../stella/request-messages, without ?tradeId= (as
-Bruno calls it), and the e-mail the requests are made as (the seed's is the maker's). The first run writes the file
-with them empty. It holds an environment address: the file is git-ignored (*.local.properties) and the script holds
-no value. A key left empty is read from the environment variable of its name; --url and --user win over both.
+Bruno calls it), and the e-mail the requests are made as (the seed's is the maker's). The first run copies it from
+stella-trades.local.properties.example (committed), whose values are <placeholders>. It holds an environment address:
+the file is git-ignored (*.local.properties) and the script holds no value. A key left empty, or still a placeholder,
+is read from the environment variable of its name; --url and --user win over both.
 A 429 is retried after its Retry-After (else 1, 2, 4 seconds), three times.
 Python 3.9 or later, nothing to install. Exits 1 when a trade's read failed, 2 on a usage or settings error.
 """
@@ -37,6 +38,7 @@ import csv
 import json
 import os
 import re
+import shutil
 import sys
 import time
 import urllib.error
@@ -48,6 +50,9 @@ from typing import NamedTuple
 
 HERE = Path(__file__).resolve().parent
 CONFIG = HERE / "stella-trades.local.properties"          # the URL and the user; git-ignored
+# CONFIG with <placeholders>, committed: the first run copies it to CONFIG
+EXAMPLE = HERE / "stella-trades.local.properties.example"
+PLACEHOLDER = re.compile(r"<[^<>]*>")                     # a value of EXAMPLE still to fill in
 TRADES = HERE / "stella-trades.txt"                       # the OREO trade IDs to look up, by default; git-ignored
 CSV = HERE / "stella-trades.csv"                          # what was found, a row per trade, by default; git-ignored
 # The CSV's columns: the trade ID, the Stella columns of oreo-e2e's seed report (SeedReport.STELLA_COLUMNS), and the
@@ -90,12 +95,16 @@ def read_config(file: Path) -> dict[str, str]:
 
 
 def write_config(file: Path) -> None:
-    """file with every setting empty, to fill."""
-    file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text("# stella_trades.py's settings. An environment address: git-ignored (*.local.properties), never"
-                    " commit it.\n# A key left empty is read from the environment variable of its name; --url and"
-                    " --user win over both.\n"
-                    + "".join(f"\n# {about}\n{name}=\n" for name, about in SETTINGS.items()), encoding="utf-8")
+    """file as EXAMPLE, its values placeholders to fill in (nothing when EXAMPLE is missing)."""
+    if EXAMPLE.is_file():
+        file.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(EXAMPLE, file)
+
+
+def filled(value: str | None) -> str:
+    """value, or "" while it is empty or still has a <placeholder> of EXAMPLE."""
+    value = (value or "").strip()
+    return "" if PLACEHOLDER.search(value) else value
 
 
 def trade_ids(args: argparse.Namespace) -> list[str]:
@@ -202,7 +211,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--user", help=f"the X-User-Id (else {USER_ENV} of the settings or of the environment)")
     parser.add_argument("--config", type=Path, default=CONFIG,
                         help=f"the URL and the user, {', '.join(SETTINGS)}=<value> lines (default: {CONFIG.name}"
-                             " beside this script, git-ignored; written with them empty when missing)")
+                             f" beside this script, git-ignored; copied from {EXAMPLE.name} when missing)")
     parser.add_argument("--csv", type=Path, default=CSV, help=f"where the rows go (default: {CSV.name} beside this"
                                                                " script)")
     parser.add_argument("--timeout", type=float, default=30.0, help="seconds per request (default: 30)")
@@ -213,14 +222,14 @@ def main(argv: list[str] | None = None) -> int:
         ids = trade_ids(args)
     except (OSError, ValueError) as e:
         parser.error(str(e))
-    setting = lambda name: (config.get(name) or os.environ.get(name, "")).strip()
-    url, user = (args.url or setting(URL_ENV)).strip().rstrip("/"), (args.user or setting(USER_ENV)).strip()
+    setting = lambda name: filled(config.get(name)) or filled(os.environ.get(name))
+    url, user = (filled(args.url) or setting(URL_ENV)).rstrip("/"), filled(args.user) or setting(USER_ENV)
     empty = [name for name, value in ((URL_ENV, url), (USER_ENV, user)) if not value]
     if empty:
         if not args.config.exists():
             write_config(args.config)
-        parser.error(f"fill {', '.join(empty)} in {args.config} (the URL of .../stella/request-messages and the"
-                     " X-User-Id e-mail), or set them in the environment")
+        parser.error(f"fill in {', '.join(empty)} in {args.config} (the URL of .../stella/request-messages and the"
+                     " X-User-Id e-mail), in place of its <placeholder>, or set them in the environment")
     if not ids:
         parser.error(f"no trade ID: give them as arguments, with --file, or in {TRADES.name} beside this script")
 
