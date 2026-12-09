@@ -1,8 +1,8 @@
 """Print the trades Stella booked for OREO trades: their Stella trade IDs, legs and back-to-back package.
 
-For each OREO trade ID, GET <rest.base.url>/stella/request-messages?tradeId=<trade ID> as the maker: the read the SIT
-seed makes once a trade is live (TradeApiClient.stellaTrades, docs/sit-seed.md), with the same headers (X-User-Id,
-a new X-Request-Id) and the same reading of the answer. Each identifier of Stella's acknowledgements
+For each OREO trade ID, GET <STELLA_MESSAGES_URL>?tradeId=<trade ID> as STELLA_USER_ID: the read oreo-e2e's SIT seed
+makes once a trade is live (its TradeApiClient.stellaTrades), with the same headers (X-User-Id, a new X-Request-Id)
+and the same reading of the answer. Each identifier of Stella's acknowledgements
 (data[].ack_history[].payload.identifiers[]) with a trade_id is a trade Stella booked, once, in the answer's order;
 one whose success is false is not, and goes to stderr. For trades the seed did not book (by hand, in the UI) or
 booked before it read Stella:
@@ -22,9 +22,11 @@ stellaTradeIds, stellaLegs and stellaPackageIds, joined by commas (a package onc
 failed; then kibanaQuery, its Stella trade IDs as the query of Kibana's Discover. A trade Stella has not acknowledged
 has none of them.
 
-rest.base.url and oreo.user.maker.email are read as the suite reads them, from the oreo-e2e checkout this folder is
-in (--e2e <checkout> for another): its src/test/resources/genie.properties, then the environment's file over it,
-sit.properties (--env <env> for <env>.properties, --properties <file> for another); --url and --user win over all.
+Fill STELLA_MESSAGES_URL and STELLA_USER_ID in stella-trades.local.properties beside this script (--config names
+another file), a <key>=<value> line each: the URL of OREO's GET .../stella/request-messages, without ?tradeId= (as
+Bruno calls it), and the e-mail the requests are made as (the seed's is the maker's). The first run writes the file
+with them empty. It holds an environment address: the file is git-ignored (*.local.properties) and the script holds
+no value. A key left empty is read from the environment variable of its name; --url and --user win over both.
 A 429 is retried after its Retry-After (else 1, 2, 4 seconds), three times.
 Python 3.9 or later, nothing to install. Exits 1 when a trade's read failed, 2 on a usage or settings error.
 """
@@ -33,6 +35,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
 import sys
 import time
@@ -44,14 +47,16 @@ from pathlib import Path
 from typing import NamedTuple
 
 HERE = Path(__file__).resolve().parent
-ENCLOSING = HERE.parent                                   # the oreo-e2e checkout this folder is in, when it is one
-E2E_RESOURCES = Path("src") / "test" / "resources"        # an oreo-e2e checkout's genie.properties and <env>.properties
+CONFIG = HERE / "stella-trades.local.properties"          # the URL and the user; git-ignored
 TRADES = HERE / "stella-trades.txt"                       # the OREO trade IDs to look up, by default; git-ignored
 CSV = HERE / "stella-trades.csv"                          # what was found, a row per trade, by default; git-ignored
 # The CSV's columns: the trade ID, the Stella columns of oreo-e2e's seed report (SeedReport.STELLA_COLUMNS), and the
 # trade's query of Kibana's Discover
 CSV_COLUMNS = ["tradeId", "stellaTradeIds", "stellaLegs", "stellaPackageIds", "stellaError", "kibanaQuery"]
-STELLA_MESSAGES_PATH = "/stella/request-messages"
+URL_ENV = "STELLA_MESSAGES_URL"
+USER_ENV = "STELLA_USER_ID"
+SETTINGS = {URL_ENV: "the URL of OREO's GET .../stella/request-messages, without ?tradeId= (as Bruno calls it)",
+            USER_ENV: "the X-User-Id header: the e-mail the requests are made as (the seed's is the maker's)"}
 USER_HEADER = "X-User-Id"
 REQUEST_ID_HEADER = "X-Request-Id"
 RETRIES = 3
@@ -64,55 +69,33 @@ class StellaTrade(NamedTuple):
     package_id: str
 
 
-def read_properties(path: Path) -> dict[str, str]:
-    """The keys and values of a Java properties file: comments (# or !), continued lines (\\) and escapes read."""
-    values: dict[str, str] = {}
-    pending = ""
-    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        line = pending + raw.lstrip()
-        if not pending and (not line or line[0] in "#!"):
+def read_config(file: Path) -> dict[str, str]:
+    """The settings of file, a KEY=value line each (# starts a comment line, quotes around a value are dropped);
+    none when it does not exist."""
+    if not file.is_file():
+        return {}
+    settings = {}
+    for n, line in enumerate(file.read_text(encoding="utf-8-sig").splitlines(), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
             continue
-        if (len(line) - len(line.rstrip("\\"))) % 2 == 1:
-            pending = line[:-1]
-            continue
-        pending = ""
-        match = re.match(r"((?:\\.|[^\\=:\s])+)\s*(?:[=:]\s*|\s+|$)(.*)", line)
-        if match:
-            values[unescape(match.group(1))] = unescape(match.group(2)).strip()
-    return values
+        name, sep, value = line.partition("=")
+        if not sep or name.strip() not in SETTINGS:
+            raise ValueError(f"{file}, line {n}: not <key>=<value> with a key of {', '.join(SETTINGS)}")
+        value = value.strip()
+        if len(value) > 1 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        settings[name.strip()] = value.strip()
+    return settings
 
 
-def unescape(text: str) -> str:
-    text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
-    return re.sub(r"\\(.)", lambda m: {"t": "\t", "n": "\n", "r": "\r", "f": "\f"}.get(m.group(1), m.group(1)), text)
-
-
-def settings(args: argparse.Namespace) -> tuple[str, str]:
-    """The API's base URL and the maker's e-mail: --url and --user, else the properties files.
-
-    :raises ValueError: when a file or a value is missing, or a value is still the placeholder (<host>)
-    """
-    files = [args.e2e / E2E_RESOURCES / "genie.properties"] if args.e2e else []
-    if args.properties:
-        files.append(Path(args.properties))
-    elif args.e2e:
-        files.append(args.e2e / E2E_RESOURCES / f"{args.env}.properties")
-    values: dict[str, str] = {}
-    if not args.url or not args.user:
-        if not files:
-            raise ValueError("this folder is in no oreo-e2e checkout: pass --e2e <checkout>, --properties <file>,"
-                             " or --url and --user")
-        for path in files:
-            if not path.is_file():
-                raise ValueError(f"no {path}: pass --env, --e2e, --properties, or --url and --user")
-            values.update(read_properties(path))
-    url = args.url or values.get("rest.base.url", "")
-    user = args.user or values.get("oreo.user.maker.email", "")
-    where = files[-1] if files else "a properties file"
-    for name, value, option in (("rest.base.url", url, "--url"), ("oreo.user.maker.email", user, "--user")):
-        if not value or "<" in value:
-            raise ValueError(f"no {name} (found '{value}'): set it in {where} or pass {option}")
-    return url.rstrip("/"), user
+def write_config(file: Path) -> None:
+    """file with every setting empty, to fill."""
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text("# stella_trades.py's settings. An environment address: git-ignored (*.local.properties), never"
+                    " commit it.\n# A key left empty is read from the environment variable of its name; --url and"
+                    " --user win over both.\n"
+                    + "".join(f"\n# {about}\n{name}=\n" for name, about in SETTINGS.items()), encoding="utf-8")
 
 
 def trade_ids(args: argparse.Namespace) -> list[str]:
@@ -163,9 +146,9 @@ def booked(success: object) -> bool:
     return True
 
 
-def read(base_url: str, user: str, trade_id: str, timeout: float) -> list[StellaTrade]:
+def read(messages_url: str, user: str, trade_id: str, timeout: float) -> list[StellaTrade]:
     """The trades Stella booked for OREO trade {trade_id}, read as {user}; a 429 is retried RETRIES times."""
-    url = f"{base_url}{STELLA_MESSAGES_PATH}?tradeId={urllib.parse.quote(trade_id, safe='')}"
+    url = f"{messages_url}{'&' if '?' in messages_url else '?'}tradeId={urllib.parse.quote(trade_id, safe='')}"
     for attempt in range(RETRIES + 1):
         request = urllib.request.Request(url, headers={
             USER_HEADER: user, REQUEST_ID_HEADER: str(uuid.uuid4()),
@@ -178,7 +161,7 @@ def read(base_url: str, user: str, trade_id: str, timeout: float) -> list[Stella
                 time.sleep(retry_after(e.headers.get("Retry-After"), 2 ** attempt))
                 continue
             body = e.read().decode("utf-8", errors="replace").strip()
-            raise RuntimeError(f"HTTP {e.code} {e.reason}" + (f": {body[:300]}" if body else "")) from None
+            raise RuntimeError(f"HTTP {e.code} {e.reason} from {url}" + (f": {body[:300]}" if body else "")) from None
         except urllib.error.URLError as e:
             raise RuntimeError(f"{url}: {e.reason}") from None
     raise AssertionError("unreachable")
@@ -214,23 +197,30 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("trade_ids", nargs="*", metavar="TRADE_ID", help="OREO trade IDs")
     parser.add_argument("--file", help="a file of trade IDs: one per line, or separated by commas or spaces"
                                        f" (default, with no trade ID: {TRADES.name} beside this script)")
-    enclosing = ENCLOSING if (ENCLOSING / E2E_RESOURCES / "genie.properties").is_file() else None
-    parser.add_argument("--e2e", type=Path, default=enclosing,
-                        help="the oreo-e2e checkout whose properties to read (default: the one this folder is in)")
-    parser.add_argument("--env", default="sit", help="read src/test/resources/<env>.properties (default: sit)")
-    parser.add_argument("--properties", help="the environment's properties file, in place of --env's")
-    parser.add_argument("--url", help="the API's base URL, rest.base.url (e.g. http://<host>:<port>/api/v1)")
-    parser.add_argument("--user", help="the X-User-Id, oreo.user.maker.email")
+    parser.add_argument("--url", help=f"the URL of .../stella/request-messages (else {URL_ENV} of the settings or of"
+                                      " the environment)")
+    parser.add_argument("--user", help=f"the X-User-Id (else {USER_ENV} of the settings or of the environment)")
+    parser.add_argument("--config", type=Path, default=CONFIG,
+                        help=f"the URL and the user, {', '.join(SETTINGS)}=<value> lines (default: {CONFIG.name}"
+                             " beside this script, git-ignored; written with them empty when missing)")
     parser.add_argument("--csv", type=Path, default=CSV, help=f"where the rows go (default: {CSV.name} beside this"
                                                                " script)")
     parser.add_argument("--timeout", type=float, default=30.0, help="seconds per request (default: 30)")
     args = parser.parse_args(argv)
 
     try:
+        config = read_config(args.config)
         ids = trade_ids(args)
-        base_url, user = settings(args)
     except (OSError, ValueError) as e:
         parser.error(str(e))
+    setting = lambda name: (config.get(name) or os.environ.get(name, "")).strip()
+    url, user = (args.url or setting(URL_ENV)).strip().rstrip("/"), (args.user or setting(USER_ENV)).strip()
+    empty = [name for name, value in ((URL_ENV, url), (USER_ENV, user)) if not value]
+    if empty:
+        if not args.config.exists():
+            write_config(args.config)
+        parser.error(f"fill {', '.join(empty)} in {args.config} (the URL of .../stella/request-messages and the"
+                     " X-User-Id e-mail), or set them in the environment")
     if not ids:
         parser.error(f"no trade ID: give them as arguments, with --file, or in {TRADES.name} beside this script")
 
@@ -248,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
         for trade_id in ids:
             trades: list[StellaTrade] = []
             try:
-                trades = read(base_url, user, trade_id, args.timeout)
+                trades = read(url, user, trade_id, args.timeout)
             except Exception as e:  # noqa: BLE001 - a trade's read failing is a line, not the end of the run
                 failed += 1
                 error = str(e)

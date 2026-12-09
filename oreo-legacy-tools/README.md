@@ -270,16 +270,20 @@ TRD-0003,,,,,
 ```
 
 With no trade ID, it reads `stella-trades.txt` beside the script (OREO trade IDs, one per line or several separated
-by commas or spaces, `#` starts a comment; git-ignored, apart from the old system's `trades.txt`). It sends
-`GET <rest.base.url>/stella/request-messages?tradeId=<trade ID>` with the suite's headers (`X-User-Id` the maker's
-e-mail, a new `X-Request-Id`) and reads the answer as the suite does: each identifier of Stella's acknowledgements with
-a `trade_id`, once; one whose `success` is `false` is not a booking and goes to stderr. A change of that reading in
-oreo-e2e is one here. The URL and the e-mail come from the properties of the oreo-e2e checkout this folder is in
-(`--e2e <checkout>` for another): `genie.properties`, then `sit.properties` over it (`--env <env>`, `--properties
-<file>`); `--url` and `--user` win over them. Those are the files the seed runs with on the company machine, so there
-is nothing to fill in; a copy without them (the public one has placeholders and no `sit.properties`) stops and names
-the value it lacks. A 429 is retried three times, after its `Retry-After` or 1, 2 and 4 seconds; it exits 1 when a
-trade's read failed.
+by commas or spaces, `#` starts a comment; git-ignored, apart from the old system's `trades.txt`).
+
+First fill `STELLA_MESSAGES_URL` and `STELLA_USER_ID` in `stella-trades.local.properties` beside the script
+(`--config` names another file), a `<key>=<value>` line each: the URL of OREO's `GET .../stella/request-messages`,
+without `?tradeId=` (as Bruno calls it), and the e-mail the requests are made as, their `X-User-Id` (the seed's is the
+maker's). The first run writes the file with them empty. It holds an environment address: the file is git-ignored and
+the script holds no value. A key left empty is read from the environment variable of its name (in PowerShell,
+`$env:STELLA_USER_ID = "..."`); `--url` and `--user` win over both.
+
+It sends `GET <STELLA_MESSAGES_URL>?tradeId=<trade ID>` with the headers the seed sends (`X-User-Id`, a new
+`X-Request-Id`) and reads the answer as the seed does (oreo-e2e's `TradeApiClient.stellaTrades`): each identifier of
+Stella's acknowledgements with a `trade_id`, once; one whose `success` is `false` is not a booking and goes to stderr.
+A change of that reading in oreo-e2e is one here. A 429 is retried three times, after its `Retry-After` or 1, 2 and 4
+seconds; it exits 1 when a trade's read failed.
 
 ## Open
 
