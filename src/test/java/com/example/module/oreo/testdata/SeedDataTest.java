@@ -278,7 +278,7 @@ public class SeedDataTest {
     }
 
     @Test
-    public void aTriggeredEventOnABackToBackTradeLinksItToTheReferenceLegStellaBooked() {
+    public void anEventWhoseRequestGivesALinkLinksABackToBackTradeToTheReferenceLegStellaBooked() {
         String request = """
                 {"eventType": "PortfolioReassignment", "tradeLinkIdsBySourceTradeId": {"TRD-OTHER": "S0"},
                  "data": [], "tradeIds": ["PLACEHOLDER"]}""";
@@ -318,6 +318,14 @@ public class SeedDataTest {
                 assertTrue(e.getMessage(), e.getMessage().contains("trade TRD-0001") && e.getMessage().contains(why));
             }
         });
+
+        // a request that gives no link is sent as it is: Stella is not asked, whatever the trade's line says
+        String unlinked = """
+                {"eventType": "PortfolioReassignment", "data": [], "tradeIds": ["PLACEHOLDER"]}""";
+        for (String line : List.of(entry.toString(), "{\"stellaTrades\": []}",
+                "{\"stellaError\": \"429 Too Many Requests\"}")) {
+            assertEquals(line, unlinked, SeedData.withTradeLink(unlinked, "TRD-0001", Json.parse(line)));
+        }
     }
 
     @Test

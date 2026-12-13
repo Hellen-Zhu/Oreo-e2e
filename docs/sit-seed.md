@@ -145,11 +145,13 @@ case sends of its own:
   is the body of the new trade every case of the event books, in every composition (with the setup's `byProduct`):
   one place, over the pair's `trades` entry, a case's own `setup` winning; none books the pair's. `dat` is the dat
   file of each of its cases that names none, in its composition's folder (`termination.dat`). It is sent to
-  `POST /trades/trigger-event`, its `tradeIds` replaced and, on a back-to-back trade, its
-  `tradeLinkIdsBySourceTradeId` set to `{"<trade ID>": "<Stella trade ID>"}`, the trade's `ReferenceLeg` in Stella
-  (below). A `${tradeId}` of the body is the new trade's ID (`docs/test-data.md`), filled in before the body is shown
-  and sent. The pair's composition must be registered, because the case data is per composition. An event has no
-  `via`, and none is named `amendment`: the catalog refuses both.
+  `POST /trades/trigger-event`, its `tradeIds` replaced and, when its request gives `tradeLinkIdsBySourceTradeId`
+  (the seed case's `eventRequest`, a placeholder: `{"PLACEHOLDER": "PLACEHOLDER"}`), that link decided by Stella
+  (below): `{"<trade ID>": "<Stella trade ID>"}`, the trade's `ReferenceLeg`, on a back-to-back trade, none on a
+  single-leg one. A request that gives none is sent without, and its trade's Stella read is only recorded. A
+  `${tradeId}` of the body is the new trade's ID (`docs/test-data.md`), filled in before the body is shown and sent.
+  The pair's composition must be registered, because the case data is per composition. An event has no `via`, and
+  none is named `amendment`: the catalog refuses both.
 - **`amendment`**: the amendment, not a lifecycle event: its own entry, step (`books an amendment ...`) and Outline
   (`@seed-amendment`). It is booked as an event is (`case`, `setup`, `dat`, the case's `eventRequest`, `eventSetup`),
   but sent as the trade's update, `POST /trades/<id>/update`, its task read from `msg`: no `tradeIds`, no link, no
@@ -172,10 +174,11 @@ case sends of its own:
   `"FX_TRF": { "extends": "seed-btb-trade-fx-trf" }`, a request only (no `extends`, no `byProduct`) giving
   `btbType`, `btbPortfolio` (the client's leg) and the risk legs' `portfolio_BookingEntityTradePortfolioName` and
   `riskPortfolio`, which win over `trade-create`'s (placeholders here, the SIT ones on the company copy). The dat file
-  is the single trade's. Whether a booking is back-to-back is Stella's answer (below), never the row's: a back-to-back
-  row whose trade Stella books single-leg sends no link, and its manifest line shows no package. A composition's
-  back-to-back events are its line in `seed-btb-event-trade`, its `seed-btb-trade-<composition>.json`, its rows and
-  their `cases` entries.
+  is the single trade's. Their case files give `tradeLinkIdsBySourceTradeId` (a placeholder; `SEED-EVENT-024`'s
+  only that), which asks for the link; the single-leg cases' give none. Whether a booking is back-to-back is Stella's
+  answer (below), never the row's: a back-to-back row whose trade Stella books single-leg sends no link, and its
+  manifest line shows no package. A composition's back-to-back events are its line in `seed-btb-event-trade`, its
+  `seed-btb-trade-<composition>.json`, its rows and their `cases` entries, and their case files.
 
 **A new product** is its Itradeable Type in `itradeableTypes` (when the composition is new), a row (next case ID,
 composition, product ID, taxonomy) in `seed_new_trades.feature`, plus its dat file in
@@ -244,11 +247,12 @@ ID>` on the API (`TradeApiClient.stellaTrades`): each identifier of Stella's ack
 (empty while Stella has not acknowledged the trade), to the scenario log and to the run's log. The read is not waited
 for, as a trade is found only once its downstream booking is back (`TradeApiClient.waitForStatus`), and never fails a
 booking: a read that fails goes to `stellaError`. An event case's are its trade's, read before the event is sent; a
-child trade's are not read. A triggered event is sent as they say (`SeedData.withTradeLink`), replacing any link its
-request gives: a back-to-back trade (one with a package) links to its `ReferenceLeg` (`tradeLinkIdsBySourceTradeId`),
-a single-leg one (none with a package) sends no link. When Stella named none of the trade's trades (not acknowledged
-yet, or the read failed), or no `ReferenceLeg` of a back-to-back one, the event is not sent and the case fails with
-the reason.
+child trade's are not read. A triggered event whose request gives `tradeLinkIdsBySourceTradeId` is sent as they say
+(`SeedData.withTradeLink`), replacing the request's: a back-to-back trade (one with a package) links to its
+`ReferenceLeg`, a single-leg one (none with a package) sends no link. When Stella named none of the trade's trades
+(not acknowledged yet, or the read failed), or no `ReferenceLeg` of a back-to-back one, that event is not sent and the
+case fails with the reason. An event whose request gives no link never asks: it is sent as it is, whatever Stella
+says.
 
 To rerun only the failed ones, use `--name` with their scenario names
 (`[SEED-TRADE-001]`, `[SEED-EVENT-004]`, `[SEED-STEPIN-001]`): the rerun is a run of

@@ -1,7 +1,10 @@
 {
-  "_comment": "SEED-EVENT-029 (remaining-party-partial, on a back-to-back TRF trade: catalog setup seed-btb-event-trade), as SEED-EVENT-006's on the single one: the booking UI's PartialNovationRemaining request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. tradeIds and tradeLinkIdsBySourceTradeId (the trade's ReferenceLeg in Stella) are set by the seed.",
+  "_comment": "SEED-EVENT-029 (remaining-party-partial, on a back-to-back TRF trade: catalog setup seed-btb-event-trade), as SEED-EVENT-006's on the single one: the booking UI's PartialNovationRemaining request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. tradeIds is set by the seed; tradeLinkIdsBySourceTradeId, a placeholder here, asks for the link: the seed sets it to the trade's ReferenceLeg in Stella (none on a single-leg trade).",
   "eventRequest": {
     "eventType": "PartialNovationRemaining",
+    "tradeLinkIdsBySourceTradeId": {
+      "PLACEHOLDER": "PLACEHOLDER"
+    },
     "effectiveFrom": "2026-08-03T10:47:26.000Z",
     "data": [
       {

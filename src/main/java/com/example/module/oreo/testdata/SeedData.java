@@ -60,9 +60,9 @@ import java.util.regex.Pattern;
  *   <li>An event row is a seed case too ({@code SEED-EVENT-001}): its event is booked with the request of an E2E
  *       case ({@code "case"}, the Outline's ID with {@code <product_type>}) on a new trade of the pair: one body for
  *       the test and the seed, sent to {@code POST /trades/trigger-event} (its {@code tradeIds} replaced, its
- *       {@link #TRADE_LINKS} set: {@link #withTradeLink}). The {@code amendment} is booked the same way, its own
- *       entry and step: not a lifecycle event, it is posted to the trade's update path. The pair's composition must
- *       be registered: the case's product. Its
+ *       {@link #TRADE_LINKS}, when the request gives one, decided by Stella: {@link #withTradeLink}). The
+ *       {@code amendment} is booked the same way, its own entry and step: not a lifecycle event, it is posted to the
+ *       trade's update path. The pair's composition must be registered: the case's product. Its
  *       {@code "setup"} is the body of the trade every case of the event books (over the pair's; a case's own
  *       {@code setup} wins), one place for all its compositions; the catalog's {@code eventSetup}, that of every
  *       event without one, one place for all the events. An event case books the dat file it names, else its
@@ -130,7 +130,8 @@ public final class SeedData {
     /**
      * The field of a lifecycle event's body ({@code POST /trades/trigger-event}) that links each of its back-to-back
      * trades to the trade Stella booked for it as its {@link #REFERENCE_LEG}: {@code {"<trade ID>": "<Stella trade
-     * ID>"}}; a single-leg trade's event sends none.
+     * ID>"}}; a single-leg trade's event sends none. Decided only when the event's request gives it
+     * ({@link #withTradeLink}).
      */
     public static final String TRADE_LINKS = "tradeLinkIdsBySourceTradeId";
     /** The leg of the trades Stella books for an OREO trade that the trade's events link to ({@link #TRADE_LINKS}). */
@@ -677,17 +678,20 @@ public final class SeedData {
     }
 
     /**
-     * {@code request}, a lifecycle event's body, as the event on trade {@code tradeId} is sent, from
-     * {@code entry}, the trade's manifest line: its {@code stellaTrades} ({@code tradeId}, {@code leg} and
-     * {@code packageId} each), read when the trade went live. A back-to-back trade, one with a {@code packageId}, gets
-     * its {@link #TRADE_LINKS} linking it to the trade Stella booked as its {@link #REFERENCE_LEG}; a single-leg trade,
-     * none with a package, sends none. Either replaces what the request gives (a link copied from another trade's).
+     * {@code request}, a lifecycle event's body, as the event on trade {@code tradeId} is sent. A request that gives no
+     * {@link #TRADE_LINKS} is sent as it is: Stella is not asked. One that gives it (its case data, any value: a
+     * placeholder) has it decided from {@code entry}, the trade's manifest line: its {@code stellaTrades}
+     * ({@code tradeId}, {@code leg} and {@code packageId} each), read when the trade went live. A back-to-back trade,
+     * one with a {@code packageId}, links to the trade Stella booked as its {@link #REFERENCE_LEG}; a single-leg trade,
+     * none with a package, sends no link. Either replaces the request's.
      *
-     * @throws IllegalStateException when Stella named none of the trade's trades (not acknowledged yet, or the read
-     *                               failed: {@code stellaError}), or a back-to-back trade's {@link #REFERENCE_LEG};
-     *                               the event is not sent
+     * @throws IllegalStateException when the request gives the link and Stella named none of the trade's trades (not
+     *                               acknowledged yet, or the read failed: {@code stellaError}), or a back-to-back
+     *                               trade's {@link #REFERENCE_LEG}; the event is not sent
      */
     public static String withTradeLink(String request, String tradeId, JsonNode entry) {
+        ObjectNode body = (ObjectNode) Json.parse(request);
+        if (!body.has(TRADE_LINKS)) return request;
         JsonNode stella = entry.path("stellaTrades");
         if (stella.isEmpty()) {
             String why = entry.hasNonNull("stellaError")
@@ -704,7 +708,6 @@ public final class SeedData {
                 link = trade.path("tradeId").asText("");
             }
         }
-        ObjectNode body = (ObjectNode) Json.parse(request);
         if (!backToBack) {
             body.remove(TRADE_LINKS);
             return Json.compact(body);
