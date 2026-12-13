@@ -55,31 +55,45 @@ public final class ResponseSuggestions {
     /** One plain value of a recording that looks dynamic: its concrete path, the rule, and why. */
     public record Finding(String path, String rule, String reason) {}
 
+    /** {@link #dynamicValues(JsonNode, JsonNode, String, Map)} for a case without {@code sort:} rules. */
+    public static List<Finding> dynamicValues(JsonNode actual, JsonNode previous, String request) {
+        return dynamicValues(actual, previous, request, Map.of());
+    }
+
     /**
      * The values of {@code actual} that look dynamic. {@code previous}: the committed recording of the same case,
      * {@code null} when there is none; a plain leaf that differs from it is dynamic whatever it looks like.
      * {@code request}: the case's request text, to say when a value is one the request sends. Placeholders are
-     * skipped: a rule already masks them.
+     * skipped: a rule already masks them. {@code rules}: the case's rules; in an array a {@code sort:} rule orders,
+     * an element is named by its first sort key ({@code tags[name=TransactionId].value}), not by its index.
      */
-    public static List<Finding> dynamicValues(JsonNode actual, JsonNode previous, String request) {
+    public static List<Finding> dynamicValues(JsonNode actual, JsonNode previous, String request,
+                                              Map<String, String> rules) {
         List<Finding> out = new ArrayList<>();
-        walk(actual, previous, "", request == null ? "" : request, out);
+        walk(actual, previous, "", request == null ? "" : request, rules, out);
         return out;
     }
 
-    private static void walk(JsonNode node, JsonNode previous, String at, String request, List<Finding> out) {
+    private static void walk(JsonNode node, JsonNode previous, String at, String request, Map<String, String> rules,
+                             List<Finding> out) {
         if (node.isObject()) {
             node.properties().forEach(e -> {
                 String step = ResponseMasker.render(List.of(e.getKey()));
                 walk(e.getValue(), previous == null ? null : previous.get(e.getKey()),
-                        at.isEmpty() ? step : at + "." + step, request, out);
+                        at.isEmpty() ? step : at + "." + step, request, rules, out);
             });
             return;
         }
         if (node.isArray()) {
+            String sort = rules.get(at);
+            String key = sort != null && sort.startsWith("sort:")
+                    ? sort.substring("sort:".length()).split(",")[0] : null;
             for (int i = 0; i < node.size(); i++) {
+                JsonNode name = key == null ? null : node.get(i).get(key);
+                String step = name != null && name.isValueNode() && !name.asText().contains("]")
+                        ? "[" + key + "=" + name.asText() + "]" : "[" + i + "]";
                 walk(node.get(i), previous == null || !previous.isArray() ? null : previous.get(i),
-                        at + "[" + i + "]", request, out);
+                        at + step, request, rules, out);
             }
             return;
         }
@@ -219,6 +233,12 @@ public final class ResponseSuggestions {
             return false;
         }
         if (!node.isArray()) return false;
+        if (step instanceof ResponseMasker.Select select) {
+            for (JsonNode element : node) {
+                if (ResponseMasker.selects(select, element) && has(element, steps, i + 1)) return true;
+            }
+            return false;
+        }
         if (ResponseMasker.isAny(step)) {
             for (JsonNode element : node) if (has(element, steps, i + 1)) return true;
             return false;

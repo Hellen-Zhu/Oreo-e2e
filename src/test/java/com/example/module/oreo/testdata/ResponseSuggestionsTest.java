@@ -118,4 +118,18 @@ public class ResponseSuggestionsTest {
         assertFalse(bases.getFirst().worthIt());
         assertNull(ResponseSuggestions.commonBase(bases));
     }
+
+    @Test
+    public void anElementOfASortedArrayIsNamedByItsFirstSortKey() {
+        List<ResponseSuggestions.Finding> found = ResponseSuggestions.dynamicValues(Json.parse("""
+                { "tags": [ { "name": "CVA", "value": "0" },
+                            { "name": "LAST_RISK_DATE", "value": "2027-10-18" } ] }"""), null, null,
+                Map.of("tags", "sort:name,group"));
+        assertEquals(List.of("tags[name=LAST_RISK_DATE].value"),
+                found.stream().map(ResponseSuggestions.Finding::path).toList());
+        assertTrue(ResponseSuggestions.has(Json.parse("{\"tags\":[{\"name\":\"LAST_RISK_DATE\",\"value\":\"x\"}]}"),
+                "tags[name=LAST_RISK_DATE].value"));
+        assertFalse(ResponseSuggestions.has(Json.parse("{\"tags\":[{\"name\":\"CVA\",\"value\":\"x\"}]}"),
+                "tags[name=LAST_RISK_DATE].value"));
+    }
 }

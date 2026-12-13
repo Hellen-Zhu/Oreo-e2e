@@ -93,7 +93,7 @@ public class ResponseMaskerTest {
     @Test
     public void pathsParseAndRenderBack() {
         for (String path : List.of("data.trade.udf[*].value", "data.fixings.*", "[0].id", "a.b[2][*]",
-                "data.fixings.*[0]")) {
+                "data.fixings.*[0]", "data.basic.tags[name=TransactionId].value")) {
             assertEquals(path, ResponseMasker.render(ResponseMasker.parsePath(path, "x")));
         }
         assertEquals("data.fixings.*", ResponseMasker.render(List.of("data", "fixings", "FX:EURSGD@[BFIX]-1500-JP TYO")));
@@ -277,7 +277,7 @@ public class ResponseMaskerTest {
 
     @Test
     public void requestPathNamesOneValue() {
-        for (String path : List.of("data[*].value", "data.*", "{basic}.dealDate")) {
+        for (String path : List.of("data[*].value", "data.*", "{basic}.dealDate", "data[key=settleDate].value")) {
             try {
                 ResponseMasker.checkRequestPath(path, "x");
                 fail(path);
@@ -285,5 +285,67 @@ public class ResponseMaskerTest {
                 assertTrue(e.getMessage(), e.getMessage().contains(path));
             }
         }
+    }
+
+    // ── sort: and [<key>=<value>] ────────────────────────────────────────────
+
+    private static final String TAGS_RUN_1 = """
+            {"tags":[{"group":"TS","name":"TransactionId","value":"u-1"},{"group":"FO","name":"CVA","value":"0"},
+                     {"group":"FO","name":"MIFID_EXE_TIME","value":"20260101120000"}]}""";
+    private static final String TAGS_RUN_2 = """
+            {"tags":[{"group":"FO","name":"MIFID_EXE_TIME","value":"20260101120500"},
+                     {"group":"FO","name":"CVA","value":"0"},
+                     {"group":"TS","name":"TransactionId","value":"u-2"}]}""";
+
+    private static Map<String, String> tagRules() {
+        return rules("tags", "sort:name,group", "tags[name=TransactionId].value", "type",
+                "tags[name=MIFID_EXE_TIME].value", "type");
+    }
+
+    @Test
+    public void sortRecordsTheArrayInOrderAndASelectorMasksOnlyItsElement() {
+        String masked = ResponseMasker.mask(TAGS_RUN_1, tagRules(), "x");
+        assertJson("""
+                {"tags":[{"group":"FO","name":"CVA","value":"0"},
+                         {"group":"FO","name":"MIFID_EXE_TIME","value":"${json-unit.any-string}"},
+                         {"group":"TS","name":"TransactionId","value":"${json-unit.any-string}"}]}""", masked);
+    }
+
+    @Test
+    public void anotherRunInAnotherOrderMatchesOnceOrdered() {
+        String masked = ResponseMasker.mask(TAGS_RUN_1, tagRules(), "x");
+        JsonAssert.assertJsonEquals(masked, ResponseMasker.order(TAGS_RUN_2, tagRules(), "x"));
+    }
+
+    @Test
+    public void aChangedNameStillFailsOnceOrdered() {
+        String masked = ResponseMasker.mask(TAGS_RUN_1, tagRules(), "x");
+        String renamed = TAGS_RUN_2.replace("\"CVA\"", "\"FVA\"");
+        try {
+            JsonAssert.assertJsonEquals(masked, ResponseMasker.order(renamed, tagRules(), "x"));
+            fail("a tag of another name passed");
+        } catch (AssertionError e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("CVA"));
+        }
+    }
+
+    @Test
+    public void orderWithoutASortRuleKeepsTheText() {
+        assertSame(TAGS_RUN_2, ResponseMasker.order(TAGS_RUN_2, rules("tags[0].value", "type"), "x"));
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void aSelectorThatMatchesNoElementFails() {
+        ResponseMasker.mask(TAGS_RUN_1, rules("tags[name=ORIGIN_ID].value", "type"), "x");
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void sortOfAnObjectFails() {
+        ResponseMasker.mask("{\"tags\":{\"a\":1}}", rules("tags", "sort:name"), "x");
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void sortWithoutKeysFails() {
+        ResponseMasker.mask(TAGS_RUN_1, rules("tags", "sort:"), "x");
     }
 }

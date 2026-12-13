@@ -58,7 +58,8 @@ final class Suggest {
             }
             JsonNode previous = committed.flatMap(c -> previous(c, id)).orElse(null);
             responses.put(id.raw(), actual);
-            findings.put(id.raw(), ResponseSuggestions.dynamicValues(actual, previous, data.request()));
+            findings.put(id.raw(), ResponseSuggestions.dynamicValues(actual, previous, data.request(),
+                    data.dynamicFields()));
             declaredBase.put(id.raw(), data.expectedBase());
         }
 

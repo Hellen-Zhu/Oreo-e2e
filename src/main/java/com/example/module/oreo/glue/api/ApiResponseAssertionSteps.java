@@ -109,9 +109,11 @@ public class ApiResponseAssertionSteps {
 
         ExpectedResponses.Resolved expected = recorded.get();
         log.info("[ApiResponseAssertionSteps] comparing the response of {} with {}", tcKey, expected.describe());
+        // the arrays a sort: rule orders, in the order the recording has them
+        String compared = ResponseMasker.order(actual, TestData.forCase(tcKey).dynamicFields(), tcKey);
         try {
-            JsonAssert.assertJsonEquals(ResponseMasker.fillVariables(expected.json(), actual, this::variable, tcKey),
-                    actual);
+            JsonAssert.assertJsonEquals(ResponseMasker.fillVariables(expected.json(), compared, this::variable, tcKey),
+                    compared);
         } catch (AssertionError e) {
             throw new AssertionError(e.getMessage() + "\nExpected file: " + expected.describe()
                     + "\nIf the change is intended, run again with OREO_EXPECTED=update, compact with"

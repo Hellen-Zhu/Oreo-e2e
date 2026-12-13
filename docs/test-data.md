@@ -239,9 +239,11 @@ recorded:
 | `regex:<pattern>` | the value matches the pattern |
 | `var:<name>` | the value equals the scenario variable `<name>` of this run (`createdTradeId`, stored by `a live '<product_type>' trade is created via api`) |
 | `request:<path>` | the value equals what this run's request has at `<path>`: a date the request gives as `${date:T+1}`, an amount given as a share |
+| `sort:<key>[,<key>...]` | everything: masks nothing, puts an array's elements in the order of those keys' values (as text) in the recording and in the response compared with it; for an array whose order changes from run to run |
 | `ignore` | nothing; only when the others cannot work |
 
-A path is keys joined by `.`, `[n]` for one array element, `[*]` for all. `*` as a key is every
+A path is keys joined by `.`, `[n]` for one array element, `[*]` for all, `[<key>=<value>]` for the elements whose
+`<key>` is `<value>` (`{basic}.tags[name=TransactionId].value`: one tag, wherever it is). `*` as a key is every
 value of an object, for keys that change per product or that a path cannot name (`FX:EURSGD@[BFIX]-1500-JP TYO`):
 `"data.fixings.*": "type"` checks that each fixing is an array while every key stays in the file, compared exactly. A rule whose path is not in the response fails the recording, so rules are written after a run
 shows what changes (`suggest <event>`), never guessed; the exception is a new field the requirement says is dynamic
@@ -390,7 +392,9 @@ neither the parts' paths nor rules.
   "sharedFragments": { "basic": "live/basic/<product_type>", "instrument": "instrument/<product_type>" },
   "dynamicFields": { "{basic}.auditTimestamp": "type", "{basic}.tradeDate": "type", ...,
                      "{basic}.sourceSystemLinkId": "type", "{basic}.tradeEvent_EventId": "type",
-                     "{basic}.tags": "type-tree" } },
+                     "{basic}.tags": "sort:name,group", "{basic}.tags[name=TransactionId].value": "type",
+                     "{basic}.tags[name=ORIGIN_ID].value": "type",
+                     "{basic}.tags[name=MIFID_EXE_TIME].value": "type" } },
 "retrieved-trade": {
   "sharedFragments": { "basic": "data.trade.basic", "instrument": "data.trade.instrument" },
   "dynamicFields": { "data.trade.id": "type", "data.trade.trace[*].timestamp": "type",
@@ -401,17 +405,23 @@ neither the parts' paths nor rules.
 
 A value the downstream booking makes per run is a rule of `live-trade-parts`, written against the part, read from
 retrieved Live trades: its timestamps (`auditTimestamp`, `effectiveDateTime`, `executionDateTime`) and dates
-(`tradeDate`, `maturityDate`, `productCommon_PremiumPaymentDate`), the downstream booking's link and event IDs
-(`sourceSystemLinkId`, `tradeEvent_EventId`) and its tags (`"{basic}.tags": "type-tree"`): their values are the run's,
-and two runs of one product listed them in another order, so only their number and types are checked. The instrument's
-rules are not inherited from `trade_creation`: a product whose instrument has values of the run masks them in the
-event's `byProduct`, as `{instrument}.<path>`. A value outside the parts is `retrieved-trade`'s when every retrieved
-trade has it: the trade ID, each trace entry's `timestamp`, `traceId`, `comments` and `metadata.effectiveTimestamp`
-(`[*]` skips an entry without the key; the entries' action, category, type and user stay checked) and the Cortex trace,
-checked by its structure. What only some products have is the event's `byProduct`'s: a premium's cashflow
-(`"data.trade.cashflows[*].id"`, `"data.trade.cashflows[*].settleDate"`), `tradeDetailsSchedule` or
-`tradeDetailsSchedulePayoffs`. A rule must match: a shared one a product's response lacks is set to `null` for it. A new
-one comes from `suggest <event>` after a recording, never guessed.
+(`tradeDate`, `maturityDate`, `productCommon_PremiumPaymentDate`) and the downstream booking's link and event IDs
+(`sourceSystemLinkId`, `tradeEvent_EventId`). Its tags stay checked one by one (name, group, type and value), but two
+runs of one product listed them in another order: `"{basic}.tags": "sort:name,group"` keeps them in the order of their
+names, in the recording and in the response compared with it, and a tag whose value is the run's is masked by its name,
+wherever it is: `"{basic}.tags[name=MIFID_EXE_TIME].value": "type"`. A failure names the tag by its place in that order
+(`tags[7].value`); the recording shows which tag it is. Each product compares its own tags with its own recording, so
+products may have other tags: the block masks only those every Live trade has (`TransactionId`, `ORIGIN_ID`,
+`MIFID_EXE_TIME`), a product's own goes to the event's `byProduct` (`trade_creation_approval`'s `FX_TRF`: the tags that
+repeat its dates), and `suggest` names them so. The instrument's rules are not inherited from `trade_creation`: a
+product whose instrument has values of the run masks them in the event's `byProduct`, as `{instrument}.<path>`. A value
+outside the parts is `retrieved-trade`'s when every retrieved trade has it: the trade ID, each trace entry's
+`timestamp`, `traceId`, `comments` and `metadata.effectiveTimestamp` (`[*]` skips an entry without the key; the entries'
+action, category, type and user stay checked) and the Cortex trace, checked by its structure. What only some products
+have is the event's `byProduct`'s: a premium's cashflow (`"data.trade.cashflows[*].id"`,
+`"data.trade.cashflows[*].settleDate"`), `tradeDetailsSchedule` or `tradeDetailsSchedulePayoffs`. A rule must match: a
+shared one a product's response lacks is set to `null` for it. A new one comes from `suggest <event>` after a recording,
+never guessed.
 
 A part with a file and no path, or a path and no file, is a load error. `null` removes one part (`{ "instrument":
 null }`: file, path and rules) or every part (`"sharedFragments": null`): a case whose response does not hold the
@@ -586,16 +596,17 @@ argument whole.
 
 `suggest` is for the step between a recording and `compact`: the data is written by a person, from what it prints.
 
-1. **`dynamicFields`.** A plain value (not yet a placeholder) is reported when it looks generated: a date or
-   date-time, a UUID, an ID such as `CHK-12345` or `TRD0001234`, a hex trace ID, an epoch time (rule `type`), or a
-   text that holds one (rule `regex:` with the rest of the text kept literally, `.*` for the generated part). Stronger
-   evidence: a value that changed since the committed recording of the same case, whatever it looks like, so a
-   re-recording (`OREO_EXPECTED=update`, not committed) followed by `suggest` finds the values a pattern misses. Each
-   rule is placed in the narrowest layer that covers it: `defaults` when every case with the path has it and every
-   product has such a case, `byProduct.<P>` when every case of P has it, otherwise the case's row; an array index
-   found in several elements becomes `[*]`. Judge each: a date the request fixes (the note says when the request sends
-   the value) is not dynamic; the ID this scenario created is better `var:createdTradeId`; a value that differs per
-   product is data. A rejected case without a `defaults` path needs `"dynamicFields": null` in its row.
+1. **`dynamicFields`.** A plain value (not yet a placeholder) is reported when it looks generated: a date or date-time,
+   a UUID, an ID such as `CHK-12345` or `TRD0001234`, a hex trace ID, an epoch time (rule `type`), or a text that holds
+   one (rule `regex:` with the rest of the text kept literally, `.*` for the generated part). Stronger evidence: a value
+   that changed since the committed recording of the same case, whatever it looks like, so a re-recording
+   (`OREO_EXPECTED=update`, not committed) followed by `suggest` finds the values a pattern misses. Each rule is placed
+   in the narrowest layer that covers it: `defaults` when every case with the path has it and every product has such a
+   case, `byProduct.<P>` when every case of P has it, otherwise the case's row; an array index found in several elements
+   becomes `[*]`. In an array a `sort:` rule orders, an element is named by its first sort key
+   (`tags[name=LAST_RISK_DATE].value`), not by its index. Judge each: a date the request fixes (the note says when the
+   request sends the value) is not dynamic; the ID this scenario created is better `var:createdTradeId`; a value that
+   differs per product is data. A rejected case without a `defaults` path needs `"dynamicFields": null` in its row.
 2. **`expectedBase`.** Per product with two recorded cases or more, every case is tried as the base of the others,
    each written as its patch or in full, whichever is shorter (in full: `"expectedBase": null` in its row), and the
    characters left are

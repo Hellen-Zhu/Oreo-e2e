@@ -107,7 +107,7 @@ final class ExpectedFileChecks {
                     result.errors.add(label + ": " + e.getMessage());
                     continue;
                 }
-                ruleSteps.add(steps);
+                if (!rule.getValue().startsWith("sort:")) ruleSteps.add(steps); // orders, masks nothing
                 List<Hit> hits = new ArrayList<>();
                 select(file, steps, 0, "", hits);
                 if (hits.isEmpty()) {
@@ -176,6 +176,14 @@ final class ExpectedFileChecks {
                     select(node.get(key), steps, i + 1, at + keyStep(at, key), out);
                 }
             }
+        } else if (step instanceof ResponseMasker.Select selector) {
+            if (node.isArray()) {
+                for (int n = 0; n < node.size(); n++) {
+                    if (ResponseMasker.selects(selector, node.get(n))) {
+                        select(node.get(n), steps, i + 1, at + "[" + n + "]", out);
+                    }
+                }
+            }
         } else if (node.isArray()) {
             int from = ResponseMasker.isAny(step) ? 0 : (Integer) step;
             int to = ResponseMasker.isAny(step) ? node.size() : Math.min(from + 1, node.size());
@@ -195,6 +203,14 @@ final class ExpectedFileChecks {
         String at = " (at " + hit.path() + ")";
         if (hit.underPlaceholder()) {
             warnings.add(label + ": under the placeholder " + value.asText() + at + "; record again");
+            return;
+        }
+        if (rule.startsWith("sort:")) {
+            if (!value.isArray()) {
+                errors.add(label + at + ": sort applies to an array, the file has " + Json.compact(value));
+            } else if (!ResponseMasker.inOrder(value, rule, label)) {
+                errors.add(label + at + ": the array is not in this order; record again");
+            }
             return;
         }
         if (rule.equals("type")) {
@@ -224,7 +240,8 @@ final class ExpectedFileChecks {
                 errors.add(label + ": leaves without a placeholder " + plain + "; record again");
             }
         } else {
-            errors.add(label + ": unknown rule (type, type-tree, regex:<pattern>, var:<name>, request:<path>, ignore)");
+            errors.add(label + ": unknown rule (type, type-tree, regex:<pattern>, var:<name>, request:<path>,"
+                    + " sort:<keys>, ignore)");
         }
     }
 
@@ -278,15 +295,19 @@ final class ExpectedFileChecks {
         for (int i = 0; i < prefix.size(); i++) {
             Object a = prefix.get(i);
             Object b = path.get(i);
-            boolean index = (a instanceof Integer || ResponseMasker.isAny(a))
-                    && (b instanceof Integer || ResponseMasker.isAny(b));
+            boolean index = isIndex(a) && isIndex(b);
             boolean key = (a instanceof String || ResponseMasker.isAnyKey(a))
                     && (b instanceof String || ResponseMasker.isAnyKey(b));
-            boolean same = a.equals(b) || (index && (ResponseMasker.isAny(a) || ResponseMasker.isAny(b)))
+            boolean same = a.equals(b) || (index && (!(a instanceof Integer) || !(b instanceof Integer)))
                     || (key && (ResponseMasker.isAnyKey(a) || ResponseMasker.isAnyKey(b)));
             if (!same) return false;
         }
         return true;
+    }
+
+    /** An array step: an index, {@code [*]} or {@code [<key>=<value>]} (which may be any index). */
+    private static boolean isIndex(Object step) {
+        return step instanceof Integer || ResponseMasker.isAny(step) || step instanceof ResponseMasker.Select;
     }
 
     private static String render(List<Object> path) {

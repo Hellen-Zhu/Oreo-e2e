@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.TextNode;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -31,11 +32,16 @@ import java.util.regex.PatternSyntaxException;
  *   <tr><td>{@code request:<path>}</td><td>{@code ${request:<path>}}; the actual value must be the value the request of
  *       the run has at {@code <path>} (a {@code ${date:T+1}} as it was resolved), put in again by
  *       {@link #fillVariables}; see {@link #requestValue}</td></tr>
+ *   <tr><td>{@code sort:<key>[,<key>...]}</td><td>nothing is masked: the array's elements are put in the order of
+ *       those keys' values (as text, the first key first), before the other rules apply and, by {@link #order}, in the
+ *       actual response before the comparison; for an array whose order changes from run to run while its elements
+ *       stay checked</td></tr>
  * </table>
  *
- * A path is keys joined by {@code .}, with {@code [n]} for one array element and {@code [*]} for every element;
- * {@code *} as a key is every value of an object, {@code data.fixings.*} (also for keys a path cannot name, such as
- * {@code FX:EURSGD@[BFIX]-1500-JP TYO}).
+ * A path is keys joined by {@code .}, with {@code [n]} for one array element, {@code [*]} for every element and
+ * {@code [<key>=<value>]} for every element that is an object whose {@code <key>} is {@code <value>} as text
+ * ({@code tags[name=TransactionId].value}); {@code *} as a key is every value of an object, {@code data.fixings.*}
+ * (also for keys a path cannot name, such as {@code FX:EURSGD@[BFIX]-1500-JP TYO}).
  */
 public final class ResponseMasker {
 
@@ -53,8 +59,13 @@ public final class ResponseMasker {
     private static final Pattern PLAIN_KEY = Pattern.compile("[^.\\[\\]]+");
     private static final Pattern VAR_NAME = Pattern.compile("[A-Za-z][A-Za-z0-9_.-]*");
     private static final Pattern VAR = Pattern.compile("\\$\\{(?:var:(" + VAR_NAME.pattern() + ")|request:([^}]+))}");
+    private static final Pattern SELECT = Pattern.compile("([A-Za-z0-9_-]+)=([^\\]]+)");
+    private static final String SORT = "sort:";
     private static final Object ANY = new Object();
     private static final Object ANY_KEY = new Object();
+
+    /** The {@code [<key>=<value>]} step of a parsed path: every element whose {@code key} is {@code value}. */
+    public record Select(String key, String value) {}
 
     private ResponseMasker() {}
 
@@ -77,13 +88,98 @@ public final class ResponseMasker {
             throw new IllegalStateException("[ResponseMasker] the response of " + caseLabel + " is not JSON: "
                     + e.getMessage(), e);
         }
+        actual = sorted(actual, rules, caseLabel);
         JsonNode masked = actual.deepCopy();
         if (rules != null) {
             for (Map.Entry<String, String> rule : rules.entrySet()) {
+                if (isSort(rule.getValue())) continue;
                 masked = apply(actual, masked, rule.getKey(), rule.getValue(), variables, caseLabel);
             }
         }
         return Json.pretty(masked);
+    }
+
+    /**
+     * {@code actualJson} with the arrays its {@code sort:} rules name in that order, as {@link #mask} records them:
+     * the response compared with the recording. {@code actualJson} itself when no rule sorts.
+     */
+    public static String order(String actualJson, Map<String, String> rules, String caseLabel) {
+        if (rules == null || rules.values().stream().noneMatch(ResponseMasker::isSort)) return actualJson;
+        JsonNode actual;
+        try {
+            actual = Json.parse(actualJson);
+        } catch (IllegalStateException e) {
+            return actualJson;
+        }
+        return Json.pretty(sorted(actual, rules, caseLabel));
+    }
+
+    private static boolean isSort(String rule) {
+        return rule != null && rule.startsWith(SORT);
+    }
+
+    /** {@code root} with every array a {@code sort:} rule names in the order of that rule's keys. */
+    private static JsonNode sorted(JsonNode root, Map<String, String> rules, String caseLabel) {
+        if (rules == null) return root;
+        JsonNode out = root;
+        for (Map.Entry<String, String> rule : rules.entrySet()) {
+            if (!isSort(rule.getValue())) continue;
+            String path = rule.getKey();
+            String where = "rule " + path + " = " + rule.getValue() + " in the response of " + caseLabel;
+            List<String> keys = sortKeys(rule.getValue(), where);
+            List<List<Object>> targets = new ArrayList<>();
+            collect(out, parsePath(path, caseLabel), 0, new ArrayList<>(), targets);
+            if (targets.isEmpty()) throw matchesNothing(path, caseLabel);
+            for (List<Object> target : targets) {
+                JsonNode value = at(out, target);
+                if (!value.isArray()) {
+                    throw new IllegalStateException("[ResponseMasker] " + where + ": sort applies to an array,"
+                            + " the value is " + Json.compact(value));
+                }
+                List<JsonNode> elements = new ArrayList<>();
+                value.forEach(elements::add);
+                elements.sort(byKeys(keys));
+                ArrayNode ordered = Json.MAPPER.createArrayNode();
+                elements.forEach(ordered::add);
+                out = set(out, target, ordered);
+            }
+        }
+        return out;
+    }
+
+    /** The keys of a {@code sort:} rule; fails unless they are keys joined by {@code ,}. */
+    private static List<String> sortKeys(String rule, String where) {
+        List<String> keys = List.of(rule.substring(SORT.length()).split(",", -1));
+        if (keys.stream().anyMatch(key -> !PLAIN_KEY.matcher(key).matches() || key.equals("*"))) {
+            throw new IllegalStateException("[ResponseMasker] " + where + ": a sort rule is sort:<key>[,<key>...],"
+                    + " the keys of the elements to order them by");
+        }
+        return keys;
+    }
+
+    /** {@code true} when {@code array}'s elements are in the order the {@code sort:} rule {@code rule} puts them. */
+    public static boolean inOrder(JsonNode array, String rule, String where) {
+        Comparator<JsonNode> order = byKeys(sortKeys(rule, where));
+        for (int i = 1; i < array.size(); i++) {
+            if (order.compare(array.get(i - 1), array.get(i)) > 0) return false;
+        }
+        return true;
+    }
+
+    /** Elements compared by the text of each key in turn (a missing key is empty text); equal ones keep their order. */
+    private static Comparator<JsonNode> byKeys(List<String> keys) {
+        return (a, b) -> {
+            for (String key : keys) {
+                int c = a.path(key).asText("").compareTo(b.path(key).asText(""));
+                if (c != 0) return c;
+            }
+            return 0;
+        };
+    }
+
+    private static IllegalStateException matchesNothing(String path, String caseLabel) {
+        return new IllegalStateException("[ResponseMasker] rule " + path + " matches nothing in the response of "
+                + caseLabel + " (a typo, or a rule this case should not inherit: set it to null for the case)");
     }
 
     private static JsonNode apply(JsonNode actual, JsonNode masked, String path, String rule,
@@ -91,10 +187,7 @@ public final class ResponseMasker {
         List<Object> steps = parsePath(path, caseLabel);
         List<List<Object>> targets = new ArrayList<>();
         collect(actual, steps, 0, new ArrayList<>(), targets);
-        if (targets.isEmpty()) {
-            throw new IllegalStateException("[ResponseMasker] rule " + path + " matches nothing in the response of "
-                    + caseLabel + " (a typo, or a rule this case should not inherit: set it to null for the case)");
-        }
+        if (targets.isEmpty()) throw matchesNothing(path, caseLabel);
         for (List<Object> target : targets) {
             JsonNode value = at(actual, target);
             JsonNode replacement = replacement(value, path, rule, variables, caseLabel);
@@ -108,7 +201,7 @@ public final class ResponseMasker {
         String where = "rule " + path + " = " + rule + " in the response of " + caseLabel;
         if (rule == null) {
             throw new IllegalStateException("[ResponseMasker] " + where + ": a rule is type, type-tree, regex:<pattern>,"
-                    + " var:<name>, request:<path> or ignore");
+                    + " var:<name>, request:<path>, sort:<keys> or ignore");
         }
         if (rule.equals("type")) {
             if (value.isArray()) {
@@ -185,7 +278,7 @@ public final class ResponseMasker {
             return TextNode.valueOf(REQUEST_START + requestPath + "}");
         }
         throw new IllegalStateException("[ResponseMasker] " + where + ": unknown rule; a rule is type, type-tree,"
-                + " regex:<pattern>, var:<name>, request:<path> or ignore");
+                + " regex:<pattern>, var:<name>, request:<path>, sort:<keys> or ignore");
     }
 
     /** The same text, or the same number ({@code 35000} = {@code "35000.00"}). */
@@ -210,9 +303,9 @@ public final class ResponseMasker {
                     + " data.settleDate)");
         }
         for (Object step : parsePath(path, caseLabel)) {
-            if (isAny(step) || isAnyKey(step)) {
+            if (isAny(step) || isAnyKey(step) || step instanceof Select) {
                 throw new IllegalStateException("[ResponseMasker] request path '" + path + "' of " + caseLabel
-                        + " names several values; it names one (no * or [*])");
+                        + " names several values; it names one (no *, [*] or [<key>=<value>])");
             }
         }
     }
@@ -342,7 +435,8 @@ public final class ResponseMasker {
 
     /**
      * {@code data.trade.udf[*].value} -> {@code ["data", "trade", "udf", ANY, "value"]}: keys as String, indexes as
-     * Integer, {@code [*]} as a value {@link #isAny} accepts, the key {@code *} as one {@link #isAnyKey} accepts.
+     * Integer, {@code [*]} as a value {@link #isAny} accepts, the key {@code *} as one {@link #isAnyKey} accepts,
+     * {@code [name=X]} as a {@link Select}.
      */
     public static List<Object> parsePath(String path, String caseLabel) {
         if (path == null || path.isEmpty()) {
@@ -373,10 +467,13 @@ public final class ResponseMasker {
             } else if (path.charAt(i) == '[') {
                 int end = path.indexOf(']', i);
                 String index = end < 0 ? "" : path.substring(i + 1, end);
+                Matcher select = SELECT.matcher(index);
                 if (index.equals("*")) {
                     steps.add(ANY);
                 } else if (index.matches("\\d+")) {
                     steps.add(Integer.valueOf(index));
+                } else if (select.matches()) {
+                    steps.add(new Select(select.group(1), select.group(2)));
                 } else {
                     throw badPath(path, caseLabel);
                 }
@@ -390,7 +487,8 @@ public final class ResponseMasker {
 
     private static IllegalStateException badPath(String path, String caseLabel) {
         return new IllegalStateException("[ResponseMasker] rule path '" + path + "' of " + caseLabel
-                + " is not keys joined by '.' (* for every value of an object), with [n] or [*] for array elements");
+                + " is not keys joined by '.' (* for every value of an object), with [n], [*] or [<key>=<value>] for"
+                + " array elements");
     }
 
     /**
@@ -404,6 +502,8 @@ public final class ResponseMasker {
                 out.append(out.isEmpty() ? "" : ".").append(PLAIN_KEY.matcher(key).matches() ? key : "*");
             } else if (isAnyKey(step)) {
                 out.append(out.isEmpty() ? "*" : ".*");
+            } else if (step instanceof Select select) {
+                out.append('[').append(select.key()).append('=').append(select.value()).append(']');
             } else {
                 out.append('[').append(isAny(step) ? "*" : step).append(']');
             }
@@ -432,6 +532,16 @@ public final class ResponseMasker {
                     at.removeLast();
                 }
             }
+        } else if (step instanceof Select select) {
+            if (node.isArray()) {
+                for (int n = 0; n < node.size(); n++) {
+                    if (selects(select, node.get(n))) {
+                        at.add(n);
+                        collect(node.get(n), steps, i + 1, at, out);
+                        at.removeLast();
+                    }
+                }
+            }
         } else if (node.isArray()) {
             int from = step == ANY ? 0 : (Integer) step;
             int to = step == ANY ? node.size() : Math.min(from + 1, node.size());
@@ -441,6 +551,12 @@ public final class ResponseMasker {
                 at.removeLast();
             }
         }
+    }
+
+    /** {@code true} when {@code element} is an object whose {@code select.key()} is {@code select.value()} as text. */
+    public static boolean selects(Select select, JsonNode element) {
+        JsonNode value = element.isObject() ? element.get(select.key()) : null;
+        return value != null && value.isValueNode() && value.asText().equals(select.value());
     }
 
     private static JsonNode at(JsonNode root, List<Object> path) {
