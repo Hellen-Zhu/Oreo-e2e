@@ -15,10 +15,10 @@
       }
     },
     "live-trade-parts": {
-      "_comment": "The basic and instrument parts of a trade once approved and booked downstream, as GET /trades/<id> returns it (retrieved-trade): not the submitted trade's (trade-response-parts), as the downstream booking adds tags and fields and drops others. Kept apart, once per product in expected/_shared/live/<part>/<product_type>, taken from the approval's recording (sharedSources), and its own rules, written against the part as in trade-response-parts. The rules are the values a Live trade's basic has per run, read from a retrieved Live trade: its timestamps and dates, the downstream booking's link and event IDs, and each tag's value (the tags' names, groups and types stay checked; a product whose order of tags varies sets {basic}.tags to type-tree instead). A positive row names it before retrieved-trade, which gives the paths: \"use\": [\"live-trade-parts\", \"retrieved-trade\"]",
+      "_comment": "The parts of a trade once approved and booked downstream, as GET /trades/<id> returns it (retrieved-trade). Its basic is not the submitted trade's (trade-response-parts): the downstream booking adds tags and fields (tradeState, sourceSystemLinkId, tradeEvent_EventId, ...), drops others (eventStatus, riskPortfolio, ...) and gives numbers as decimals. So it is kept apart, once per product in expected/_shared/live/basic/<product_type>, taken from the approval's recording (sharedSources), with its own rules, written against the part as in trade-response-parts: the values a Live basic has per run (its timestamps and dates, the downstream booking's link and event IDs, each tag's value; the tags' names, groups and types stay checked, and a product whose order of tags varies sets {basic}.tags to type-tree instead). Its instrument is the submitted one, unchanged by the approval: the same shared file, instrument/<product_type>, and so the same rules as the creation's. A positive row names it before retrieved-trade, which gives the paths: \"use\": [\"live-trade-parts\", \"retrieved-trade\"]",
       "sharedFragments": {
         "basic": "live/basic/<product_type>",
-        "instrument": "live/instrument/<product_type>"
+        "instrument": "instrument/<product_type>"
       },
       "dynamicFields": {
         "{basic}.auditTimestamp": "type",
@@ -33,16 +33,18 @@
       }
     },
     "retrieved-trade": {
-      "_comment": "A lifecycle event's or an approval's success: its recording is the trade the event ran on, or the approved one once Live, retrieved after it (GET /trades/<id>), not the event's or the approval's response: data.trade (id, basic, instrument, trace, cortexTrace), data.fixings and data.tradeDetailsSchedule. A positive row names it after live-trade-parts (the parts' files and rules; here their paths): \"use\": [\"live-trade-parts\", \"retrieved-trade\"]. Its rules are the retrieved trade's values outside the parts that change per run: the trade ID, the trace and Cortex trace (timestamps, trace IDs) and the schedule's dates, each checked by its structure; a product whose retrieved trade lacks one sets it to null in the event's byProduct",
+      "_comment": "A lifecycle event's or an approval's success: its recording is the trade the event ran on, or the approved one once Live, retrieved after it (GET /trades/<id>), not the event's or the approval's response: data.trade (id, basic, instrument, trace, cortexTrace and, with a premium, cashflows), data.fixings and the product's schedule. A positive row names it after live-trade-parts (the parts' files and rules; here their paths): \"use\": [\"live-trade-parts\", \"retrieved-trade\"]. Its rules are the values outside the parts that every retrieved trade has and that change per run: the trade ID, each trace entry's timestamp, trace ID, comments (its task ID) and effective timestamp (its action, category, type and user stay checked), and the Cortex trace's observations, checked by their structure. What only some products have (cashflows, tradeDetailsSchedule, tradeDetailsSchedulePayoffs) goes to the event's byProduct, from TestDataTool suggest <event> after the first recording",
       "sharedFragments": {
         "basic": "data.trade.basic",
         "instrument": "data.trade.instrument"
       },
       "dynamicFields": {
         "data.trade.id": "type",
-        "data.trade.trace": "type-tree",
-        "data.trade.cortexTrace": "type-tree",
-        "data.tradeDetailsSchedule": "type-tree"
+        "data.trade.trace[*].timestamp": "type",
+        "data.trade.trace[*].traceId": "type",
+        "data.trade.trace[*].comments": "type",
+        "data.trade.trace[*].metadata.effectiveTimestamp": "type",
+        "data.trade.cortexTrace": "type-tree"
       }
     }
   }
