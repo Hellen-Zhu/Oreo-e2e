@@ -25,6 +25,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * The steps of the SIT seed ({@code SeedTest}, {@code docs/sit-seed.md}): book the trades and events of
@@ -196,7 +197,8 @@ public class SeedSteps {
      * E2E case's request and the seed case's {@code eventRequest} over it (its {@code ${tradeId}} the new trade's ID,
      * {@link TestData#withTradeId}; its {@code tradeLinkIdsBySourceTradeId}, when the request gives one, the trade's
      * reference leg in Stella when the trade is back-to-back, none when it is single-leg,
-     * {@link SeedData#withTradeLink}) and, when it made a checker task, approved by the checker.
+     * {@link SeedData#withTradeLink}, Stella read again until it says which, {@link SeedData#linkDecided}) and, when it
+     * made a checker task, approved by the checker.
      */
     @Given("^seed case '([^']*)' books event '([^']*)' on a new live trade of composition '([^']*)' and product ID '([^']*)' via api$")
     public void bookEvent(String caseId, String event, String composition, String productId) throws Exception {
@@ -207,6 +209,9 @@ public class SeedSteps {
             String request = SeedData.eventRequest(e, trade);
             CreatedTrade live = live(trade, entry);
             request = TestData.withTradeId(withAmounts(request, live.tradeId(), trade), live.tradeId());
+            if (SeedData.asksForLink(request) && !SeedData.linkDecided(entry.path("stellaTrades"))) {
+                putStellaTrades(entry, live.tradeId(), caseId, SeedData::linkDecided);
+            }
             request = SeedData.withTradeLink(request, live.tradeId(), entry);
             entry.set("eventRequest", sentEvent(request, live.tradeId()));
             showSent(caseId + ": event " + e.name() + " on trade " + live.tradeId() + ", triggered",
@@ -312,19 +317,30 @@ public class SeedSteps {
      * The trades Stella booked for live trade {@code tradeId} ({@link TradeApiClient#stellaTrades}), as
      * {@code entry}'s {@code stellaTrades} ({@code tradeId}, {@code leg}, {@code packageId} each; empty while Stella
      * has not acknowledged the trade), in the scenario log and the run's log; {@code what} names the booking. Read
-     * once, not waited for: a trade is found only once its downstream booking is back
-     * ({@link TradeApiClient#waitForStatus}). A read that fails goes to {@code stellaError} and fails no trade: the
-     * booking is OREO's. A triggered event on the trade whose request gives a link needs them
-     * ({@link SeedData#withTradeLink}): a back-to-back trade's links to its reference leg, a single-leg one's sends no
-     * link; without them the event is not sent. An event whose request gives none never asks.
+     * once: Stella may not have acknowledged a trade that just went live. A read that fails goes to
+     * {@code stellaError} and fails no trade: the booking is OREO's. A triggered event on the trade whose request gives
+     * a link needs them ({@link SeedData#withTradeLink}): a back-to-back trade's links to its reference leg, a
+     * single-leg one's sends no link; it reads them again until they say which ({@link #bookEvent}), and without them
+     * the event is not sent. An event whose request gives none never asks.
      */
     private void putStellaTrades(ObjectNode entry, String tradeId, String what) {
+        putStellaTrades(entry, tradeId, what, null);
+    }
+
+    /**
+     * As {@link #putStellaTrades(ObjectNode, String, String)}, Stella read again until {@code until} accepts its
+     * trades (as {@code entry}'s {@code stellaTrades}), when it is not {@code null}, for
+     * {@link TradeApiClient#waitForStellaTrades} at most; a read that succeeds clears an earlier {@code stellaError}.
+     */
+    private void putStellaTrades(ObjectNode entry, String tradeId, String what, Predicate<JsonNode> until) {
         String message;
         try {
-            List<StellaTrade> trades = TradeApiClient.stellaTrades(ctx.helper(), tradeId, TestUser.MAKER);
-            ArrayNode out = entry.putArray("stellaTrades");
-            trades.forEach(t -> out.addObject().put("tradeId", t.tradeId()).put("leg", t.leg())
-                    .put("packageId", t.packageId()));
+            List<StellaTrade> trades = until == null
+                    ? TradeApiClient.stellaTrades(ctx.helper(), tradeId, TestUser.MAKER)
+                    : TradeApiClient.waitForStellaTrades(ctx.helper(), tradeId, TestUser.MAKER,
+                            read -> until.test(stellaTrades(read)), what);
+            entry.remove("stellaError");
+            entry.set("stellaTrades", stellaTrades(trades));
             message = "[seed] " + what + ": trade " + tradeId
                     + (trades.isEmpty() ? " not acknowledged by Stella yet" : " is Stella's " + described(trades));
         } catch (Exception | AssertionError e) {
@@ -334,6 +350,14 @@ public class SeedSteps {
         }
         log.info("{}", message);
         ctx.write(message);
+    }
+
+    /** {@code trades} as a manifest line's {@code stellaTrades}: {@code tradeId}, {@code leg}, {@code packageId}. */
+    private static ArrayNode stellaTrades(List<StellaTrade> trades) {
+        ArrayNode out = Json.MAPPER.createArrayNode();
+        trades.forEach(t -> out.addObject().put("tradeId", t.tradeId()).put("leg", t.leg())
+                .put("packageId", t.packageId()));
+        return out;
     }
 
     /** {@code trades}, at least one, for the logs: {@code S1 (ReferenceLeg), S2 (BtbToRisk), package P1}. */

@@ -244,15 +244,18 @@ submit) is reported failed, its trade ID kept: look the trade up, it may still b
 Once a trade is live, the seed reads once the trades Stella booked for it, `GET /stella/request-messages?tradeId=<trade
 ID>` on the API (`TradeApiClient.stellaTrades`): each identifier of Stella's acknowledgements, its Stella trade ID, leg
 (`ReferenceLeg`, `BtbToRisk`, `RiskToBtb`) and back-to-back package. They go to the booking's line, `stellaTrades`
-(empty while Stella has not acknowledged the trade), to the scenario log and to the run's log. The read is not waited
-for, as a trade is found only once its downstream booking is back (`TradeApiClient.waitForStatus`), and never fails a
-booking: a read that fails goes to `stellaError`. An event case's are its trade's, read before the event is sent; a
+(empty while Stella has not acknowledged the trade), to the scenario log and to the run's log. It is read once, for
+the record: Stella may acknowledge a trade some time after it went live, and a read never fails a booking (one that
+fails goes to `stellaError`). An event whose request asks for the link reads again, each read following the answer to
+the last (no pause), until Stella decides it (`SeedData.linkDecided`: a trade named, and a back-to-back one's
+`ReferenceLeg`), for 60 s at most (`TradeApiClient.waitForStellaTrades`); a read that fails meanwhile counts as not
+yet, and the line keeps the last trades read. An event case's are its trade's, read before the event is sent; a
 child trade's are not read. A triggered event whose request gives `tradeLinkIdsBySourceTradeId` is sent as they say
 (`SeedData.withTradeLink`), replacing the request's: a back-to-back trade (one with a package) links to its
 `ReferenceLeg`, a single-leg one (none with a package) sends no link. When Stella named none of the trade's trades
-(not acknowledged yet, or the read failed), or no `ReferenceLeg` of a back-to-back one, that event is not sent and the
-case fails with the reason. An event whose request gives no link never asks: it is sent as it is, whatever Stella
-says.
+(not acknowledged in those 60 s, or every read failed), or no `ReferenceLeg` of a back-to-back one, that event is not
+sent and the case fails with the reason. An event whose request gives no link never asks: it is sent as it is,
+whatever Stella says.
 
 To rerun only the failed ones, use `--name` with their scenario names
 (`[SEED-TRADE-001]`, `[SEED-EVENT-004]`, `[SEED-STEPIN-001]`): the rerun is a run of

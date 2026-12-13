@@ -329,6 +329,20 @@ public class SeedDataTest {
     }
 
     @Test
+    public void stellaIsReadAgainUntilItDecidesTheLinkAnEventAsksFor() {
+        assertTrue(SeedData.asksForLink("{\"tradeLinkIdsBySourceTradeId\": {\"PLACEHOLDER\": \"PLACEHOLDER\"}}"));
+        assertFalse(SeedData.asksForLink("{\"eventType\": \"Cancellation\", \"tradeIds\": [\"T1\"]}"));
+        Map<String, Boolean> decided = Map.of(
+                "[]", false,                                                           // not acknowledged yet
+                "[{\"tradeId\": \"S1\", \"leg\": \"\", \"packageId\": \"\"}]", true,       // single-leg
+                "[{\"tradeId\": \"S2\", \"leg\": \"BtbToRisk\", \"packageId\": \"P1\"}]", false,  // no ReferenceLeg yet
+                "[{\"tradeId\": \"S2\", \"leg\": \"BtbToRisk\", \"packageId\": \"P1\"},"
+                        + " {\"tradeId\": \"S1\", \"leg\": \"ReferenceLeg\", \"packageId\": \"P1\"}]", true);
+        decided.forEach((stella, expected) -> assertEquals(stella, expected, SeedData.linkDecided(Json.parse(stella))));
+        assertFalse("no read yet", SeedData.linkDecided(Json.parse("{}").path("stellaTrades")));
+    }
+
+    @Test
     public void anEventCaseBooksItsOwnDatFileElseItsEventsElseThePairsNeverTheE2eOne() {
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},

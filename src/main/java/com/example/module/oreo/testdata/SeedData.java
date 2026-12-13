@@ -689,6 +689,28 @@ public final class SeedData {
      *                               acknowledged yet, or the read failed: {@code stellaError}), or a back-to-back
      *                               trade's {@link #REFERENCE_LEG}; the event is not sent
      */
+    /** Whether event body {@code request} gives {@link #TRADE_LINKS}: it asks for the link ({@link #withTradeLink}). */
+    public static boolean asksForLink(String request) {
+        return Json.parse(request).has(TRADE_LINKS);
+    }
+
+    /**
+     * Whether {@code stellaTrades}, a trade's in Stella ({@code tradeId}, {@code leg} and {@code packageId} each),
+     * decide its event's {@link #TRADE_LINKS} ({@link #withTradeLink}): Stella named a trade of it and, when one is in
+     * a package (back-to-back), its {@link #REFERENCE_LEG}. Until they do, the seed reads Stella again.
+     */
+    public static boolean linkDecided(JsonNode stellaTrades) {
+        boolean backToBack = false;
+        boolean referenceLeg = false;
+        for (JsonNode trade : stellaTrades) {
+            if (!trade.path("packageId").asText("").isBlank()) backToBack = true;
+            if (REFERENCE_LEG.equals(trade.path("leg").asText()) && !trade.path("tradeId").asText("").isBlank()) {
+                referenceLeg = true;
+            }
+        }
+        return !stellaTrades.isEmpty() && (!backToBack || referenceLeg);
+    }
+
     public static String withTradeLink(String request, String tradeId, JsonNode entry) {
         ObjectNode body = (ObjectNode) Json.parse(request);
         if (!body.has(TRADE_LINKS)) return request;

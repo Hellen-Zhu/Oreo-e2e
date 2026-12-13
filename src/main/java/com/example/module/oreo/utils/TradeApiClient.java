@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -54,6 +55,8 @@ public final class TradeApiClient {
      * while the wait is a workaround; a slower environment needs a longer one here.
      */
     private static final long APPROVAL_TIMEOUT_SECONDS = 60;
+    /** How long the seed reads Stella for a live trade's trades it needs ({@link #waitForStellaTrades}). */
+    private static final long STELLA_TIMEOUT_SECONDS = 60;
     /** What a read of a trade the server does not find yet (404) is logged and reported as, beside its statuses. */
     private static final String NOT_FOUND = "(404 not found)";
 
@@ -496,8 +499,8 @@ public final class TradeApiClient {
     /**
      * The trades Stella booked for OREO trade {@code tradeId}, read once as {@code user}
      * ({@link #stellaTrades(JsonNode)}): none while Stella has not acknowledged it. Only the SIT seed reads them
-     * ({@code SeedSteps}), once its trade is live; never waited for. They go to the log, not the answer (it holds the
-     * whole message sent).
+     * ({@code SeedSteps}), once its trade is live, and reads again only when it needs them
+     * ({@link #waitForStellaTrades}). They go to the log, not the answer (it holds the whole message sent).
      *
      * @throws AssertionError when the read fails ({@link RestApiUtil#get})
      */
@@ -507,6 +510,53 @@ public final class TradeApiClient {
         log.info("[TradeApiClient] trade '{}' in Stella: {}", tradeId,
                 trades.isEmpty() ? "not acknowledged yet" : trades);
         return trades;
+    }
+
+    /**
+     * The trades Stella booked for OREO trade {@code tradeId} ({@link #stellaTrades}), read as {@code user} until
+     * {@code enough} accepts them, for {@link #STELLA_TIMEOUT_SECONDS} at most, each read following the answer to the
+     * last (no {@code Thread.sleep}), as {@link #waitForStatus}: Stella acknowledges a trade some time after it is
+     * live. A read that fails counts as not yet. Only the SIT seed waits, for an event that links to the trade's
+     * reference leg. {@code what} names the booking in the log.
+     *
+     * @return the last trades read, accepted or not: the caller says why it cannot go on with them
+     * @throws AssertionError when no read succeeded in time, with the last read's failure
+     */
+    public static List<StellaTrade> waitForStellaTrades(RequestResponseHelper helper, String tradeId, TestUser user,
+                                                        Predicate<List<StellaTrade>> enough, String what) {
+        long start = System.nanoTime();
+        log.info("[TradeApiClient] {}: reading Stella up to {} s for the trades of trade '{}'", what,
+                STELLA_TIMEOUT_SECONDS, tradeId);
+        long deadline = start + TimeUnit.SECONDS.toNanos(STELLA_TIMEOUT_SECONDS);
+        List<StellaTrade> last = null;
+        Throwable failure = null;
+        for (int reads = 1; ; reads++) {
+            try {
+                last = stellaTrades(helper, tradeId, user);
+                failure = null;
+            } catch (RuntimeException | AssertionError e) {
+                failure = e;
+            }
+            long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+            if (failure != null) {
+                log.info("[TradeApiClient] {}: Stella read {} of trade '{}' failed at +{} ms: {}", what, reads,
+                        tradeId, elapsed, failure.getMessage());
+            } else if (enough.test(last)) {
+                log.info("[TradeApiClient] {}: Stella's trades of trade '{}' at +{} ms, read {}: {}", what, tradeId,
+                        elapsed, reads, last);
+                return last;
+            }
+            if (System.nanoTime() - deadline >= 0) {
+                log.info("[TradeApiClient] {}: Stella's trades of trade '{}' still not enough after {} ms ({} reads)",
+                        what, tradeId, elapsed, reads);
+                if (last == null) {
+                    throw new AssertionError("[TradeApiClient] " + what + ": Stella could not be read for trade "
+                            + tradeId + " in " + elapsed + " ms (" + reads + " reads): " + failure.getMessage(),
+                            failure);
+                }
+                return last;
+            }
+        }
     }
 
     /**
