@@ -305,7 +305,7 @@ public class SeedDataTest {
         }
 
         Map<String, String> notSent = Map.of(
-                "{\"stellaTrades\": []}", "is not known: Stella has not acknowledged it",
+                "{\"stellaTrades\": []}", "is not known: Stella accepted it but named no trade of it",
                 "{\"stellaError\": \"429 Too Many Requests\"}", "is not known: its trades in Stella could not be"
                         + " read: 429 Too Many Requests",
                 "{\"stellaTrades\": [{\"tradeId\": \"S2\", \"leg\": \"BtbToRisk\", \"packageId\": \"P1\"}]}",
@@ -326,20 +326,6 @@ public class SeedDataTest {
                 "{\"stellaError\": \"429 Too Many Requests\"}")) {
             assertEquals(line, unlinked, SeedData.withTradeLink(unlinked, "TRD-0001", Json.parse(line)));
         }
-    }
-
-    @Test
-    public void stellaIsReadAgainUntilItDecidesTheLinkAnEventAsksFor() {
-        assertTrue(SeedData.asksForLink("{\"tradeLinkIdsBySourceTradeId\": {\"PLACEHOLDER\": \"PLACEHOLDER\"}}"));
-        assertFalse(SeedData.asksForLink("{\"eventType\": \"Cancellation\", \"tradeIds\": [\"T1\"]}"));
-        Map<String, Boolean> decided = Map.of(
-                "[]", false,                                                           // not acknowledged yet
-                "[{\"tradeId\": \"S1\", \"leg\": \"\", \"packageId\": \"\"}]", true,       // single-leg
-                "[{\"tradeId\": \"S2\", \"leg\": \"BtbToRisk\", \"packageId\": \"P1\"}]", false,  // no ReferenceLeg yet
-                "[{\"tradeId\": \"S2\", \"leg\": \"BtbToRisk\", \"packageId\": \"P1\"},"
-                        + " {\"tradeId\": \"S1\", \"leg\": \"ReferenceLeg\", \"packageId\": \"P1\"}]", true);
-        decided.forEach((stella, expected) -> assertEquals(stella, expected, SeedData.linkDecided(Json.parse(stella))));
-        assertFalse("no read yet", SeedData.linkDecided(Json.parse("{}").path("stellaTrades")));
     }
 
     @Test

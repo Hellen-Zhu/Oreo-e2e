@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
-import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -55,7 +54,7 @@ public final class TradeApiClient {
      * while the wait is a workaround; a slower environment needs a longer one here.
      */
     private static final long APPROVAL_TIMEOUT_SECONDS = 60;
-    /** How long the seed reads Stella for a live trade's trades it needs ({@link #waitForStellaTrades}). */
+    /** How long the seed waits for Stella to accept a live trade's booking ({@link #waitForStellaAck}). */
     private static final long STELLA_TIMEOUT_SECONDS = 60;
     /** What a read of a trade the server does not find yet (404) is logged and reported as, beside its statuses. */
     private static final String NOT_FOUND = "(404 not found)";
@@ -78,6 +77,15 @@ public final class TradeApiClient {
      * reads it ({@code SeedSteps}); the E2E cases do not.
      */
     public static final String STELLA_MESSAGES_PATH = "/stella/request-messages";
+    /**
+     * Stella's status of the messages OREO sent it under one tracking ID, {@code ?trackingId=<tracking ID>}: each
+     * message's {@code status}, {@link #STELLA_ACK} once Stella accepted it ({@link #waitForStellaAck}). A new
+     * booking's tracking ID is {@code BOOKING-} and its approved checker task ({@link #bookingTrackingId}); an
+     * amendment's or a cancellation's starts {@code APPROVAL-} instead.
+     */
+    public static final String STELLA_STATUS_PATH = "/stella/request-messages/status";
+    /** The status of a message Stella accepted ({@link #STELLA_STATUS_PATH}). */
+    public static final String STELLA_ACK = "ACK";
 
     /**
      * A provisioned trade: its ID and the ID of its latest checker task, blank when it has none. After
@@ -142,6 +150,19 @@ public final class TradeApiClient {
 
     public static String targetGainPath(String tradeId) {
         return tradePath(tradeId) + "/target-gain";
+    }
+
+    /**
+     * The tracking ID ({@link #STELLA_STATUS_PATH}) of the new booking whose checker task {@code taskId} was approved:
+     * {@code BOOKING-<taskId>}.
+     */
+    public static String bookingTrackingId(String taskId) {
+        return "BOOKING-" + taskId;
+    }
+
+    /** {@link #STELLA_STATUS_PATH} of tracking ID {@code trackingId}. */
+    public static String stellaStatusPath(String trackingId) {
+        return STELLA_STATUS_PATH + "?trackingId=" + URLEncoder.encode(trackingId, StandardCharsets.UTF_8);
     }
 
     /** {@link #STELLA_MESSAGES_PATH} of OREO trade {@code tradeId}. */
@@ -499,8 +520,8 @@ public final class TradeApiClient {
     /**
      * The trades Stella booked for OREO trade {@code tradeId}, read once as {@code user}
      * ({@link #stellaTrades(JsonNode)}): none while Stella has not acknowledged it. Only the SIT seed reads them
-     * ({@code SeedSteps}), once its trade is live, and reads again only when it needs them
-     * ({@link #waitForStellaTrades}). They go to the log, not the answer (it holds the whole message sent).
+     * ({@code SeedSteps}), once Stella accepted the trade's booking ({@link #waitForStellaAck}). They go to the log,
+     * not the answer (it holds the whole message sent).
      *
      * @throws AssertionError when the read fails ({@link RestApiUtil#get})
      */
@@ -513,50 +534,55 @@ public final class TradeApiClient {
     }
 
     /**
-     * The trades Stella booked for OREO trade {@code tradeId} ({@link #stellaTrades}), read as {@code user} until
-     * {@code enough} accepts them, for {@link #STELLA_TIMEOUT_SECONDS} at most, each read following the answer to the
-     * last (no {@code Thread.sleep}), as {@link #waitForStatus}: Stella acknowledges a trade some time after it is
-     * live. A read that fails counts as not yet. Only the SIT seed waits, for an event that links to the trade's
-     * reference leg. {@code what} names the booking in the log.
+     * Reads Stella's status of the messages tracked as {@code trackingId} ({@link #STELLA_STATUS_PATH}) as {@code user}
+     * until there is one and every one is {@link #STELLA_ACK}, for {@link #STELLA_TIMEOUT_SECONDS} at most, each read
+     * following the answer to the last (no {@code Thread.sleep}), as {@link #waitForStatus}: Stella accepts a booking
+     * some time after the trade is live. A read that fails counts as not yet. Only the SIT seed waits, before it reads
+     * the trades Stella booked ({@link #stellaTrades}). {@code what} names the booking in the log and the error.
      *
-     * @return the last trades read, accepted or not: the caller says why it cannot go on with them
-     * @throws AssertionError when no read succeeded in time, with the last read's failure
+     * @throws AssertionError when the messages are not all {@link #STELLA_ACK} in time; it names the statuses the
+     *                        reads saw, in order, and the last read's failure
      */
-    public static List<StellaTrade> waitForStellaTrades(RequestResponseHelper helper, String tradeId, TestUser user,
-                                                        Predicate<List<StellaTrade>> enough, String what) {
+    public static void waitForStellaAck(RequestResponseHelper helper, String trackingId, TestUser user, String what) {
         long start = System.nanoTime();
-        log.info("[TradeApiClient] {}: reading Stella up to {} s for the trades of trade '{}'", what,
-                STELLA_TIMEOUT_SECONDS, tradeId);
+        log.info("[TradeApiClient] {}: waiting up to {} s for Stella to {} '{}'", what, STELLA_TIMEOUT_SECONDS,
+                STELLA_ACK, trackingId);
         long deadline = start + TimeUnit.SECONDS.toNanos(STELLA_TIMEOUT_SECONDS);
-        List<StellaTrade> last = null;
-        Throwable failure = null;
+        List<String> seen = new ArrayList<>();
+        String failure = null;
         for (int reads = 1; ; reads++) {
+            List<String> statuses = null;
             try {
-                last = stellaTrades(helper, tradeId, user);
+                statuses = stellaStatuses(RestApiUtil.get(helper, stellaStatusPath(trackingId), user));
                 failure = null;
             } catch (RuntimeException | AssertionError e) {
-                failure = e;
+                failure = String.valueOf(e.getMessage());
             }
+            String read = statuses == null ? "read failed" : statuses.isEmpty() ? "no message" : statuses.toString();
             long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
-            if (failure != null) {
-                log.info("[TradeApiClient] {}: Stella read {} of trade '{}' failed at +{} ms: {}", what, reads,
-                        tradeId, elapsed, failure.getMessage());
-            } else if (enough.test(last)) {
-                log.info("[TradeApiClient] {}: Stella's trades of trade '{}' at +{} ms, read {}: {}", what, tradeId,
-                        elapsed, reads, last);
-                return last;
+            log.info("[TradeApiClient] {}: Stella status of '{}' read {} at +{} ms: {}", what, trackingId, reads,
+                    elapsed, read);
+            if (statuses != null && !statuses.isEmpty() && statuses.stream().allMatch(STELLA_ACK::equals)) {
+                log.info("[TradeApiClient] {}: Stella {} '{}' {} ms after the trade went live, after {} read(s);"
+                        + " statuses before: {}", what, STELLA_ACK, trackingId, elapsed, reads, seen);
+                return;
+            }
+            if (seen.isEmpty() || !seen.get(seen.size() - 1).equals(read)) {
+                seen.add(read);
             }
             if (System.nanoTime() - deadline >= 0) {
-                log.info("[TradeApiClient] {}: Stella's trades of trade '{}' still not enough after {} ms ({} reads)",
-                        what, tradeId, elapsed, reads);
-                if (last == null) {
-                    throw new AssertionError("[TradeApiClient] " + what + ": Stella could not be read for trade "
-                            + tradeId + " in " + elapsed + " ms (" + reads + " reads): " + failure.getMessage(),
-                            failure);
-                }
-                return last;
+                throw new AssertionError("[TradeApiClient] " + what + ": Stella did not " + STELLA_ACK + " "
+                        + trackingId + " " + elapsed + " ms after the trade went live (" + reads + " reads), its"
+                        + " statuses: " + seen + (failure == null ? "" : "; the last read failed: " + failure));
             }
         }
+    }
+
+    /** The {@code status} of each message of a {@link #STELLA_STATUS_PATH} answer, in its order. */
+    static List<String> stellaStatuses(JsonNode response) {
+        List<String> out = new ArrayList<>();
+        response.path("data").forEach(message -> out.add(message.path("status").asText("")));
+        return out;
     }
 
     /**

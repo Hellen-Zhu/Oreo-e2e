@@ -685,32 +685,10 @@ public final class SeedData {
      * one with a {@code packageId}, links to the trade Stella booked as its {@link #REFERENCE_LEG}; a single-leg trade,
      * none with a package, sends no link. Either replaces the request's.
      *
-     * @throws IllegalStateException when the request gives the link and Stella named none of the trade's trades (not
-     *                               acknowledged yet, or the read failed: {@code stellaError}), or a back-to-back
-     *                               trade's {@link #REFERENCE_LEG}; the event is not sent
+     * @throws IllegalStateException when the request gives the link and Stella named none of the trade's trades (it
+     *                               did not accept the booking in time, or a read failed: {@code stellaError}), or a
+     *                               back-to-back trade's {@link #REFERENCE_LEG}; the event is not sent
      */
-    /** Whether event body {@code request} gives {@link #TRADE_LINKS}: it asks for the link ({@link #withTradeLink}). */
-    public static boolean asksForLink(String request) {
-        return Json.parse(request).has(TRADE_LINKS);
-    }
-
-    /**
-     * Whether {@code stellaTrades}, a trade's in Stella ({@code tradeId}, {@code leg} and {@code packageId} each),
-     * decide its event's {@link #TRADE_LINKS} ({@link #withTradeLink}): Stella named a trade of it and, when one is in
-     * a package (back-to-back), its {@link #REFERENCE_LEG}. Until they do, the seed reads Stella again.
-     */
-    public static boolean linkDecided(JsonNode stellaTrades) {
-        boolean backToBack = false;
-        boolean referenceLeg = false;
-        for (JsonNode trade : stellaTrades) {
-            if (!trade.path("packageId").asText("").isBlank()) backToBack = true;
-            if (REFERENCE_LEG.equals(trade.path("leg").asText()) && !trade.path("tradeId").asText("").isBlank()) {
-                referenceLeg = true;
-            }
-        }
-        return !stellaTrades.isEmpty() && (!backToBack || referenceLeg);
-    }
-
     public static String withTradeLink(String request, String tradeId, JsonNode entry) {
         ObjectNode body = (ObjectNode) Json.parse(request);
         if (!body.has(TRADE_LINKS)) return request;
@@ -718,7 +696,7 @@ public final class SeedData {
         if (stella.isEmpty()) {
             String why = entry.hasNonNull("stellaError")
                     ? "its trades in Stella could not be read: " + entry.get("stellaError").asText()
-                    : "Stella has not acknowledged it";
+                    : "Stella accepted it but named no trade of it";
             throw new IllegalStateException("[Seed] trade " + tradeId + ": whether its event sends " + TRADE_LINKS
                     + " (a back-to-back trade's does, a single-leg one's not) is not known: " + why);
         }
