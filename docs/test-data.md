@@ -215,7 +215,7 @@ that cancel a trade (a pending Cancellation, a dead or a draft trade; API and UI
 with the trade.
 The SIT seed's own setups are `seed/setup/<name>.json`, which only the seed reads (`docs/sit-seed.md`).
 Names are lower case with `-`. `{currentSysSeconds}` in `product-create` and in a schema file becomes a second of the
-run (`ComposeProductSteps`, `ProductApiClient`), so that each run creates a product of its own; `{compositionId}` in
+run (`ProductApiClient`), so that each run creates a product of its own; `{compositionId}` in
 `product-event-configure` becomes the product's composition ID, every `_` a `-`.
 
 ## Recorded responses
