@@ -152,10 +152,10 @@ public final class TradeApiClient {
      * ({@link com.example.module.oreo.testdata.ProductDatFiles#productId(String)}) with the dat file at classpath
      * {@code datPath}.
      */
-    public static CreatedTrade submitTrade(RequestResponseHelper helper, String userId, String testDataKey,
+    public static CreatedTrade submitTrade(RequestResponseHelper helper, TestUser user, String testDataKey,
                                            String composition, String productId, String datPath)
             throws URISyntaxException {
-        return submittedTrade(createTrade(helper, SUBMIT_TRADE_PATH, userId, testDataKey, composition, productId,
+        return submittedTrade(createTrade(helper, SUBMIT_TRADE_PATH, user, testDataKey, composition, productId,
                 datPath), testDataKey);
     }
 
@@ -163,10 +163,10 @@ public final class TradeApiClient {
      * Saves the setup body {@code testDataKey} of composition {@code composition} as a draft of product ID
      * {@code productId}.
      */
-    public static CreatedTrade saveTrade(RequestResponseHelper helper, String userId, String testDataKey,
+    public static CreatedTrade saveTrade(RequestResponseHelper helper, TestUser user, String testDataKey,
                                          String composition, String productId, String datPath)
             throws URISyntaxException {
-        return createdTrade(createTrade(helper, SAVE_TRADE_PATH, userId, testDataKey, composition, productId,
+        return createdTrade(createTrade(helper, SAVE_TRADE_PATH, user, testDataKey, composition, productId,
                 datPath), testDataKey);
     }
 
@@ -202,14 +202,14 @@ public final class TradeApiClient {
         return trade;
     }
 
-    private static JsonNode createTrade(RequestResponseHelper helper, String path, String userId, String testDataKey,
+    private static JsonNode createTrade(RequestResponseHelper helper, String path, TestUser user, String testDataKey,
                                         String composition, String productId, String datPath)
             throws URISyntaxException {
-        return createTradeWithBody(helper, path, userId, TestData.setup(testDataKey).forProduct(composition).request(),
+        return createTradeWithBody(helper, path, user, TestData.setup(testDataKey).forProduct(composition).request(),
                 productId, datPath, testDataKey);
     }
 
-    private static JsonNode createTradeWithBody(RequestResponseHelper helper, String path, String userId,
+    private static JsonNode createTradeWithBody(RequestResponseHelper helper, String path, TestUser user,
                                                 String requestJson, String productId, String datPath,
                                                 String testDataKey) throws URISyntaxException {
         // The body carries no product: the step resolves the product ID from the registry and the case
@@ -218,15 +218,15 @@ public final class TradeApiClient {
         if (resource == null) {
             throw new AssertionError("[TradeApiClient] dat file '" + datPath + "' not found on classpath.");
         }
-        log.info("[TradeApiClient] createTrade: path='{}', userId='{}', testDataKey='{}', datFile='{}'",
-                path, userId, testDataKey, datPath);
+        log.info("[TradeApiClient] createTrade: path='{}', user='{}', testDataKey='{}', datFile='{}'",
+                path, user, testDataKey, datPath);
         try {
-            return RestApiUtil.postMultipart(helper, path, userId, "trade", tradeJson, "datFile",
+            return RestApiUtil.postMultipart(helper, path, user, "trade", tradeJson, "datFile",
                     Paths.get(resource.toURI()));
         } catch (AssertionError | RuntimeException e) {
             // a failed answer (non-2xx: its status and the server's response), no answer or one that is not JSON
-            log.error("[TradeApiClient] createTrade failed: path='{}', userId='{}', testDataKey='{}', datFile='{}'\n{}",
-                    path, userId, testDataKey, datPath, e.getMessage());
+            log.error("[TradeApiClient] createTrade failed: path='{}', user='{}', testDataKey='{}', datFile='{}'\n{}",
+                    path, user, testDataKey, datPath, e.getMessage());
             throw e;
         }
     }
@@ -261,47 +261,47 @@ public final class TradeApiClient {
         return Json.compact(rootObject);
     }
 
-    public static JsonNode updateTrade(RequestResponseHelper helper, String tradeId, String userId, String testDataKey) {
-        return updateTradeWithBody(helper, tradeId, userId, TestData.setup(testDataKey).request(), testDataKey);
+    public static JsonNode updateTrade(RequestResponseHelper helper, String tradeId, TestUser user, String testDataKey) {
+        return updateTradeWithBody(helper, tradeId, user, TestData.setup(testDataKey).request(), testDataKey);
     }
 
     /**
-     * Posts {@code requestJson} to the trade's update path as {@code userId}, its {@code ${tradeId}} the trade's ID
+     * Posts {@code requestJson} to the trade's update path as {@code user}, its {@code ${tradeId}} the trade's ID
      * ({@link TestData#withTradeId}); {@code what} names the body in the log.
      */
-    public static JsonNode updateTradeWithBody(RequestResponseHelper helper, String tradeId, String userId,
+    public static JsonNode updateTradeWithBody(RequestResponseHelper helper, String tradeId, TestUser user,
                                                String requestJson, String what) {
-        log.info("[TradeApiClient] updateTrade: tradeId='{}', userId='{}', body='{}'", tradeId, userId, what);
-        return RestApiUtil.post(helper, updatePath(tradeId), userId, TestData.withTradeId(requestJson, tradeId));
+        log.info("[TradeApiClient] updateTrade: tradeId='{}', user='{}', body='{}'", tradeId, user, what);
+        return RestApiUtil.post(helper, updatePath(tradeId), user, TestData.withTradeId(requestJson, tradeId));
     }
 
     // ── Lifecycle events ─────────────────────────────────────────────────
 
     /**
-     * Triggers the event of the setup body {@code testDataKey} on {@code tradeIds} as {@code userId}.
+     * Triggers the event of the setup body {@code testDataKey} on {@code tradeIds} as {@code user}.
      *
      * @throws AssertionError when the response has no result
      */
-    public static List<EventResult> triggerEvent(RequestResponseHelper helper, List<String> tradeIds, String userId,
+    public static List<EventResult> triggerEvent(RequestResponseHelper helper, List<String> tradeIds, TestUser user,
                                                  String testDataKey) throws JsonProcessingException {
-        return triggerEventWithBody(helper, tradeIds, userId, TestData.setup(testDataKey).request(), testDataKey);
+        return triggerEventWithBody(helper, tradeIds, user, TestData.setup(testDataKey).request(), testDataKey);
     }
 
     /**
-     * Triggers the event of {@code requestJson} on {@code tradeIds} as {@code userId}: its {@code tradeIds} replaced;
+     * Triggers the event of {@code requestJson} on {@code tradeIds} as {@code user}: its {@code tradeIds} replaced;
      * {@code what} names the body in the log and the error.
      *
      * @throws AssertionError when the response has no result
      */
     public static List<EventResult> triggerEventWithBody(RequestResponseHelper helper, List<String> tradeIds,
-                                                         String userId, String requestJson, String what)
+                                                         TestUser user, String requestJson, String what)
             throws JsonProcessingException {
         ObjectNode body = (ObjectNode) OBJECT_MAPPER.readTree(requestJson);
         ArrayNode ids = OBJECT_MAPPER.createArrayNode();
         tradeIds.forEach(ids::add);
         body.set("tradeIds", ids);
-        log.info("[TradeApiClient] triggerEvent: tradeIds='{}', userId='{}', body='{}'", tradeIds, userId, what);
-        JsonNode response = RestApiUtil.post(helper, TRIGGER_EVENT_PATH, userId, OBJECT_MAPPER.writeValueAsString(body));
+        log.info("[TradeApiClient] triggerEvent: tradeIds='{}', user='{}', body='{}'", tradeIds, user, what);
+        JsonNode response = RestApiUtil.post(helper, TRIGGER_EVENT_PATH, user, OBJECT_MAPPER.writeValueAsString(body));
         return eventResults(response, what + " on " + tradeIds);
     }
 
@@ -334,7 +334,7 @@ public final class TradeApiClient {
     public static CreatedTrade provisionPendingTrade(RequestResponseHelper helper, String testDataKey,
                                                      String composition, String productId, String datPath)
             throws URISyntaxException {
-        return submitTrade(helper, TestUser.MAKER.id(), testDataKey, composition, productId, datPath);
+        return submitTrade(helper, TestUser.MAKER, testDataKey, composition, productId, datPath);
     }
 
     /**
@@ -344,7 +344,7 @@ public final class TradeApiClient {
     public static CreatedTrade provisionDraftTrade(RequestResponseHelper helper, String testDataKey,
                                                    String composition, String productId, String datPath)
             throws URISyntaxException {
-        return saveTrade(helper, TestUser.MAKER.id(), testDataKey, composition, productId, datPath);
+        return saveTrade(helper, TestUser.MAKER, testDataKey, composition, productId, datPath);
     }
 
     /** {@link #provisionPendingTrade} approved by the checker: a live trade; its task is the approved one. */
@@ -367,7 +367,7 @@ public final class TradeApiClient {
                                                           Consumer<CreatedTrade> submitted)
             throws URISyntaxException {
         return approveSubmissionUntilLive(helper, createTradeWithBody(helper, SUBMIT_TRADE_PATH,
-                TestUser.MAKER.id(), requestJson, productId, datPath, what), what, submitted);
+                TestUser.MAKER, requestJson, productId, datPath, what), what, submitted);
     }
 
     /**
@@ -401,7 +401,7 @@ public final class TradeApiClient {
      */
     public static void approveUntilStatus(RequestResponseHelper helper, CreatedTrade trade, String status,
                                           String what) {
-        JsonNode approval = approveTask(helper, trade.taskId(), TestUser.CHECKER.id());
+        JsonNode approval = approveTask(helper, trade.taskId(), TestUser.CHECKER);
         log.info("[TradeApiClient] {}: task '{}' of trade '{}' approved; the approval answered: {}", what,
                 trade.taskId(), trade.tradeId(), approval);
         waitForStatus(helper, trade.tradeId(), status, what);
@@ -424,7 +424,7 @@ public final class TradeApiClient {
         long deadline = start + TimeUnit.SECONDS.toNanos(APPROVAL_TIMEOUT_SECONDS);
         List<String> seen = new ArrayList<>();
         for (int reads = 1; ; reads++) {
-            JsonNode answer = RestApiUtil.getUnlessNotFound(helper, tradePath(tradeId), TestUser.MAKER.id());
+            JsonNode answer = RestApiUtil.getUnlessNotFound(helper, tradePath(tradeId), TestUser.MAKER);
             String read = answer == null ? NOT_FOUND : answer.at(TRADE_STATUS).asText("");
             long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
             log.info("[TradeApiClient] {}: trade '{}' read {} at +{} ms: status '{}', waiting for '{}'",
@@ -452,7 +452,7 @@ public final class TradeApiClient {
      */
     public static CreatedTrade provisionPendingEvent(RequestResponseHelper helper, String tradeId, String testDataKey)
             throws JsonProcessingException {
-        String taskId = triggerEvent(helper, List.of(tradeId), TestUser.MAKER.id(),
+        String taskId = triggerEvent(helper, List.of(tradeId), TestUser.MAKER,
                 testDataKey).get(0).checkerTaskId();
         if (taskId.isBlank()) {
             throw new AssertionError("[TradeApiClient] setup " + testDataKey + " on " + tradeId
@@ -481,7 +481,7 @@ public final class TradeApiClient {
      */
     public static CreatedTrade provisionPendingAmendmentWithBody(RequestResponseHelper helper, String tradeId,
                                                                  String requestJson, String what) {
-        JsonNode response = updateTradeWithBody(helper, tradeId, TestUser.MAKER.id(), requestJson, what);
+        JsonNode response = updateTradeWithBody(helper, tradeId, TestUser.MAKER, requestJson, what);
         String msg = response.path("msg").asText(response.at("/data/msg").asText(""));
         Matcher taskId = TASK_ID_IN_MSG.matcher(msg);
         if (!taskId.find()) {
@@ -494,7 +494,7 @@ public final class TradeApiClient {
     // ── Stella: the trades it booked for an OREO trade (the seed's) ──────
 
     /**
-     * The trades Stella booked for OREO trade {@code tradeId}, read once as {@code userId}
+     * The trades Stella booked for OREO trade {@code tradeId}, read once as {@code user}
      * ({@link #stellaTrades(JsonNode)}): none while Stella has not acknowledged it. Only the SIT seed reads them
      * ({@code SeedSteps}), once its trade is live; never waited for. They go to the log, not the answer (it holds the
      * whole message sent).
@@ -502,8 +502,8 @@ public final class TradeApiClient {
      * @throws AssertionError when the read fails ({@link RestApiUtil#get})
      */
     public static List<StellaTrade> stellaTrades(RequestResponseHelper helper, String tradeId,
-                                                 String userId) {
-        List<StellaTrade> trades = stellaTrades(RestApiUtil.get(helper, stellaMessagesPath(tradeId), userId));
+                                                 TestUser user) {
+        List<StellaTrade> trades = stellaTrades(RestApiUtil.get(helper, stellaMessagesPath(tradeId), user));
         log.info("[TradeApiClient] trade '{}' in Stella: {}", tradeId,
                 trades.isEmpty() ? "not acknowledged yet" : trades);
         return trades;
@@ -535,13 +535,13 @@ public final class TradeApiClient {
         return out;
     }
 
-    public static JsonNode approveTask(RequestResponseHelper helper, String taskId, String userId) {
-        log.info("[TradeApiClient] approveTask: taskId='{}', userId='{}'", taskId, userId);
-        return RestApiUtil.post(helper, CHECKER_TASKS_PATH + taskId + "/approve", userId);
+    public static JsonNode approveTask(RequestResponseHelper helper, String taskId, TestUser user) {
+        log.info("[TradeApiClient] approveTask: taskId='{}', user='{}'", taskId, user);
+        return RestApiUtil.post(helper, CHECKER_TASKS_PATH + taskId + "/approve", user);
     }
 
-    public static JsonNode rejectTask(RequestResponseHelper helper, String taskId, String userId) {
-        log.info("[TradeApiClient] rejectTask: taskId='{}', userId='{}'", taskId, userId);
-        return RestApiUtil.post(helper, CHECKER_TASKS_PATH + taskId + "/reject", userId);
+    public static JsonNode rejectTask(RequestResponseHelper helper, String taskId, TestUser user) {
+        log.info("[TradeApiClient] rejectTask: taskId='{}', user='{}'", taskId, user);
+        return RestApiUtil.post(helper, CHECKER_TASKS_PATH + taskId + "/reject", user);
     }
 }

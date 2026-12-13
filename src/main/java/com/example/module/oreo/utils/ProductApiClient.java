@@ -3,6 +3,7 @@ package com.example.module.oreo.utils;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.example.genie.module.rest.service.RequestResponseHelper;
+import com.example.module.oreo.config.TestUser;
 import com.example.module.oreo.testdata.Json;
 import com.example.module.oreo.testdata.TestData;
 import org.slf4j.Logger;
@@ -76,20 +77,20 @@ public final class ProductApiClient {
      * Commits the schema of setup {@code product-create}, its {@value #CURRENT_SECONDS} filled in with this second,
      * and reads the product back for its entity ID. The request is sent as the setup data gives it.
      */
-    public static CreatedProduct createProduct(RequestResponseHelper helper, String userId) {
+    public static CreatedProduct createProduct(RequestResponseHelper helper, TestUser user) {
         String request = withCurrentSeconds(TestData.setup("product-create").request(),
                 DateUtil.now().getEpochSecond());
         String requestedId = productIdOf(request);
-        log.info("[ProductApiClient] createProduct: productId='{}', userId='{}'", requestedId, userId);
-        JsonNode created = RestApiUtil.post(helper, schemaCommitPath(requestedId), userId, request);
+        log.info("[ProductApiClient] createProduct: productId='{}', user='{}'", requestedId, user);
+        JsonNode created = RestApiUtil.post(helper, schemaCommitPath(requestedId), user, request);
         String productId = created.at("/data/productId").asText();
-        String entityId = getProduct(helper, productId, userId).path("data").path("id").asText();
+        String entityId = getProduct(helper, productId, user).path("data").path("id").asText();
         return new CreatedProduct(productId, entityId, request);
     }
 
     /** The product with product ID {@code productId}; its fields are under {@code data}. */
-    public static JsonNode getProduct(RequestResponseHelper helper, String productId, String userId) {
-        return RestApiUtil.get(helper, byProductIdPath(productId), userId);
+    public static JsonNode getProduct(RequestResponseHelper helper, String productId, TestUser user) {
+        return RestApiUtil.get(helper, byProductIdPath(productId), user);
     }
 
     /**
@@ -98,8 +99,8 @@ public final class ProductApiClient {
      * the API returns them, with {@code id} {@code entityId} and {@code productId} {@code productId}.
      */
     public static JsonNode seedEventConfigurations(RequestResponseHelper helper, String productId, String entityId,
-                                                   String userId) {
-        JsonNode response = getProduct(helper, productId, userId);
+                                                   TestUser user) {
+        JsonNode response = getProduct(helper, productId, user);
         JsonNode product = response.path("data");
         if (!(product instanceof ObjectNode productObject)) {
             throw new AssertionError("[ProductApiClient] no product data for productId '" + productId
@@ -116,9 +117,9 @@ public final class ProductApiClient {
         body.put("id", entityId);
         body.put("productId", productId);
         body.set(EVENT_CONFIGURATIONS, configurations.deepCopy());
-        log.info("[ProductApiClient] seedEventConfigurations: productId='{}', entityId='{}', userId='{}'",
-                productId, entityId, userId);
-        return RestApiUtil.post(helper, updatePath(entityId), userId, Json.compact(body));
+        log.info("[ProductApiClient] seedEventConfigurations: productId='{}', entityId='{}', user='{}'",
+                productId, entityId, user);
+        return RestApiUtil.post(helper, updatePath(entityId), user, Json.compact(body));
     }
 
     /**

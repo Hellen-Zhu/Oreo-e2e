@@ -6,8 +6,9 @@ import java.util.Locale;
 import java.util.function.Function;
 
 /**
- * The accounts the suite acts as. Features, snippets and Java name a role ({@code maker}); its ID, the user's PSID, is
- * the {@code X-User-Id} of an API request and the login of the UI.
+ * The accounts the suite acts as. Features, snippets and Java name a role ({@code maker}) and never an account: the
+ * API clients take a {@code TestUser}, and only the {@code X-User-Id} header ({@code RestApiUtil.setUserHeader}) and
+ * the UI login read its {@link #id}. The account's format (a PSID, once an e-mail) is the environment's business.
  * <ul>
  *   <li>ID: {@code oreo.user.<role>.id} of {@link OreoModuleConfiguration}, loaded by Genie like
  *       {@code oreo.risk.engine.mode}: genie.properties holds the default, an environment file overrides it. A hook
@@ -15,7 +16,6 @@ import java.util.function.Function;
  *   <li>password: {@code -Doreo.user.<role>.password}, else {@code oreo.user.<role>.password} of the same
  *       configuration (genie.properties)</li>
  * </ul>
- * A step names a role and gets its ID through {@link #of}; Java that already holds an ID passes it on as it is.
  */
 public enum TestUser {
     MAKER(c -> c.MAKER_ID, c -> c.MAKER_PASSWORD),
@@ -44,12 +44,12 @@ public enum TestUser {
         return name().toLowerCase(Locale.ROOT);
     }
 
-    /** The PSID of this role in the run's environment: its {@code X-User-Id} and UI login. */
+    /** The account of this role in the run's environment, as given: its {@code X-User-Id} and UI login. */
     public String id() {
         String value = id.apply(loaded()).getValue();
         if (blank(value)) {
             throw new IllegalStateException("[TestUser] no ID for " + role() + ": set oreo.user." + role()
-                    + ".id (its PSID) in genie.properties or the environment file");
+                    + ".id in genie.properties or the environment file");
         }
         return value.trim();
     }

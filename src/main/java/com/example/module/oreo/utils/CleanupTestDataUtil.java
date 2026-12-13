@@ -2,6 +2,7 @@ package com.example.module.oreo.utils;
 
 import com.example.genie.module.database.glue.DatabaseGlue;
 import com.example.genie.module.rest.service.RequestResponseHelper;
+import com.example.module.oreo.config.TestUser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -34,7 +35,7 @@ public final class CleanupTestDataUtil {
         );
     }
 
-    public static void deleteBlotter(RequestResponseHelper helper, String blotterId, String user) {
+    public static void deleteBlotter(RequestResponseHelper helper, String blotterId, TestUser user) {
         if (blotterId == null || blotterId.isBlank()) {
             log.info("[CleanupTestDataUtil] No blotterId provided. Skipping deletion.");
             return;

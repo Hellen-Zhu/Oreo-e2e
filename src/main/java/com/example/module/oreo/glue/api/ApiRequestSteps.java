@@ -86,7 +86,7 @@ public class ApiRequestSteps {
      */
     @Given("^set the user header for '([^']*)'$")
     public void setUserHeader(String role) {
-        ctx.write("[user] " + RestApiUtil.setUserHeader(ctx.helper(), TestUser.of(role).id()));
+        ctx.write("[user] " + RestApiUtil.setUserHeader(ctx.helper(), TestUser.of(role)));
     }
 
     /**
@@ -244,7 +244,7 @@ public class ApiRequestSteps {
      * {@code request} (a label) to give shares of.
      */
     static BigDecimal notionalOf(RequestResponseHelper helper, String tradeId, String request) {
-        JsonNode notional = RestApiUtil.get(helper, TradeApiClient.tradePath(tradeId), TestUser.MAKER.id())
+        JsonNode notional = RestApiUtil.get(helper, TradeApiClient.tradePath(tradeId), TestUser.MAKER)
                 .path("data").path("trade").path("basic").path("notionalAmount");
         if (!notional.isNumber()) {
             throw new AssertionError("[ApiRequestSteps] the request of " + request + " gives shares of the"

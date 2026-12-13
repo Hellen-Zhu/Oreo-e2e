@@ -40,7 +40,7 @@ public class WebsocketNotificationSteps {
     /** Marks every notification of the checker as read. */
     @Given("^checker marks all notifications as read via api$")
     public void markAllNotificationsAsReadForChecker() {
-        RestApiUtil.post(helper, READ_ALL_NOTIFICATIONS_PATH, TestUser.CHECKER.id());
+        RestApiUtil.post(helper, READ_ALL_NOTIFICATIONS_PATH, TestUser.CHECKER);
     }
 
     /** Captures baseline unread badge value before triggering checker action. */

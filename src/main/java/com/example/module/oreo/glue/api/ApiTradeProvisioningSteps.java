@@ -56,7 +56,7 @@ public class ApiTradeProvisioningSteps {
     @Given("^a draft '([^']*)' trade is created via api$")
     public void draftTrade(String product) throws Exception {
         CreatedTrade trade = pendingCancellation(product, "createdTradeId", "createdTaskId");
-        TradeApiClient.rejectTask(ctx.helper(), trade.taskId(), TestUser.CHECKER.id());
+        TradeApiClient.rejectTask(ctx.helper(), trade.taskId(), TestUser.CHECKER);
     }
 
     @Given("^a live '([^']*)' trade with a pending Cancellation exists$")
@@ -82,7 +82,7 @@ public class ApiTradeProvisioningSteps {
     public void allocatedTrade() throws Exception {
         CreatedTrade live = live("FX_TRF", "createdTradeId", "createdTaskId");
         TradeApiClient.EventResult result = TradeApiClient.triggerEvent(ctx.helper(),
-                List.of(live.tradeId()), TestUser.MAKER.id(), "allocation-create").get(0);
+                List.of(live.tradeId()), TestUser.MAKER, "allocation-create").get(0);
         ctx.set("allocatedParentTradeId", result.tradeId());
         ctx.write(String.format("[provisioned] allocatedParentTradeId = %s, children = %s", result.tradeId(),
                 result.childTradeIds()));

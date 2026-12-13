@@ -28,7 +28,7 @@ public final class OreoModuleConfiguration extends BaseGenieModuleConfiguration 
             getGenieModule(),
             "user.maker.id",
             "",
-            "PSID of the maker test user: its X-User-Id and UI login.",
+            "Account of the maker test user (as OREO knows it): its X-User-Id and UI login.",
             ValueConverter.STRING
     );
 
@@ -36,7 +36,7 @@ public final class OreoModuleConfiguration extends BaseGenieModuleConfiguration 
             getGenieModule(),
             "user.checker.id",
             "",
-            "PSID of the checker test user: its X-User-Id and UI login.",
+            "Account of the checker test user (as OREO knows it): its X-User-Id and UI login.",
             ValueConverter.STRING
     );
 
@@ -44,7 +44,7 @@ public final class OreoModuleConfiguration extends BaseGenieModuleConfiguration 
             getGenieModule(),
             "user.admin.id",
             "",
-            "PSID of the admin test user: its X-User-Id and UI login.",
+            "Account of the admin test user (as OREO knows it): its X-User-Id and UI login.",
             ValueConverter.STRING
     );
 
@@ -52,7 +52,7 @@ public final class OreoModuleConfiguration extends BaseGenieModuleConfiguration 
             getGenieModule(),
             "user.user.id",
             "",
-            "PSID of the user test user: its X-User-Id and UI login.",
+            "Account of the user test user (as OREO knows it): its X-User-Id and UI login.",
             ValueConverter.STRING
     );
 

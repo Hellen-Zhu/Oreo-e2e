@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.example.genie.model.GenieScenario;
 import com.example.genie.module.rest.RestModule;
 import com.example.genie.module.rest.service.RequestResponseHelper;
+import com.example.module.oreo.config.TestUser;
 import cucumber.api.Scenario;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,7 +20,7 @@ public final class RestApiUtil {
 
     /** Required on every OREO API request: a new UUID per request. */
     public static final String REQUEST_ID_HEADER = "X-Request-Id";
-    /** The acting user of an OREO API request: a PSID ({@code TestUser#id}). */
+    /** The acting user of an OREO API request: the account of a {@link TestUser} role ({@link TestUser#id}). */
     public static final String USER_HEADER = "X-User-Id";
 
     private RestApiUtil() {
@@ -36,11 +37,11 @@ public final class RestApiUtil {
         return helper;
     }
 
-    public static JsonNode get(RequestResponseHelper helper, String pathOrUrl, String userId) {
+    public static JsonNode get(RequestResponseHelper helper, String pathOrUrl, TestUser user) {
         String target = normalizeTarget(pathOrUrl);
-        log.info("[RestApiUtil] GET start: target='{}', userId='{}'", target, userId);
+        log.info("[RestApiUtil] GET start: target='{}', user='{}'", target, user);
 
-        String requestId = prepareRequest(helper, userId, null);
+        String requestId = prepareRequest(helper, user, null);
         return send(helper, "GET " + target, requestId, () -> helper.get(target));
     }
 
@@ -48,73 +49,73 @@ public final class RestApiUtil {
      * {@link #get}, but a 404 answers {@code null} instead of failing: for a resource that may not be there yet (a
      * trade an asynchronous approval is still processing). Any other non-2xx fails as {@link #get} does.
      */
-    public static JsonNode getUnlessNotFound(RequestResponseHelper helper, String pathOrUrl, String userId) {
+    public static JsonNode getUnlessNotFound(RequestResponseHelper helper, String pathOrUrl, TestUser user) {
         String target = normalizeTarget(pathOrUrl);
-        log.info("[RestApiUtil] GET start (404 allowed): target='{}', userId='{}'", target, userId);
+        log.info("[RestApiUtil] GET start (404 allowed): target='{}', user='{}'", target, user);
 
-        String requestId = prepareRequest(helper, userId, null);
+        String requestId = prepareRequest(helper, user, null);
         return send(helper, "GET " + target, requestId, () -> helper.get(target), true);
     }
 
-    public static JsonNode post(RequestResponseHelper helper, String pathOrUrl, String userId, String jsonBody) {
+    public static JsonNode post(RequestResponseHelper helper, String pathOrUrl, TestUser user, String jsonBody) {
         String target = normalizeTarget(pathOrUrl);
         int bodyLength = jsonBody == null ? 0 : jsonBody.length();
-        log.info("[RestApiUtil] POST start (json): target='{}', userId='{}', bodyLength={}", target, userId, bodyLength);
+        log.info("[RestApiUtil] POST start (json): target='{}', user='{}', bodyLength={}", target, user, bodyLength);
 
-        String requestId = prepareRequest(helper, userId, jsonBody);
+        String requestId = prepareRequest(helper, user, jsonBody);
         return send(helper, "POST " + target, requestId, () -> helper.post(target));
     }
 
-    public static JsonNode post(RequestResponseHelper helper, String pathOrUrl, String userId) {
+    public static JsonNode post(RequestResponseHelper helper, String pathOrUrl, TestUser user) {
         String target = normalizeTarget(pathOrUrl);
-        log.info("[RestApiUtil] POST start (no-body): target='{}', userId='{}'", target, userId);
+        log.info("[RestApiUtil] POST start (no-body): target='{}', user='{}'", target, user);
 
-        String requestId = prepareRequest(helper, userId, null);
+        String requestId = prepareRequest(helper, user, null);
         return send(helper, "POST " + target, requestId, () -> helper.post(target));
     }
 
-    public static JsonNode put(RequestResponseHelper helper, String pathOrUrl, String userId, String jsonBody) {
+    public static JsonNode put(RequestResponseHelper helper, String pathOrUrl, TestUser user, String jsonBody) {
         String target = normalizeTarget(pathOrUrl);
         int bodyLength = jsonBody == null ? 0 : jsonBody.length();
-        log.info("[RestApiUtil] PUT start: target='{}', userId='{}', bodyLength={}", target, userId, bodyLength);
+        log.info("[RestApiUtil] PUT start: target='{}', user='{}', bodyLength={}", target, user, bodyLength);
 
-        String requestId = prepareRequest(helper, userId, jsonBody);
+        String requestId = prepareRequest(helper, user, jsonBody);
         return send(helper, "PUT " + target, requestId, () -> helper.put(target));
     }
 
-    public static JsonNode delete(RequestResponseHelper helper, String pathOrUrl, String userId) {
+    public static JsonNode delete(RequestResponseHelper helper, String pathOrUrl, TestUser user) {
         String target = normalizeTarget(pathOrUrl);
-        log.info("[RestApiUtil] DELETE start: target='{}', userId='{}'", target, userId);
+        log.info("[RestApiUtil] DELETE start: target='{}', user='{}'", target, user);
 
-        String requestId = prepareRequest(helper, userId, null);
+        String requestId = prepareRequest(helper, user, null);
         return send(helper, "DELETE " + target, requestId, () -> helper.delete(target));
     }
 
     public static JsonNode postMultipart(
             RequestResponseHelper helper,
             String pathOrUrl,
-            String userId,
+            TestUser user,
             String jsonPartName,
             String jsonPartValue,
             String filePartName,
             Path filePath
     ) {
         String target = normalizeTarget(pathOrUrl);
-        log.info("[RestApiUtil] POST start (multipart): target='{}', userId='{}', jsonPart='{}', filePart='{}', file='{}'",
-                target, userId, jsonPartName, filePartName, filePath);
+        log.info("[RestApiUtil] POST start (multipart): target='{}', user='{}', jsonPart='{}', filePart='{}', file='{}'",
+                target, user, jsonPartName, filePartName, filePath);
 
         helper.newRequest();
-        setUserHeader(helper, userId);
+        setUserHeader(helper, user);
         String requestId = setNewRequestId(helper);
         helper.request().multiPart(jsonPartName, jsonPartValue, "application/json");
         helper.request().multiPart(filePartName, filePath.toFile());
         return send(helper, "POST " + target, requestId, () -> helper.post(target));
     }
 
-    /** Starts a JSON request as {@code userId} and returns its request ID. */
-    private static String prepareRequest(RequestResponseHelper helper, String userId, String jsonBody) {
+    /** Starts a JSON request as {@code user} and returns its request ID. */
+    private static String prepareRequest(RequestResponseHelper helper, TestUser user, String jsonBody) {
         helper.newRequest();
-        setUserHeader(helper, userId);
+        setUserHeader(helper, user);
         String requestId = setNewRequestId(helper);
         helper.request().header("Content-Type", "application/json");
         if (jsonBody != null) {
@@ -151,15 +152,14 @@ public final class RestApiUtil {
     }
 
     /**
-     * Sets {@link #USER_HEADER} on the request being built to a user ID as given ({@code TestUser.MAKER.id()}) and
-     * returns it. The snippet step {@code set the user header for '<role>'} calls it with the role's ID.
+     * Sets {@link #USER_HEADER} on the request being built to the account of {@code user}'s role and returns it. The
+     * snippet step {@code set the user header for '<role>'} calls it too.
      */
-    public static String setUserHeader(RequestResponseHelper helper, String userId) {
-        if (userId == null || userId.isBlank()) {
-            throw new IllegalArgumentException("[RestApiUtil] no user ID for " + USER_HEADER);
-        }
-        helper.request().header(USER_HEADER, userId.trim());
-        return userId.trim();
+    public static String setUserHeader(RequestResponseHelper helper, TestUser user) {
+        String account = user.id();
+        helper.request().header(USER_HEADER, account);
+        log.info("[RestApiUtil] {}: {} ({})", USER_HEADER, account, user.role());
+        return account;
     }
 
     /**

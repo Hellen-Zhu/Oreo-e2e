@@ -212,7 +212,7 @@ public class SeedSteps {
             showSent(caseId + ": event " + e.name() + " on trade " + live.tradeId() + ", triggered",
                     entry.get("eventRequest"));
             EventResult result = TradeApiClient.triggerEventWithBody(ctx.helper(), List.of(live.tradeId()),
-                    TestUser.MAKER.id(), request, e.caseId()).get(0);
+                    TestUser.MAKER, request, e.caseId()).get(0);
             result.childTradeIds().forEach(entry.putArray("childTradeIds")::add);
             approved(entry, result.checkerTaskId());
         } catch (Exception | AssertionError ex) {
@@ -256,7 +256,7 @@ public class SeedSteps {
     private void approved(ObjectNode entry, String taskId) {
         entry.put("eventTaskId", taskId);
         if (!taskId.isBlank()) {
-            TradeApiClient.approveTask(ctx.helper(), taskId, TestUser.CHECKER.id());
+            TradeApiClient.approveTask(ctx.helper(), taskId, TestUser.CHECKER);
         }
         done(entry);
     }
@@ -320,7 +320,7 @@ public class SeedSteps {
     private void putStellaTrades(ObjectNode entry, String tradeId, String what) {
         String message;
         try {
-            List<StellaTrade> trades = TradeApiClient.stellaTrades(ctx.helper(), tradeId, TestUser.MAKER.id());
+            List<StellaTrade> trades = TradeApiClient.stellaTrades(ctx.helper(), tradeId, TestUser.MAKER);
             ArrayNode out = entry.putArray("stellaTrades");
             trades.forEach(t -> out.addObject().put("tradeId", t.tradeId()).put("leg", t.leg())
                     .put("packageId", t.packageId()));

@@ -20,6 +20,6 @@ public class UserPreferenceSteps {
     @Given("^atomic preferences of '([^']*)' are set to application defaults$")
     public void setUserPreferencesToDefaults(String role) {
         String payload = TestData.setup("user-preference-defaults").request();
-        RestApiUtil.put(helper, "/uc/api/user-preferences", TestUser.of(role).id(), payload);
+        RestApiUtil.put(helper, "/uc/api/user-preferences", TestUser.of(role), payload);
     }
 }

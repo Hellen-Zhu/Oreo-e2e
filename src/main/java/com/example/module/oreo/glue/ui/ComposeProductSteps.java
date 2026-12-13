@@ -57,7 +57,7 @@ public class ComposeProductSteps {
 
     @Given("^a product is provisioned via playwright api$")
     public void provisionProduct() {
-        ProductApiClient.CreatedProduct product = ProductApiClient.createProduct(helper, TestUser.MAKER.id());
+        ProductApiClient.CreatedProduct product = ProductApiClient.createProduct(helper, TestUser.MAKER);
         ctx.write("Payload as:" + product.request());
         ctx.set("CreatedProductEntityId", product.entityId());
         ctx.set("createdProductId", product.productId());
@@ -69,7 +69,7 @@ public class ComposeProductSteps {
     public void seedComposeProductWithInitialEarlyTerminationEventConfiguration() {
         String productId = ctx.get("createdProductId");
         String productEntityId = ctx.get("CreatedProductEntityId");
-        ProductApiClient.seedEventConfigurations(helper, productId, productEntityId, TestUser.MAKER.id());
+        ProductApiClient.seedEventConfigurations(helper, productId, productEntityId, TestUser.MAKER);
         ctx.refreshAndWaitForResponse(ProductApiClient.productPath(productId), "GET");
     }
 }
