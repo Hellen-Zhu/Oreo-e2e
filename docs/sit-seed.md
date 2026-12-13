@@ -165,6 +165,17 @@ case sends of its own:
   `"dat": "<file>.dat"` in `seed/dat/<C>/`: the dat of every event case of the product whose case and event name
   none. A new product's events are then one line in `seed-event-trade` and its file, with no entry in `cases`. An
   event case whose product ID needs another body than its composition's names its own `setup` (`cases`).
+- **Back-to-back events**: the same events (and the amendment) on a back-to-back trade, beside the single-leg ones:
+  their own cases (`SEED-EVENT-021` to `030`), rows (`@seed-btb-trf-event`, an `Examples` block of each Outline) and
+  case files, each case naming `"setup": "seed-btb-event-trade"` in `cases`. That setup extends `seed-event-trade`
+  and only names each composition's back-to-back fields, merged over its single trade's body:
+  `"FX_TRF": { "extends": "seed-btb-trade-fx-trf" }`, a request only (no `extends`, no `byProduct`) giving
+  `btbType`, `btbPortfolio` (the client's leg) and the risk legs' `portfolio_BookingEntityTradePortfolioName` and
+  `riskPortfolio`, which win over `trade-create`'s (placeholders here, the SIT ones on the company copy). The dat file
+  is the single trade's. Whether a booking is back-to-back is Stella's answer (below), never the row's: a back-to-back
+  row whose trade Stella books single-leg sends no link, and its manifest line shows no package. A composition's
+  back-to-back events are its line in `seed-btb-event-trade`, its `seed-btb-trade-<composition>.json`, its rows and
+  their `cases` entries.
 
 **A new product** is its Itradeable Type in `itradeableTypes` (when the composition is new), a row (next case ID,
 composition, product ID, taxonomy) in `seed_new_trades.feature`, plus its dat file in
@@ -193,6 +204,7 @@ mvn -B test -Dtest=SeedTest
 mvn -B test -Dtest=SeedTest "-Dcucumber.options=--tags @seed-trade"
 mvn -B test -Dtest=SeedTest "-Dcucumber.options=--tags @seed-event"
 mvn -B test -Dtest=SeedTest "-Dcucumber.options=--tags @seed-amendment"
+mvn -B test -Dtest=SeedTest "-Dcucumber.options=--tags @seed-btb-trf-event"
 mvn -B test -Dtest=SeedTest "-Dcucumber.options=--name ^\[SEED-TRADE-024\].*$"
 mvn -B test -Dtest=SeedTest "-Dcucumber.options=--name ^\[SEED-EVENT-004\].*$"
 mvn -Ptest-data process-test-classes "-Dexec.args=seed-report"

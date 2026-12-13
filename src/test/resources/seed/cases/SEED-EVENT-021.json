@@ -1,0 +1,34 @@
+{
+  "_comment": "SEED-EVENT-021 (allocation-full, on a back-to-back TRF trade: catalog setup seed-btb-event-trade), as SEED-EVENT-001's on the single one: the booking UI's Allocation request, its counterparty, FM ID and portfolio values placeholders; give the SIT ones on the company copy. notionalAmounts is shares of the trade's notional; premiumAmounts is sent as it is, half each of the setup's premium (trade-create, 10000): change it with the premium the trade is booked with. tradeIds and tradeLinkIdsBySourceTradeId (the trade's ReferenceLeg in Stella) are set by the seed.",
+  "eventRequest": {
+    "eventType": "Allocation",
+    "effectiveFrom": "2026-08-03T10:43:42.000Z",
+    "data": [
+      {
+        "key": "notionalAmounts",
+        "value": "[50%, 50%]",
+        "type": "Numeric Array"
+      },
+      {
+        "key": "premiumAmounts",
+        "value": "[5000, 5000]",
+        "type": "Numeric Array"
+      },
+      {
+        "key": "counterpartyIds",
+        "value": "[\"900000003\", \"900000003\"]",
+        "type": "Numeric Array"
+      },
+      {
+        "key": "portfolioIds",
+        "value": "[\"EXAMPLE_PORTFOLIO_B\", \"EXAMPLE_PORTFOLIO_B\"]",
+        "type": "Numeric Array"
+      }
+    ],
+    "reason": "NON_ECON_CHANGE",
+    "comments": "",
+    "tradeIds": [
+      "PLACEHOLDER"
+    ]
+  }
+}

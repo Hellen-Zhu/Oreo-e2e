@@ -1,0 +1,11 @@
+{
+  "_comment": "The back-to-back fields of the TRF trade (composition FX_TRF) the BTB events book (seed-btb-event-trade), over the single TRF trade's body: the booking page's BTB Type and BTB Portfolio (the client's leg), and the portfolio and risk portfolio (the risk legs), which win over trade-create's. Placeholders: on the company copy, the SIT ones, from a back-to-back TRF trade booked in SIT. A request only: no extends, no byProduct.",
+  "request": {
+    "basic": {
+      "btbType": "EXAMPLE_BTB_TYPE",
+      "btbPortfolio": "EXAMPLE_PORTFOLIO_BTB",
+      "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_RISK",
+      "riskPortfolio": "EXAMPLE_PORTFOLIO_RISK"
+    }
+  }
+}

@@ -381,6 +381,7 @@ final class SeedReport {
                             header = null;
                             amendment = false;
                         }
+                        if (line.trim().startsWith("Examples")) header = null;     // each block has its own header
                         if (line.contains(SeedData.AMENDMENT_STEP)) amendment = true;
                         continue;
                     }

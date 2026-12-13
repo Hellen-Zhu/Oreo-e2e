@@ -3,7 +3,8 @@ Feature: SIT seed - lifecycle events
   checker when it makes a task, for UAT (docs/sit-seed.md). Each row is a seed case: its trade is booked with the
   case's fields (catalog "cases"), its event with its E2E case's request (the catalog's event "case") and the seed
   case's eventRequest over it. An amendment row is booked the same way with the catalog's "amendment", sent as the
-  trade's update: not a lifecycle event, its own step. A step-in row books a new live trade with the catalog
+  trade's update: not a lifecycle event, its own step. A back-to-back row (@seed-btb-trf-event) books its trade
+  with its catalog case's setup, seed-btb-event-trade. A step-in row books a new live trade with the catalog
   variant's body (stepin-full, stepin-partial) and the case's own dat file and portfolio. Not a test: each booking,
   or its failure, is a line of target/seed/manifest-<run ID>.jsonl.
 
@@ -32,6 +33,19 @@ Feature: SIT seed - lifecycle events
       | SEED-EVENT-019 | partial-termination     | FX_PSCRIPT_TRF | FX_PSCRIPT |
       | SEED-EVENT-020 | portfolio-reassignment  | FX_PSCRIPT_TRF | FX_PSCRIPT |
 
+    @seed-btb-trf-event
+    Examples:
+      | case           | event                   | composition | product_id |
+      | SEED-EVENT-021 | allocation-full         | FX_TRF      | FX_TRF     |
+      | SEED-EVENT-023 | withdrawal              | FX_TRF      | FX_TRF     |
+      | SEED-EVENT-024 | termination             | FX_TRF      | FX_TRF     |
+      | SEED-EVENT-025 | remaining-party-full    | FX_TRF      | FX_TRF     |
+      | SEED-EVENT-026 | step-out-full           | FX_TRF      | FX_TRF     |
+      | SEED-EVENT-027 | step-out-partial        | FX_TRF      | FX_TRF     |
+      | SEED-EVENT-028 | partial-termination     | FX_TRF      | FX_TRF     |
+      | SEED-EVENT-029 | remaining-party-partial | FX_TRF      | FX_TRF     |
+      | SEED-EVENT-030 | portfolio-reassignment  | FX_TRF      | FX_TRF     |
+
   @api @seed-amendment
   Scenario Outline: [<case>] An amendment is booked on a new live <composition> trade of product ID <product_id>
     Given seed case '<case>' books an amendment on a new live trade of composition '<composition>' and product ID '<product_id>' via api
@@ -40,6 +54,11 @@ Feature: SIT seed - lifecycle events
       | case           | composition    | product_id |
       | SEED-EVENT-002 | FX_TRF         | FX_TRF     |
       | SEED-EVENT-012 | FX_PSCRIPT_TRF | FX_PSCRIPT |
+
+    @seed-btb-trf-event
+    Examples:
+      | case           | composition | product_id |
+      | SEED-EVENT-022 | FX_TRF      | FX_TRF     |
 
   @api @seed-event
   Scenario Outline: [<case>] A live <variant> <composition> trade of product ID <product_id> is booked

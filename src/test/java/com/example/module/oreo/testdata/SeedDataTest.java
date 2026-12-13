@@ -91,6 +91,7 @@ public class SeedDataTest {
                             channel = "api";
                             amendment = false;
                         }
+                        if (line.trim().startsWith("Examples")) header = null;     // each block has its own header
                         if (line.contains(SeedData.AMENDMENT_STEP)) amendment = true;
                         Matcher step = via.matcher(line);
                         if (step.matches()) channel = step.group(1);

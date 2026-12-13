@@ -1,0 +1,7 @@
+{
+  "_comment": "The new live back-to-back trade each BTB event, and the amendment, of the SIT seed is booked on (SEED-EVENT-021 to 030: seed/catalog.json cases name it, docs/sit-seed.md): seed-event-trade, the row's composition choosing, with that composition's back-to-back fields over its body. byProduct only names the file that holds them (seed-btb-trade-<composition>.json, a request only); a new composition's BTB events are one line here, its file and their cases. The dat file is the single trade's. Only the seed reads it.",
+  "extends": "seed-event-trade",
+  "byProduct": {
+    "FX_TRF": { "extends": "seed-btb-trade-fx-trf" }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "_comment": "SEED-EVENT-022 (amendment, on a back-to-back TRF trade: catalog setup seed-btb-event-trade), as SEED-EVENT-002's on the single one: the booking UI's AMEND request (update?tradeAction=AMEND), its counterparty and risk portfolio placeholders; give the SIT ones on the company copy. The trade's ID is the update's path; where the body gives it, write the tradeId placeholder (docs/test-data.md), never a captured ID.",
+  "eventRequest": {
+    "trade": {
+      "basic": {
+        "tradeDate": "2026-05-18",
+        "counterparty": "EXAMPLE COUNTERPARTY C",
+        "riskPortfolio": "EXAMPLE_PORTFOLIO_A",
+        "productCommon_Premium": 200,
+        "productCommon_PremiumPayerPartyReference": "REC",
+        "breakClause": "N",
+        "tradeAction": "AMEND"
+      }
+    },
+    "updateReason": "ECON_CHANGE",
+    "updateComments": "",
+    "effectiveFrom": "2026-08-03T14:14:56.000Z"
+  }
+}
