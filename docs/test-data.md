@@ -418,10 +418,10 @@ product whose instrument has values of the run masks them in the event's `byProd
 outside the parts is `retrieved-trade`'s when every retrieved trade has it: the trade ID, each trace entry's
 `timestamp`, `traceId`, `comments` and `metadata.effectiveTimestamp` (`[*]` skips an entry without the key; the entries'
 action, category, type and user stay checked) and the Cortex trace, checked by its structure. What only some products
-have is the event's `byProduct`'s: a premium's cashflow (`"data.trade.cashflows[*].id"`,
-`"data.trade.cashflows[*].settleDate"`), `tradeDetailsSchedule` or `tradeDetailsSchedulePayoffs`. A rule must match: a
-shared one a product's response lacks is set to `null` for it. A new one comes from `suggest <event>` after a recording,
-never guessed.
+have is the event's `byProduct`'s: cashflows whose number changes from run to run (`"data.trade.cashflows": "type"`, an
+array of any length: what `type-tree` cannot check, and `ignore` would not check at all), `tradeDetailsSchedule` or
+`tradeDetailsSchedulePayoffs`. A rule must match: a shared one a product's response lacks is set to `null` for it. A new
+one comes from `suggest <event>` after a recording, never guessed.
 
 A part with a file and no path, or a path and no file, is a load error. `null` removes one part (`{ "instrument":
 null }`: file, path and rules) or every part (`"sharedFragments": null`): a case whose response does not hold the
