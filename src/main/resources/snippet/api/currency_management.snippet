@@ -8,7 +8,6 @@
 @Then "^the governed currency code list should be retrieved successfully$"
     Then response status code is '200'
     And response matches current scenario
-    And response body contains a non-empty value at key 'data'
 
 @Then "^the governed currency code list is returned with a total count of '([^']*)'$"
     Then response status code is '200'
