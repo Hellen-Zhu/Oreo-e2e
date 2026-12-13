@@ -378,10 +378,11 @@ not the submitted one: its `basic` gains the downstream booking's `tags` and fie
 reference cannot remove a key, so such a part could not refer to the submitted one and stayed in full in every case. Its
 `instrument` is the submitted one, which the approval does not change. The block `live-trade-parts` gives `basic` a file
 of its own, `expected/_shared/live/basic/<product_type>.json`, with its own rules, and `instrument` the submitted
-trade's file, `instrument/<product_type>`, so the instrument's rules are the creation's; the rows that record a
-retrieved trade (an approval's or a lifecycle event's success) name it before `retrieved-trade`, which gives the paths.
-A part's file is the last layer's: a row that named both blocks of parts would get the Live basic and both sets of
-rules.
+trade's file, `instrument/<product_type>`; the rows that record a retrieved trade (an approval's or a lifecycle event's
+success) name it before `retrieved-trade`, which gives the paths. A part's file is the last layer's: a row that named
+both blocks of parts would get the Live basic and both sets of rules. So would a row of an event whose `defaults` name
+`trade-response-parts`: an approval's response (`data.basic`) is not what such a row records, and its `defaults` give it
+neither the parts' paths nor rules.
 
 ```jsonc
 // api/common.json
@@ -389,7 +390,7 @@ rules.
   "sharedFragments": { "basic": "live/basic/<product_type>", "instrument": "instrument/<product_type>" },
   "dynamicFields": { "{basic}.auditTimestamp": "type", "{basic}.tradeDate": "type", ...,
                      "{basic}.sourceSystemLinkId": "type", "{basic}.tradeEvent_EventId": "type",
-                     "{basic}.tags[*].value": "type" } },
+                     "{basic}.tags": "type-tree" } },
 "retrieved-trade": {
   "sharedFragments": { "basic": "data.trade.basic", "instrument": "data.trade.instrument" },
   "dynamicFields": { "data.trade.id": "type", "data.trade.trace[*].timestamp": "type",
@@ -398,18 +399,19 @@ rules.
 { "id": "TC-TRADE-ALLOCATION-<product_type>-API-001", "use": ["live-trade-parts", "retrieved-trade"] }
 ```
 
-A value the downstream booking makes per run is a rule of `live-trade-parts`, written against the part, read from a
-retrieved Live trade: its timestamps (`auditTimestamp`, `effectiveDateTime`, `executionDateTime`) and dates
+A value the downstream booking makes per run is a rule of `live-trade-parts`, written against the part, read from
+retrieved Live trades: its timestamps (`auditTimestamp`, `effectiveDateTime`, `executionDateTime`) and dates
 (`tradeDate`, `maturityDate`, `productCommon_PremiumPaymentDate`), the downstream booking's link and event IDs
-(`sourceSystemLinkId`, `tradeEvent_EventId`) and each tag's value (`"{basic}.tags[*].value": "type"`: a tag's name,
-group and type stay checked, and so does their order). A product whose tags come in another order on another run sets
-`"{basic}.tags": "type-tree"` in the event's `byProduct`, which checks their number and types only. A value outside the
-parts is `retrieved-trade`'s when every retrieved trade has it: the trade ID, each trace entry's `timestamp`, `traceId`,
-`comments` and `metadata.effectiveTimestamp` (`[*]` skips an entry without the key; the entries' action, category, type
-and user stay checked) and the Cortex trace, checked by its structure. What only some products have (`cashflows`, with a
-premium; `tradeDetailsSchedule` or `tradeDetailsSchedulePayoffs`) is the event's `byProduct`'s. A rule must match: a
-shared one a product's response lacks is set to `null` for it. A new one comes from `suggest <event>` after a recording,
-never guessed.
+(`sourceSystemLinkId`, `tradeEvent_EventId`) and its tags (`"{basic}.tags": "type-tree"`): their values are the run's,
+and two runs of one product listed them in another order, so only their number and types are checked. The instrument's
+rules are not inherited from `trade_creation`: a product whose instrument has values of the run masks them in the
+event's `byProduct`, as `{instrument}.<path>`. A value outside the parts is `retrieved-trade`'s when every retrieved
+trade has it: the trade ID, each trace entry's `timestamp`, `traceId`, `comments` and `metadata.effectiveTimestamp`
+(`[*]` skips an entry without the key; the entries' action, category, type and user stay checked) and the Cortex trace,
+checked by its structure. What only some products have is the event's `byProduct`'s: a premium's cashflow
+(`"data.trade.cashflows[*].id"`, `"data.trade.cashflows[*].settleDate"`), `tradeDetailsSchedule` or
+`tradeDetailsSchedulePayoffs`. A rule must match: a shared one a product's response lacks is set to `null` for it. A new
+one comes from `suggest <event>` after a recording, never guessed.
 
 A part with a file and no path, or a path and no file, is a load error. `null` removes one part (`{ "instrument":
 null }`: file, path and rules) or every part (`"sharedFragments": null`): a case whose response does not hold the
