@@ -385,20 +385,26 @@ ones and both sets of rules.
 // api/common.json
 "live-trade-parts": {
   "sharedFragments": { "basic": "live/basic/<product_type>", "instrument": "live/instrument/<product_type>" },
-  "dynamicFields": { "{basic}.tradeDate": "type", ... } },
+  "dynamicFields": { "{basic}.auditTimestamp": "type", "{basic}.tradeDate": "type", ...,
+                     "{basic}.sourceSystemLinkId": "type", "{basic}.tradeEvent_EventId": "type",
+                     "{basic}.tags[*].value": "type" } },
 "retrieved-trade": {
   "sharedFragments": { "basic": "data.trade.basic", "instrument": "data.trade.instrument" },
-  "dynamicFields": { "data.trade.id": "type" } }
+  "dynamicFields": { "data.trade.id": "type", "data.trade.trace": "type-tree", "data.trade.cortexTrace": "type-tree",
+                     "data.tradeDetailsSchedule": "type-tree" } }
 // trade_creation_approval.json, trade_allocation.json, ...: the positive row
 { "id": "TC-TRADE-ALLOCATION-<product_type>-API-001", "use": ["live-trade-parts", "retrieved-trade"] }
 ```
 
-A value the downstream booking makes per run (an ID, a timestamp, a tag's value) is a rule of `live-trade-parts`,
-written against the part (`"{basic}.tradeEvent_EventId": "type"`, `"{basic}.tags[3].value": "type"`), from
-`suggest <event>` after the first recording, never guessed. Tags are elements of an array: a rule names one by its
-index when their order is the same on every run; when it is not, `"{basic}.tags": "type-tree"` checks their number
-and types only. A value outside the parts (`data.trade.trace`, `data.tradeDetailsSchedule`) is the row's, or
-`retrieved-trade`'s when every retrieved trade has it.
+A value the downstream booking makes per run is a rule of `live-trade-parts`, written against the part, read from a
+retrieved Live trade: its timestamps (`auditTimestamp`, `effectiveDateTime`, `executionDateTime`) and dates
+(`tradeDate`, `maturityDate`, `productCommon_PremiumPaymentDate`), the downstream booking's link and event IDs
+(`sourceSystemLinkId`, `tradeEvent_EventId`) and each tag's value (`"{basic}.tags[*].value": "type"`: a tag's name,
+group and type stay checked, and so does their order). A product whose tags come in another order on another run sets
+`"{basic}.tags": "type-tree"` in the event's `byProduct`, which checks their number and types only. A value outside the
+parts is `retrieved-trade`'s when every retrieved trade has it (the trade ID, `data.trade.trace`,
+`data.trade.cortexTrace`, `data.tradeDetailsSchedule`), else the row's. A rule must match: a shared one a product's
+response lacks is set to `null` for it. A new one comes from `suggest <event>` after a recording, never guessed.
 
 A part with a file and no path, or a path and no file, is a load error. `null` removes one part (`{ "instrument":
 null }`: file, path and rules) or every part (`"sharedFragments": null`): a case whose response does not hold the
