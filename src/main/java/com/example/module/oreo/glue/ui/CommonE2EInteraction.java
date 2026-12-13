@@ -1,6 +1,5 @@
 package com.example.module.oreo.glue.ui;
 
-import com.example.module.oreo.utils.ProductApiClient;
 import com.example.module.oreo.utils.TradeApiClient;
 import com.example.module.oreo.playwright.PlaywrightServiceResolver;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -201,15 +200,6 @@ public class CommonE2EInteraction {
     @When("^hover element '([^']*)' with dynamic value from stored variable '([^']*)'$")
     public void hoverElementWithDynamicValueFromCtx(String locatorName, String ctxKey) {
         ctx.getLocatorFromStoredVariable(locatorName, ctxKey).hover();
-    }
-
-    @When("^click element '([^']*)' with dynamic value from stored variable '([^']*)' and wait for product page ready$")
-    public void clickElementWithDynamicValueFromCtxAndWaitForResponse(
-            String locatorName, String ctxKey) {
-        String value = ctx.get(ctxKey);
-        ctx.write("Dynamic value from scenario context variable '" + ctxKey + "' is: " + value);
-        ctx.clickAndWaitForResponse(ctx.getLocatorWithParam(locatorName, value),
-                ProductApiClient.byProductIdPath(value), "GET");
     }
 
     @When("^atomic refresh webpage and wait for page ready$")

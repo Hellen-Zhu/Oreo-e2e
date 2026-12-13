@@ -4,9 +4,9 @@
     Given a product is provisioned via playwright api
 
 @Given "^setup Customized formula for product P001 Portfolio Reassignment event$"
-    When store e2e variable value 'FX_TRF' as 'createdProductId'
+    When store e2e variable value 'FX_TRF' as 'createdCompositionId'
     And page compose navigates to compose page
-    And page compose opens product edit for stored product id 'createdProductId'
+    And page compose opens product edit for stored product id 'createdCompositionId'
     And page product edit opens PortfolioReassignment event editor
     And page product edit selects formula type option 'Customized Formula'
     And page product edit types formula expression from stored variable 'formula.expression'
@@ -14,9 +14,9 @@
     And page trade portal navigates to Trade Portal page
 
 @And "^restore Cortex formula for product P001 Portfolio Reassignment event$"
-    When store e2e variable value 'FX_TRF' as 'createdProductId'
+    When store e2e variable value 'FX_TRF' as 'createdCompositionId'
     And page compose navigates to compose page
-    And page compose opens product edit for stored product id 'createdProductId'
+    And page compose opens product edit for stored product id 'createdCompositionId'
     And page product edit opens PortfolioReassignment event editor
     And page product edit clears formula expression
     And page product edit selects formula type option 'Cortex Formula'
@@ -24,15 +24,15 @@
 
 @When "^navigates and opens the detail page for the product$"
     When page compose navigates to compose page
-    And page compose opens product edit for stored product id 'createdProductId'
+    And page compose opens product edit for stored product id 'createdCompositionId'
 
 @When "^back and revisit detail page for the product$"
     When page product edit navigates back to compose page
-    And page compose opens product edit for stored product id 'createdProductId'
+    And page compose opens product edit for stored product id 'createdCompositionId'
 
 @When "^perform amendment on product description$"
     When page product edit types description as 'TRF Auto Test'
-    And save product edit for metadata of product 'createdProductId' and wait for page ready
+    And save product edit for metadata of product 'createdCompositionId' and wait for page ready
 
 @When "^adds the cancellation event to the product canvas$"
     When page product edit scrolls canvas drop area into view

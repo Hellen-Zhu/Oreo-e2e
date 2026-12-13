@@ -43,12 +43,12 @@ public class ProductSchemaUploadSteps {
     @After(value = "@ADO#product_schema_upload", order = 2)
     public void deleteProductAfterTest() {
         log.info("[ProductSchemaUploadSteps] Cleaning up product data");
-        String productId = ctx.get("createdProductId");
+        String compositionId = ctx.get("createdCompositionId");
         try {
-            CleanupTestDataUtil.cleanupTestProduct(databaseGlue, productId);
+            CleanupTestDataUtil.cleanupTestProduct(databaseGlue, compositionId);
         } catch (AssertionError e) {
-            log.warn("[ProductSchemaUploadSteps] SQL cleanup failed for productId '{}': {}",
-                    productId, e.getMessage());
+            log.warn("[ProductSchemaUploadSteps] SQL cleanup failed for compositionId '{}': {}",
+                    compositionId, e.getMessage());
         }
     }
 
@@ -89,13 +89,13 @@ public class ProductSchemaUploadSteps {
     @Then("^current product identifier is captured from edit url when available$")
     public void captureCurrentProductIdentifierFromEditUrlWhenAvailable() {
         String currentUrl = ctx.service().getPage().url();
-        String productId = extractProductIdFromEditUrl(currentUrl);
-        if (productId != null && !productId.isBlank()) {
-            ctx.set("createdProductId", productId);
+        String compositionId = extractCompositionIdFromEditUrl(currentUrl);
+        if (compositionId != null && !compositionId.isBlank()) {
+            ctx.set("createdCompositionId", compositionId);
         }
     }
 
-    private String extractProductIdFromEditUrl(String url) {
+    private String extractCompositionIdFromEditUrl(String url) {
         if (url == null || url.isBlank()) {
             return null;
         }

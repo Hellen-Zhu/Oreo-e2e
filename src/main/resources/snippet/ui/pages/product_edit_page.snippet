@@ -46,7 +46,7 @@
     And page product edit event dialog panel is visible
 
 @When "^page product edit types event direction input from stored variable '([^']*)'$"
-    When type inner value '$1' from stored variable into 'product_edit.event_direction_user_input' with dynamic value from stored variable 'reformattedProductId'
+    When type inner value '$1' from stored variable into 'product_edit.event_direction_user_input' with dynamic value from stored variable 'reformattedCompositionId'
 
 @When "^page product edit selects formula type option '([^']*)'$"
     When click 'product_edit.feature_editor_formula_type'
@@ -66,7 +66,7 @@
     Then assert that 'product_edit.product_description_textarea' eventually has value '$1'
 
 @Then "^page product edit event direction input has value from stored variable '([^']*)'$"
-    Then assert that inner 'input' property of 'product_edit.event_direction_user_input' with dynamic value from stored variable 'reformattedProductId' eventually has value from stored variable '$1'
+    Then assert that inner 'input' property of 'product_edit.event_direction_user_input' with dynamic value from stored variable 'reformattedCompositionId' eventually has value from stored variable '$1'
 
 @Then "^page product edit formula textarea has value from stored variable '([^']*)'$"
     Then assert that 'product_edit.formula_textarea' eventually has value from stored variable '$1'
