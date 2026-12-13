@@ -24,35 +24,35 @@ public final class OreoModuleConfiguration extends BaseGenieModuleConfiguration 
             ValueConverter.createEnum(TraceMode.class)
     );
 
-    public final ConfigurationDescriptor<String> MAKER_EMAIL = new DefaultConfigurationDescriptor<>(
+    public final ConfigurationDescriptor<String> MAKER_ID = new DefaultConfigurationDescriptor<>(
             getGenieModule(),
-            "user.maker.email",
+            "user.maker.id",
             "",
-            "E-mail of the maker test user: its X-User-Id and UI login.",
+            "PSID of the maker test user: its X-User-Id and UI login.",
             ValueConverter.STRING
     );
 
-    public final ConfigurationDescriptor<String> CHECKER_EMAIL = new DefaultConfigurationDescriptor<>(
+    public final ConfigurationDescriptor<String> CHECKER_ID = new DefaultConfigurationDescriptor<>(
             getGenieModule(),
-            "user.checker.email",
+            "user.checker.id",
             "",
-            "E-mail of the checker test user: its X-User-Id and UI login.",
+            "PSID of the checker test user: its X-User-Id and UI login.",
             ValueConverter.STRING
     );
 
-    public final ConfigurationDescriptor<String> ADMIN_EMAIL = new DefaultConfigurationDescriptor<>(
+    public final ConfigurationDescriptor<String> ADMIN_ID = new DefaultConfigurationDescriptor<>(
             getGenieModule(),
-            "user.admin.email",
+            "user.admin.id",
             "",
-            "E-mail of the admin test user: its X-User-Id and UI login.",
+            "PSID of the admin test user: its X-User-Id and UI login.",
             ValueConverter.STRING
     );
 
-    public final ConfigurationDescriptor<String> USER_EMAIL = new DefaultConfigurationDescriptor<>(
+    public final ConfigurationDescriptor<String> USER_ID = new DefaultConfigurationDescriptor<>(
             getGenieModule(),
-            "user.user.email",
+            "user.user.id",
             "",
-            "E-mail of the user test user: its X-User-Id and UI login.",
+            "PSID of the user test user: its X-User-Id and UI login.",
             ValueConverter.STRING
     );
 
@@ -92,10 +92,10 @@ public final class OreoModuleConfiguration extends BaseGenieModuleConfiguration 
         super(genieModule);
         addDescriptor(RISK_ENGINE_MODE);
         addDescriptor(PLAYWRIGHT_TRACE_MODE);
-        addDescriptor(MAKER_EMAIL);
-        addDescriptor(CHECKER_EMAIL);
-        addDescriptor(ADMIN_EMAIL);
-        addDescriptor(USER_EMAIL);
+        addDescriptor(MAKER_ID);
+        addDescriptor(CHECKER_ID);
+        addDescriptor(ADMIN_ID);
+        addDescriptor(USER_ID);
         addDescriptor(MAKER_PASSWORD);
         addDescriptor(CHECKER_PASSWORD);
         addDescriptor(ADMIN_PASSWORD);

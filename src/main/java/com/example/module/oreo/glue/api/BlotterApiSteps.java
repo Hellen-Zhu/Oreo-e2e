@@ -22,9 +22,9 @@ public class BlotterApiSteps {
     @After(value = "@api and @ADO#trade_blotter", order = 2)
     public void deleteBlotterAfterTest() {
         String blotterId = ctx.find("newBlotterId");
-        CleanupTestDataUtil.deleteBlotter(helper, blotterId, TestUser.MAKER.email());
+        CleanupTestDataUtil.deleteBlotter(helper, blotterId, TestUser.MAKER.id());
 
         String importedId = ctx.find("importedBlotterId");
-        CleanupTestDataUtil.deleteBlotter(helper, importedId, TestUser.USER.email());
+        CleanupTestDataUtil.deleteBlotter(helper, importedId, TestUser.USER.id());
     }
 }

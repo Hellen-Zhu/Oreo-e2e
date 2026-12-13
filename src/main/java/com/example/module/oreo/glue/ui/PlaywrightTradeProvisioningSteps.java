@@ -92,7 +92,7 @@ public class PlaywrightTradeProvisioningSteps {
     @Given("^a Draft '([^']*)' trade exists in the blotter$")
     public void provisionRejectedDraftTrade(String product) throws Exception {
         CreatedTrade trade = provisionPendingCancellation(product, "createdTradeId", "createdTaskId");
-        TradeApiClient.rejectTask(helper, trade.taskId(), TestUser.CHECKER.email());
+        TradeApiClient.rejectTask(helper, trade.taskId(), TestUser.CHECKER.id());
     }
 
     private void provisionPending(String product, String setupName) throws Exception {

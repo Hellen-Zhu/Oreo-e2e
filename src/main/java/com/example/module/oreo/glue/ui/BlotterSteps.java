@@ -31,10 +31,10 @@ public class BlotterSteps {
     @After(value = "@playwright and @ADO#trade_blotter", order = 2)
     public void deleteBlotterAfterTest() {
         String blotterId = ctx.find("newBlotterId");
-        CleanupTestDataUtil.deleteBlotter(helper, blotterId, TestUser.ADMIN.email());
+        CleanupTestDataUtil.deleteBlotter(helper, blotterId, TestUser.ADMIN.id());
 
         String importedId = ctx.find("importedBlotterId");
-        CleanupTestDataUtil.deleteBlotter(helper, importedId, TestUser.USER.email());
+        CleanupTestDataUtil.deleteBlotter(helper, importedId, TestUser.USER.id());
     }
 
     @Given("^a blotter named '([^']*)' is provisioned via playwright api$")
@@ -44,7 +44,7 @@ public class BlotterSteps {
         String createRequest = TestData.setup("trade-blotter").request()
                 .replace("${blotterName}", blotterName);
         log.info("[NewBlotterSteps] Provisioning a blotter with name '{}' and request '{}' via playwright api", blotterName, createRequest);
-        JsonNode createResponse = RestApiUtil.post(helper, "/uc/blotters/create", TestUser.ADMIN.email(), createRequest);
+        JsonNode createResponse = RestApiUtil.post(helper, "/uc/blotters/create", TestUser.ADMIN.id(), createRequest);
 
         String id = requiredText(createResponse, "/data/id");
         String name = requiredText(createResponse, "/data/name");
@@ -61,7 +61,7 @@ public class BlotterSteps {
         String createRequest = TestData.setup("trade-blotter-public").request()
                 .replace("${blotterName}", blotterName);
         log.info("[NewBlotterSteps] Provisioning a public blotter with name '{}' and request '{}' via playwright api", blotterName, createRequest);
-        JsonNode createResponse = RestApiUtil.post(helper, "/uc/blotters/create", TestUser.ADMIN.email(), createRequest);
+        JsonNode createResponse = RestApiUtil.post(helper, "/uc/blotters/create", TestUser.ADMIN.id(), createRequest);
 
         String id = requiredText(createResponse, "/data/id");
         String publishedId = requiredText(createResponse, "/data/publishedId");

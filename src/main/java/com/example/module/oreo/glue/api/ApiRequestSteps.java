@@ -79,29 +79,28 @@ public class ApiRequestSteps {
     }
 
     /**
-     * Sets the X-User-Id header of the request being built to the e-mail of a role ({@code maker}, {@code checker},
-     * {@code admin}, {@code user}; see {@code TestUser}) or to an e-mail as given. Called by
-     * {@code start a new api request as user '...'}.
+     * Sets the X-User-Id header of the request being built to the ID of a role ({@code maker}, {@code checker},
+     * {@code admin}, {@code user}; see {@code TestUser}). Called by {@code start a new api request as user '...'}.
      *
      * <pre>And set the user header for 'checker'</pre>
      */
     @Given("^set the user header for '([^']*)'$")
-    public void setUserHeader(String roleOrEmail) {
-        ctx.write("[user] " + RestApiUtil.setUserHeader(ctx.helper(), roleOrEmail));
+    public void setUserHeader(String role) {
+        ctx.write("[user] " + RestApiUtil.setUserHeader(ctx.helper(), TestUser.of(role).id()));
     }
 
     /**
-     * Stores the e-mail of a role as a scenario variable, so SQL can reference it as {@code \${name}}; the e-mail is
-     * the one of the environment the run uses.
+     * Stores the ID of a role as a scenario variable, so SQL can reference it as {@code \${name}}; the ID is the one
+     * of the environment the run uses.
      *
-     * <pre>And store the e-mail of user 'maker' as 'blotterUserEmail'</pre>
+     * <pre>And store the ID of user 'maker' as 'blotterUserId'</pre>
      */
-    @Given("^store the e-mail of user '([^']*)' as '([^']*)'$")
-    public void storeUserEmail(String role, String varName) {
-        String email = TestUser.of(role).email();
-        ctx.set(varName, email);
-        ctx.write("[stored] " + varName + " = " + email);
-        log.info("[ApiRequestSteps] stored '{}' = '{}'", varName, email);
+    @Given("^store the ID of user '([^']*)' as '([^']*)'$")
+    public void storeUserId(String role, String varName) {
+        String id = TestUser.of(role).id();
+        ctx.set(varName, id);
+        ctx.write("[stored] " + varName + " = " + id);
+        log.info("[ApiRequestSteps] stored '{}' = '{}'", varName, id);
     }
 
     /**
@@ -245,7 +244,7 @@ public class ApiRequestSteps {
      * {@code request} (a label) to give shares of.
      */
     static BigDecimal notionalOf(RequestResponseHelper helper, String tradeId, String request) {
-        JsonNode notional = RestApiUtil.get(helper, TradeApiClient.tradePath(tradeId), TestUser.MAKER.email())
+        JsonNode notional = RestApiUtil.get(helper, TradeApiClient.tradePath(tradeId), TestUser.MAKER.id())
                 .path("data").path("trade").path("basic").path("notionalAmount");
         if (!notional.isNumber()) {
             throw new AssertionError("[ApiRequestSteps] the request of " + request + " gives shares of the"

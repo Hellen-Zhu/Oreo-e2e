@@ -326,7 +326,7 @@ public class TradeLifecycleEventSteps {
 
     /** The trade's {@code data.trade.basic.notionalAmount}, read through the API as the maker. */
     private BigDecimal tradeNotional(String tradeId) {
-        JsonNode notional = RestApiUtil.get(helper, TradeApiClient.tradePath(tradeId), TestUser.MAKER.email())
+        JsonNode notional = RestApiUtil.get(helper, TradeApiClient.tradePath(tradeId), TestUser.MAKER.id())
                 .path("data").path("trade").path("basic").path("notionalAmount");
         if (!notional.isNumber()) {
             throw new AssertionError("[TradeLifecycleEventSteps] trade " + tradeId

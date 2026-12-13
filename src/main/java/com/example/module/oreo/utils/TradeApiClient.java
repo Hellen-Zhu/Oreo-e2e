@@ -334,7 +334,7 @@ public final class TradeApiClient {
     public static CreatedTrade provisionPendingTrade(RequestResponseHelper helper, String testDataKey,
                                                      String composition, String productId, String datPath)
             throws URISyntaxException {
-        return submitTrade(helper, TestUser.MAKER.email(), testDataKey, composition, productId, datPath);
+        return submitTrade(helper, TestUser.MAKER.id(), testDataKey, composition, productId, datPath);
     }
 
     /**
@@ -344,7 +344,7 @@ public final class TradeApiClient {
     public static CreatedTrade provisionDraftTrade(RequestResponseHelper helper, String testDataKey,
                                                    String composition, String productId, String datPath)
             throws URISyntaxException {
-        return saveTrade(helper, TestUser.MAKER.email(), testDataKey, composition, productId, datPath);
+        return saveTrade(helper, TestUser.MAKER.id(), testDataKey, composition, productId, datPath);
     }
 
     /** {@link #provisionPendingTrade} approved by the checker: a live trade; its task is the approved one. */
@@ -367,7 +367,7 @@ public final class TradeApiClient {
                                                           Consumer<CreatedTrade> submitted)
             throws URISyntaxException {
         return approveSubmissionUntilLive(helper, createTradeWithBody(helper, SUBMIT_TRADE_PATH,
-                TestUser.MAKER.email(), requestJson, productId, datPath, what), what, submitted);
+                TestUser.MAKER.id(), requestJson, productId, datPath, what), what, submitted);
     }
 
     /**
@@ -401,7 +401,7 @@ public final class TradeApiClient {
      */
     public static void approveUntilStatus(RequestResponseHelper helper, CreatedTrade trade, String status,
                                           String what) {
-        JsonNode approval = approveTask(helper, trade.taskId(), TestUser.CHECKER.email());
+        JsonNode approval = approveTask(helper, trade.taskId(), TestUser.CHECKER.id());
         log.info("[TradeApiClient] {}: task '{}' of trade '{}' approved; the approval answered: {}", what,
                 trade.taskId(), trade.tradeId(), approval);
         waitForStatus(helper, trade.tradeId(), status, what);
@@ -424,7 +424,7 @@ public final class TradeApiClient {
         long deadline = start + TimeUnit.SECONDS.toNanos(APPROVAL_TIMEOUT_SECONDS);
         List<String> seen = new ArrayList<>();
         for (int reads = 1; ; reads++) {
-            JsonNode answer = RestApiUtil.getUnlessNotFound(helper, tradePath(tradeId), TestUser.MAKER.email());
+            JsonNode answer = RestApiUtil.getUnlessNotFound(helper, tradePath(tradeId), TestUser.MAKER.id());
             String read = answer == null ? NOT_FOUND : answer.at(TRADE_STATUS).asText("");
             long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
             log.info("[TradeApiClient] {}: trade '{}' read {} at +{} ms: status '{}', waiting for '{}'",
@@ -452,7 +452,7 @@ public final class TradeApiClient {
      */
     public static CreatedTrade provisionPendingEvent(RequestResponseHelper helper, String tradeId, String testDataKey)
             throws JsonProcessingException {
-        String taskId = triggerEvent(helper, List.of(tradeId), TestUser.MAKER.email(),
+        String taskId = triggerEvent(helper, List.of(tradeId), TestUser.MAKER.id(),
                 testDataKey).get(0).checkerTaskId();
         if (taskId.isBlank()) {
             throw new AssertionError("[TradeApiClient] setup " + testDataKey + " on " + tradeId
@@ -481,7 +481,7 @@ public final class TradeApiClient {
      */
     public static CreatedTrade provisionPendingAmendmentWithBody(RequestResponseHelper helper, String tradeId,
                                                                  String requestJson, String what) {
-        JsonNode response = updateTradeWithBody(helper, tradeId, TestUser.MAKER.email(), requestJson, what);
+        JsonNode response = updateTradeWithBody(helper, tradeId, TestUser.MAKER.id(), requestJson, what);
         String msg = response.path("msg").asText(response.at("/data/msg").asText(""));
         Matcher taskId = TASK_ID_IN_MSG.matcher(msg);
         if (!taskId.find()) {

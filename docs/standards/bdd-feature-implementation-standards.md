@@ -83,9 +83,9 @@ UI primitive and HTTP detail.
   built-in `start building a new request` alone: it sets the headers every OREO API requires (`X-User-Id`, and
   `X-Request-Id`, a new UUID per request, stored as `requestId`). A header all requests need goes there; Java requests
   get the same headers from `RestApiUtil`.
-- `<user>` is a role: `maker`, `checker`, `admin` or `user` (`config/TestUser`), never an e-mail. The e-mails are
-  `oreo.user.<role>.email` (`OreoModuleConfiguration`, like `oreo.risk.engine.mode`): a default in `genie.properties`,
-  overridden in an environment file; Java uses `TestUser.MAKER.email()`. The UI signs in with
+- `<user>` is a role: `maker`, `checker`, `admin` or `user` (`config/TestUser`), never a user ID. The IDs (PSIDs)
+  are `oreo.user.<role>.id` (`OreoModuleConfiguration`, like `oreo.risk.engine.mode`): a default in `genie.properties`,
+  overridden in an environment file; Java uses `TestUser.MAKER.id()`. The UI signs in with
   `<role> is logged in to the trade portal`; its password is `oreo.user.<role>.password` in `genie.properties`
   (the same in every environment), overridden by `-Doreo.user.<role>.password`.
 

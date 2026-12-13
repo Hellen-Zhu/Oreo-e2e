@@ -191,7 +191,7 @@ public class ApiResponseAssertionSteps {
         List<JsonNode> actualNodes = new ArrayList<>();
         for (int i = 1; i <= count; i++) {
             String tradeId = ctx.get("childTradeId" + i);
-            JsonNode trade = RestApiUtil.get(ctx.helper(), TradeApiClient.tradePath(tradeId), TestUser.MAKER.email());
+            JsonNode trade = RestApiUtil.get(ctx.helper(), TradeApiClient.tradePath(tradeId), TestUser.MAKER.id());
             JsonNode value = trade.at("/" + responsePath.replace('.', '/'));
             if (value.isMissingNode()) {
                 throw new AssertionError("[ApiResponseAssertionSteps] new trade " + tradeId + " has no "

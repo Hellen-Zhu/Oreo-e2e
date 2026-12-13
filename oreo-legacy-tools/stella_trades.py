@@ -25,7 +25,7 @@ number in scientific notation (9.08E+09).
 
 Fill STELLA_MESSAGES_URL and STELLA_USER_ID in stella-trades.local.properties beside this script (--config names
 another file), a <key>=<value> line each: the URL of OREO's GET .../stella/request-messages, without ?tradeId= (as
-Bruno calls it), and the e-mail the requests are made as (the seed's is the maker's). The first run copies it from
+Bruno calls it), and the PSID the requests are made as (the seed's is the maker's). The first run copies it from
 stella-trades.local.properties.example (committed), whose values are <placeholders>. It holds an environment address:
 the file is git-ignored (*.local.properties) and the script holds no value. A key left empty, or still a placeholder,
 is read from the environment variable of its name; --url and --user win over both.
@@ -62,7 +62,7 @@ CSV_COLUMNS = ["tradeId", "stellaTradeIds", "stellaLegs", "stellaPackageIds", "s
 URL_ENV = "STELLA_MESSAGES_URL"
 USER_ENV = "STELLA_USER_ID"
 SETTINGS = {URL_ENV: "the URL of OREO's GET .../stella/request-messages, without ?tradeId= (as Bruno calls it)",
-            USER_ENV: "the X-User-Id header: the e-mail the requests are made as (the seed's is the maker's)"}
+            USER_ENV: "the X-User-Id header: the PSID the requests are made as (the seed's is the maker's)"}
 USER_HEADER = "X-User-Id"
 REQUEST_ID_HEADER = "X-Request-Id"
 RETRIES = 3
@@ -239,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.config.exists():
             write_config(args.config)
         parser.error(f"fill in {', '.join(empty)} in {args.config} (the URL of .../stella/request-messages and the"
-                     " X-User-Id e-mail), in place of its <placeholder>, or set them in the environment")
+                     " X-User-Id PSID), in place of its <placeholder>, or set them in the environment")
     if not ids:
         parser.error(f"no trade ID: give them as arguments, with --file, or in {TRADES.name} beside this script")
 

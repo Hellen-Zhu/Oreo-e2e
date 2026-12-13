@@ -5,5 +5,5 @@
 # The URL of OREO's GET .../stella/request-messages, without ?tradeId= (as Bruno calls it)
 STELLA_MESSAGES_URL=http://<oreo-host>:<api-port>/api/v1/stella/request-messages
 
-# The X-User-Id header: the e-mail the requests are made as (the seed's is the maker's)
-STELLA_USER_ID=<maker e-mail>
+# The X-User-Id header: the PSID the requests are made as (the seed's is the maker's)
+STELLA_USER_ID=<maker PSID>

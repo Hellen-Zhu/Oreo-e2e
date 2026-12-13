@@ -47,11 +47,11 @@ public class LoginSteps {
     @Given("^page login signs in as '([^']*)'$")
     public void signInAs(String role) {
         TestUser user = TestUser.of(role);
-        String email = user.email();
-        ctx.innerInput("login.email").fill(email);
+        String id = user.id();
+        ctx.innerInput("login.email").fill(id);
         ctx.innerInput("login.password").fill(user.password());
         ctx.clickAndWaitForResponse("login.submit", TradeApiClient.BLOTTER_TRADES_PATH, "POST");
-        ctx.write("Signed in as " + user.role() + " (" + email + ")");
+        ctx.write("Signed in as " + user.role() + " (" + id + ")");
     }
 
     /**
@@ -69,12 +69,12 @@ public class LoginSteps {
     @Given("^page login signs in as '([^']*)' through the browser storage$")
     public void signInThroughBrowserStorage(String role) {
         TestUser user = TestUser.of(role);
-        String email = user.email();
+        String id = user.id();
         Map<String, String> entries = new LinkedHashMap<>();
         entries.put("fx-auth-mode", "legacy");
         entries.put("fx-auth-session-version", "1");
         entries.put("fx-portal-user", Json.compact(Json.MAPPER.createObjectNode()
-                .put("email", email).put("name", user.role())));
+                .put("email", id).put("name", user.role())));
         String write = " const entries = " + Json.compact(Json.MAPPER.valueToTree(entries)) + ";"
                 + " for (const key of Object.keys(entries)) window.localStorage.setItem(key, entries[key]);"
                 + " window.sessionStorage.setItem('" + SIGNED_IN_MARK + "', '1');";
@@ -89,6 +89,6 @@ public class LoginSteps {
                     + " } catch (e) { } })();");
         }
         ctx.navigateToPath("/");
-        ctx.write("Signed in as " + user.role() + " (" + email + ") through the browser storage");
+        ctx.write("Signed in as " + user.role() + " (" + id + ") through the browser storage");
     }
 }

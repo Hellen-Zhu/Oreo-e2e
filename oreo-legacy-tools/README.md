@@ -279,7 +279,7 @@ by commas or spaces, `#` starts a comment; git-ignored, apart from the old syste
 
 First fill `STELLA_MESSAGES_URL` and `STELLA_USER_ID` in `stella-trades.local.properties` beside the script
 (`--config` names another file), a `<key>=<value>` line each: the URL of OREO's `GET .../stella/request-messages`,
-without `?tradeId=` (as Bruno calls it), and the e-mail the requests are made as, their `X-User-Id` (the seed's is the
+without `?tradeId=` (as Bruno calls it), and the PSID the requests are made as, their `X-User-Id` (the seed's is the
 maker's). The first run copies the file from `stella-trades.local.properties.example` (committed), whose values are
 `<placeholders>` to replace. It holds an environment address: the file is git-ignored and the script holds no value.
 A key left empty, or still a placeholder, is read from the environment variable of its name (in PowerShell,

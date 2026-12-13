@@ -71,7 +71,7 @@ public class ScenarioLifecycleHooks {
         log.info("========================================");
     }
 
-    /** Gives {@link TestUser} the configuration Genie loaded, before any hook or step asks for an e-mail. */
+    /** Gives {@link TestUser} the configuration Genie loaded, before any hook or step asks for a user ID. */
     @Before(order = 0)
     public void configureTestUsers(Scenario scenario) {
         TestUser.configure(OreoConfigurationResolver.configuration((GenieScenario) scenario));

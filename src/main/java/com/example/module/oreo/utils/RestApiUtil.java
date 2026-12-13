@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.example.genie.model.GenieScenario;
 import com.example.genie.module.rest.RestModule;
 import com.example.genie.module.rest.service.RequestResponseHelper;
-import com.example.module.oreo.config.TestUser;
 import cucumber.api.Scenario;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,7 +19,7 @@ public final class RestApiUtil {
 
     /** Required on every OREO API request: a new UUID per request. */
     public static final String REQUEST_ID_HEADER = "X-Request-Id";
-    /** The acting user of an OREO API request: an e-mail. */
+    /** The acting user of an OREO API request: a PSID ({@code TestUser#id}). */
     public static final String USER_HEADER = "X-User-Id";
 
     private RestApiUtil() {
@@ -152,13 +151,15 @@ public final class RestApiUtil {
     }
 
     /**
-     * Sets {@link #USER_HEADER} on the request being built and returns its value: the e-mail of a {@link TestUser}
-     * role ({@code maker}), or an e-mail as given. The snippet step {@code set the user header for '...'} calls it too.
+     * Sets {@link #USER_HEADER} on the request being built to a user ID as given ({@code TestUser.MAKER.id()}) and
+     * returns it. The snippet step {@code set the user header for '<role>'} calls it with the role's ID.
      */
-    public static String setUserHeader(RequestResponseHelper helper, String roleOrEmail) {
-        String userId = TestUser.userId(roleOrEmail);
-        helper.request().header(USER_HEADER, userId);
-        return userId;
+    public static String setUserHeader(RequestResponseHelper helper, String userId) {
+        if (userId == null || userId.isBlank()) {
+            throw new IllegalArgumentException("[RestApiUtil] no user ID for " + USER_HEADER);
+        }
+        helper.request().header(USER_HEADER, userId.trim());
+        return userId.trim();
     }
 
     /**
