@@ -1,6 +1,6 @@
 {
-  "_comment": "Shared blocks for data/api/ event files. Nothing here applies unless a file or row names the block in \"use\". sharedSources: the events whose recordings give the shared response parts (expected/_shared/), before any other event's",
-  "sharedSources": ["trade_creation"],
+  "_comment": "Shared blocks for data/api/ event files. Nothing here applies unless a file or row names the block in \"use\". sharedSources: the events whose recordings give the shared response parts (expected/_shared/), before any other event's: the submitted trade's parts from creation, the Live trade's from its approval",
+  "sharedSources": ["trade_creation", "trade_creation_approval"],
   "shared": {
     "trade-response-parts": {
       "_comment": "Every trade API returns the trade's basic and instrument parts: TestDataTool compact keeps each once per product in expected/_shared/<file> and writes references to them (the keys that differ stay in the case's file). sharedFragments here: part name -> its file. Name the block in \"use\" of every event whose response holds the parts, and give their paths there: \"sharedFragments\": { \"basic\": \"data.trade.basic\" } (data.basic in an event without trade). The rules are written against the part ({basic}.tradeDate) and take its path; a case with \"sharedFragments\": null (or the part null) has neither the part nor its rules",
@@ -14,8 +14,20 @@
         "{basic}.productCommon_PremiumPaymentDate": "type"
       }
     },
+    "live-trade-parts": {
+      "_comment": "The basic and instrument parts of a trade once approved and booked downstream, as GET /trades/<id> returns it (retrieved-trade): not the submitted trade's (trade-response-parts), as the downstream booking adds tags and fields and drops others. Kept apart, once per product in expected/_shared/live/<part>/<product_type>, taken from the approval's recording (sharedSources), and its own rules, written against the part as in trade-response-parts: the ones the Live trade adds go here, from suggest <event> after its first recording. A positive row names it before retrieved-trade, which gives the paths: \"use\": [\"live-trade-parts\", \"retrieved-trade\"]",
+      "sharedFragments": {
+        "basic": "live/basic/<product_type>",
+        "instrument": "live/instrument/<product_type>"
+      },
+      "dynamicFields": {
+        "{basic}.tradeDate": "type",
+        "{basic}.maturityDate": "type",
+        "{basic}.productCommon_PremiumPaymentDate": "type"
+      }
+    },
     "retrieved-trade": {
-      "_comment": "A lifecycle event's or an approval's success: its recording is the trade the event ran on, or the approved one once Live, retrieved after it (GET /trades/<id>), not the event's or the approval's response. A positive row names it with trade-response-parts: \"use\": [\"trade-response-parts\", \"retrieved-trade\"]. Values that change from run to run beyond these (timestamps of the trace, say) are added to the row after the first recording (TestDataTool suggest <event>)",
+      "_comment": "A lifecycle event's or an approval's success: its recording is the trade the event ran on, or the approved one once Live, retrieved after it (GET /trades/<id>), not the event's or the approval's response. A positive row names it after live-trade-parts (the parts' files and rules; here their paths): \"use\": [\"live-trade-parts\", \"retrieved-trade\"]. Values that change from run to run outside the parts (timestamps of the trace, say) are added to the row after the first recording (TestDataTool suggest <event>)",
       "sharedFragments": {
         "basic": "data.trade.basic",
         "instrument": "data.trade.instrument"

@@ -286,13 +286,15 @@ did. The response is checked lightly (200, `SUCCESS`, a result) and its IDs stor
 `childTradeId1..n`). The positive row says so with the blocks of `api/common.json`:
 
 ```jsonc
-{ "id": "TC-TRADE-ALLOCATION-<product_type>-API-001", "use": ["trade-response-parts", "retrieved-trade"] }
+{ "id": "TC-TRADE-ALLOCATION-<product_type>-API-001", "use": ["live-trade-parts", "retrieved-trade"] }
 ```
 
-`retrieved-trade` gives the trade's parts their paths (`data.trade.basic`, `data.trade.instrument`, so they refer to
-`_shared/`) and masks `data.trade.id`; other values that change from run to run go into the row after the first
-recording (`suggest <event>`). A rejection keeps the event's response, with `"dynamicFields": null`. The trades an
-event creates are not recorded: the event's own snippet checks them against the request.
+`live-trade-parts` gives the parts of the trade once booked downstream their shared files and rules (the Live
+trade's, not the submitted one's: "Shared parts", below); `retrieved-trade` gives them their paths
+(`data.trade.basic`, `data.trade.instrument`) and masks `data.trade.id`; other values that change from run to run go
+into the row after the first recording (`suggest <event>`). A rejection keeps the event's response, with
+`"dynamicFields": null`. The trades an event creates are not recorded: the event's own snippet checks them against the
+request.
 
 An approval's success (`the trade is booked downstream and becomes '<status>' with all its details`) records the
 same way: the approval is answered at once (200, checked), the trade is found once the downstream booking is back,
@@ -365,10 +367,38 @@ it), a value without is the path of the part in this event's response. The block
 // trade_creation.json, trade_query.json
 "defaults": { "use": ["setup/trade-create", "trade-response-parts"],
               "sharedFragments": { "basic": "data.trade.basic", "instrument": "data.trade.instrument" } }
-// trade_creation_approval.json: the parts without "trade"
+// an event whose response holds the submitted parts without "trade"
 "defaults": { "use": ["trade-response-parts"],
               "sharedFragments": { "basic": "data.basic", "instrument": "data.instrument" } }
 ```
+
+**The Live trade has parts of its own.** Once approved and booked downstream, the trade `GET /trades/<id>` returns is
+not the submitted one: its `basic` gains the downstream booking's `tags` and fields (`tradeState`,
+`sourceSystemLinkId`, `tradeEvent_EventId`, ...) and loses others (`eventStatus`). A reference cannot remove a key,
+so such a part could not refer to the submitted one and stayed in full in every case. The block `live-trade-parts`
+gives the same part names other files, `expected/_shared/live/<part>/<product_type>.json`, and its own rules; the
+rows that record a retrieved trade (an approval's or a lifecycle event's success) name it before `retrieved-trade`,
+which gives the paths. A part's files are the last layer's: a row that named both blocks of parts would get the Live
+ones and both sets of rules.
+
+```jsonc
+// api/common.json
+"live-trade-parts": {
+  "sharedFragments": { "basic": "live/basic/<product_type>", "instrument": "live/instrument/<product_type>" },
+  "dynamicFields": { "{basic}.tradeDate": "type", ... } },
+"retrieved-trade": {
+  "sharedFragments": { "basic": "data.trade.basic", "instrument": "data.trade.instrument" },
+  "dynamicFields": { "data.trade.id": "type" } }
+// trade_creation_approval.json, trade_allocation.json, ...: the positive row
+{ "id": "TC-TRADE-ALLOCATION-<product_type>-API-001", "use": ["live-trade-parts", "retrieved-trade"] }
+```
+
+A value the downstream booking makes per run (an ID, a timestamp, a tag's value) is a rule of `live-trade-parts`,
+written against the part (`"{basic}.tradeEvent_EventId": "type"`, `"{basic}.tags[3].value": "type"`), from
+`suggest <event>` after the first recording, never guessed. Tags are elements of an array: a rule names one by its
+index when their order is the same on every run; when it is not, `"{basic}.tags": "type-tree"` checks their number
+and types only. A value outside the parts (`data.trade.trace`, `data.tradeDetailsSchedule`) is the row's, or
+`retrieved-trade`'s when every retrieved trade has it.
 
 A part with a file and no path, or a path and no file, is a load error. `null` removes one part (`{ "instrument":
 null }`: file, path and rules) or every part (`"sharedFragments": null`): a case whose response does not hold the
@@ -391,10 +421,11 @@ the references, in a file kept in full (a patch on a base works on the base's fu
   the case's file.
 
 `sharedSources` in `api/common.json` names the events whose recordings are the shared parts, here
-`["trade_creation"]`: the other events (approval, amendment, query) refer to the parts creation recorded, with their
-own differences (`"version": 2`) beside the reference. Without it, the event first by name would give the parts. A
-source without recordings is skipped; an event whose path differs (`data.basic` without `trade`) gives its own paths
-for the same names.
+`["trade_creation", "trade_creation_approval"]`: the submitted trade's parts are creation's, the Live trade's the
+approval's (creation has none), and the other events (a lifecycle event's retrieved trade, say) refer to them, with
+their own differences (`"version": 2`, the event's tags) beside the reference. Without it, the event first by name would
+give the parts. A source without recordings is skipped; an event whose path differs (`data.basic` without `trade`) gives
+its own paths for the same names.
 
 A part looks the same in every event only when every event masks its dynamic values with the same rules
 (`dynamicFields`): an unmasked date in one event is a key that differs, kept in that event's files. Re-record a shared
@@ -587,9 +618,10 @@ files by hand: the recording is what proves the system returns it.
 1. **Decide what the value is, from the requirement** (not from a recording): fixed (the same for every product, or
    per product but the same on every run), dynamic (a timestamp, a generated ID), or the value of a scenario variable.
 2. **A dynamic value gets its rule before the recording**, in the layer that covers every case that returns the field:
-   - in `basic` or `instrument`: the block `trade-response-parts` of `api/common.json`, written against the part
-     (`"{basic}.<field>": "type"`), so every event that uses it masks the shared part the same way, wherever its
-     response holds the part;
+   - in `basic` or `instrument`: the block `trade-response-parts` of `api/common.json` for the submitted trade,
+     `live-trade-parts` for the trade once booked downstream (both, when both have the field), written against the
+     part (`"{basic}.<field>": "type"`), so every event that uses the block masks the shared part the same way,
+     wherever its response holds the part;
    - in one event's response only: that event's `defaults.dynamicFields`;
    - returned by some products only: their rows (`byProduct`), since a rule whose path is not in the response fails
      the recording.
@@ -651,8 +683,11 @@ A new case needs none of this: its first run records the file and fails once; co
 ### Updating a shared part
 
 `data.trade.basic` and `data.trade.instrument` are kept once per product in `data/api/expected/_shared/`, taken from
-the events of `sharedSources` in `api/common.json` (`trade_creation`); the other events refer to them ("Shared
-parts", above). On the company machine, choose by why the part changed.
+the events of `sharedSources` in `api/common.json`: the submitted trade's (`basic/`, `instrument/`) from
+`trade_creation`, the Live trade's (`live/basic/`, `live/instrument/`) from `trade_creation_approval`; the other events
+refer to them ("Shared parts", above). For the Live parts, read `TC-TRADE-CREATION-APPROVAL-` for
+`TC-TRADE-CREATION-` below, and `live-trade-parts` for `trade-response-parts`. On the company machine, choose by why the
+part changed.
 
 **A. The API changed the part on purpose** (a key added, removed or renamed):
 
@@ -673,7 +708,8 @@ parts", above). On the company machine, choose by why the part changed.
 
 **B. A `dynamicFields` rule was added or changed, or the API added a field** ("A new response field", above):
 
-1. Put the rule in place first: `trade-response-parts` in `api/common.json` for `basic` / `instrument`.
+1. Put the rule in place first: `trade-response-parts` (or `live-trade-parts`) in `api/common.json` for `basic` /
+   `instrument`.
 2. Re-record every event that holds the part, together, with the narrowest filter that covers them (the API cases
    book real trades):
 

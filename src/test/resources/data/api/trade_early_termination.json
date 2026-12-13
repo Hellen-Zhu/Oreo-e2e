@@ -18,7 +18,7 @@
     {
       "id": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001",
       "_comment": "Positive: 200 ALL_EXECUTED; the recording is the terminated trade, retrieved after the event",
-      "use": ["trade-response-parts", "retrieved-trade"]
+      "use": ["live-trade-parts", "retrieved-trade"]
     },
     {
       "id": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-002",
