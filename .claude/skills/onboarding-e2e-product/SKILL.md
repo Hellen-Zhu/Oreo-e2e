@@ -95,7 +95,7 @@ Every run books real trades: select only the product's cases (selection syntax: 
 in `docs/test-data.md`, "Recorded responses"; the product's rules go under `byProduct.<C>.dynamicFields`.
 
 1. Run the product's API cases: each records `data/api/expected/<event>/<caseId>.json` and fails once.
-2. Run `mvn -Ptest-data process-test-classes "-Dexec.args=suggest <event>"` for the values that look generated, then run the cases again. A failure on a value that changed between the two runs (an ID, a date, a version, a generated schedule) is a dynamic field. Add its rule under `byProduct.<C>.dynamicFields`. Record again with `OREO_EXPECTED=update`, then run once more: it must pass.
+2. Run `mvn -Ptest-data process-test-classes "-Dexec.args=suggest <event> --write"`: it adds a rule for each value that looks generated, the product's own under `byProduct.<C>.dynamicFields`. Keep in `git diff` the ones you agree with, then run the cases again. A failure on a value that changed between the two runs (an ID, a date, a version, a generated schedule) is a dynamic field: record again with `OREO_EXPECTED=update` and run `suggest <event> --write` once more, then run once more: it must pass.
 3. Review each recorded file against the requirement: a wrong value recorded is a wrong expectation.
 4. `compact <event>` (`compact all` when a rule was added after the product's shared files were written:
    `docs/test-data.md`, "Shared parts"), review `git diff`, then `check`: no problem. Read `basic.compositionId` in

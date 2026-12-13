@@ -470,6 +470,7 @@ mvn -Ptest-data process-test-classes
 mvn -Ptest-data process-test-classes "-Dexec.args=sync-examples"
 mvn -Ptest-data process-test-classes "-Dexec.args=case TC-TRADE-CREATION-FX_TRF-API-001"
 mvn -Ptest-data process-test-classes "-Dexec.args=suggest trade_creation"
+mvn -Ptest-data process-test-classes "-Dexec.args=suggest trade_creation --write"
 mvn -Ptest-data process-test-classes "-Dexec.args=compact trade_creation"
 mvn -Ptest-data process-test-classes "-Dexec.args=shared TC-TRADE-CREATION-FX_TRF-API-001"
 mvn -Ptest-data process-test-classes "-Dexec.args=shared TC-TRADE-CREATION-<product_type>-API-001"
@@ -568,8 +569,8 @@ or with `-U`.
   it (`SeedData.bookingRequest`) and its dat file, `target/seed/payload/<case ID>.json`, printed for one case; a
   case its own file does not let book is written with why ([sit-seed.md](sit-seed.md)). Fails only on a case
   whose data does not resolve.
-- `suggest <event>`: reads the event's recordings and prints, without writing anything, the `dynamicFields` rules
-  they need and the `expectedBase` that suits them ("Suggestions", below).
+- `suggest <event> [--write]`: reads the event's recordings and prints the `dynamicFields` rules they need and the
+  `expectedBase` that suits them; `--write` adds the rules to `data/api/<event>.json` ("Suggestions", below).
 - `compact <event>` or `compact all`: the compaction of "Base and patch" and "Shared parts". It lists the files it
   rewrites, with their form, and counts the unchanged ones; `shared` reports the same way.
 - `case TC-TRADE-CREATION-FX_PSCRIPT_TRF-API-002`: prints the merged data of one case: the applied layers, the dat
@@ -594,7 +595,8 @@ argument whole.
 
 ### Suggestions
 
-`suggest` is for the step between a recording and `compact`: the data is written by a person, from what it prints.
+`suggest` is for the step between a recording and `compact`. It prints what the recordings show; with `--write` it
+adds the `dynamicFields` rules to the event's data file, for a person to judge in `git diff`.
 
 1. **`dynamicFields`.** A plain value (not yet a placeholder) is reported when it looks generated: a date or date-time,
    a UUID, an ID such as `CHK-12345` or `TRD0001234`, a hex trace ID, an epoch time (rule `type`), or a text that holds
@@ -602,11 +604,18 @@ argument whole.
    that changed since the committed recording of the same case, whatever it looks like, so a re-recording
    (`OREO_EXPECTED=update`, not committed) followed by `suggest` finds the values a pattern misses. Each rule is placed
    in the narrowest layer that covers it: `defaults` when every case with the path has it and every product has such a
-   case, `byProduct.<P>` when every case of P has it, otherwise the case's row; an array index found in several elements
-   becomes `[*]`. In an array a `sort:` rule orders, an element is named by its first sort key
-   (`tags[name=LAST_RISK_DATE].value`), not by its index. Judge each: a date the request fixes (the note says when the
-   request sends the value) is not dynamic; the ID this scenario created is better `var:createdTradeId`; a value that
-   differs per product is data. A rejected case without a `defaults` path needs `"dynamicFields": null` in its row.
+   case, `byProduct.<P>` when every case of P has it (a product's only case too: a `<product_type>` row is every
+   product's), otherwise the case's row, in its `byProduct.<P>` on a `<product_type>` row; an array index found in
+   several elements becomes `[*]`. In an array a `sort:` rule orders, an element is named by its first sort key
+   (`tags[name=LAST_RISK_DATE].value`), not by its index. A recorded case that inherits a new `defaults` rule but has no
+   such path (a rejected case) gets the path as `null` in its row. `As data` lists each object of the event file and the
+   rules it gets; `--write` adds them there, after the object's last member and in its layout (one member per line, or
+   on the row's one line), creating the objects it lacks, and changes nothing else. It never replaces: a path the object
+   has already, an object that is `null` (`"dynamicFields": null`) and a case without a row of its own are listed as
+   `not as data`, for a person. So is a value the request sends as it is: fixed data, not a value of the run (dynamic
+   only when the request's is, a `${date:...}`). Judge each, in `git diff` after `--write`: the ID this scenario created
+   is better `var:createdTradeId`; a value that differs per product but not per run is data, not a rule. Then record
+   again: a rule masks a value only when the response is recorded.
 2. **`expectedBase`.** Per product with two recorded cases or more, every case is tried as the base of the others,
    each written as its patch or in full, whichever is shorter (in full: `"expectedBase": null` in its row), and the
    characters left are
@@ -655,7 +664,8 @@ files by hand: the recording is what proves the system returns it.
 3. **Record every case that returns the field, events together** when the field is in a shared part:
    `OREO_EXPECTED=update` as an environment variable, with the narrowest `--name` filter that covers them (the API
    cases book real trades).
-4. `suggest <event>` for each recorded event: a value still reported as generated needs a rule; add it, record again.
+4. `suggest <event> --write` for each recorded event: a value still reported as generated needs a rule; review the
+   rules it wrote in `git diff`, record again.
 5. `compact all` (not `compact <event>`, and not `shared <case ID>`: the shared parts are taken again from the
    `sharedSources` recordings, now with the field), then `check`.
 6. Review `git diff`: a field in a shared part adds one line to each product's `_shared/<part>/<P>.json` and leaves
@@ -741,10 +751,11 @@ part changed.
    OREO_EXPECTED=update mvn -B test -Dtest=OreoTest "-Dcucumber.options=--name <narrowest filter covering those events>"
    ```
 
-3. Check the rules of each recorded event; add the ones still reported and record again:
+3. Check the rules of each recorded event; add the ones still reported (`--write` adds them: review `git diff`) and
+   record again:
 
    ```shell
-   mvn -Ptest-data process-test-classes "-Dexec.args=suggest trade_creation"
+   mvn -Ptest-data process-test-classes "-Dexec.args=suggest trade_creation --write"
    ```
 
 4. Rebuild every shared part from the `sharedSources` recordings. Not `compact <event>` and not `shared`: they keep

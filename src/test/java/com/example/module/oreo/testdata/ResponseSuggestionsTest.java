@@ -51,6 +51,7 @@ public class ResponseSuggestionsTest {
         List<ResponseSuggestions.Finding> found =
                 find("{ \"maturity\": \"2027-01-15\" }", null, "{\"maturity\":\"2027-01-15\"}");
         assertTrue(found.getFirst().reason(), found.getFirst().reason().contains("the request sends this value"));
+        assertTrue(found.getFirst().fromRequest());
     }
 
     @Test
@@ -81,6 +82,19 @@ public class ResponseSuggestionsTest {
                 (c, path) -> ResponseSuggestions.has(responses.get(c), path));
         assertEquals(List.of("defaults id", "byProduct.FX_TRF v.d", "row TC-EV-FX_TRF-API-001 l[*].t"),
                 rules.stream().map(r -> r.layer() + " " + r.path()).toList());
+    }
+
+    @Test
+    public void aProductsOnlyCaseGetsItsRuleInByProduct() {
+        Map<String, JsonNode> responses = Map.of(
+                "TC-EV-FX_TRF-API-001", Json.parse("{\"d\":\"2026-01-01\",\"n\":1}"),
+                "TC-EV-FX_CO-API-001", Json.parse("{\"d\":\"x\",\"n\":1}"));
+        Map<String, List<ResponseSuggestions.Finding>> findings = new java.util.TreeMap<>();
+        responses.forEach((c, r) -> findings.put(c, ResponseSuggestions.dynamicValues(r, null, "{\"n\":1}")));
+        List<ResponseSuggestions.Rule> rules = ResponseSuggestions.placeRules(findings,
+                (c, path) -> ResponseSuggestions.has(responses.get(c), path));
+        assertEquals(List.of("byProduct.FX_TRF d"), rules.stream().map(r -> r.layer() + " " + r.path()).toList());
+        assertFalse(rules.getFirst().fromRequest());
     }
 
     @Test

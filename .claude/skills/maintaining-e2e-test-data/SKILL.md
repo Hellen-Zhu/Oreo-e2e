@@ -21,7 +21,7 @@ Run Maven only on the company machine (`qa-bdd-test-execution`, "Where it runs")
 |---|---|---|
 | Event or setup data, a row, `byProduct`, `use`, `datFile`, `productId`, an amount as a share, a `${date:...}` | `case <ID>` for each case touched, then `check` | `docs/test-data.md`, "Where a value goes", "Case data" |
 | A product or capability in `ProductDatFiles`, a `@capability#` tag | `sync-examples`, review `git diff`, `check` | a new product: skill `onboarding-e2e-product` |
-| API responses recorded (first run, or `OREO_EXPECTED=update`) | `suggest <event>`, add the rules you agree with, record again; `compact <event>`, review `git diff`, `check` | "Recorded responses" |
+| API responses recorded (first run, or `OREO_EXPECTED=update`) | `suggest <event> --write`, keep in `git diff` the rules you agree with, record again; `compact <event>`, review `git diff`, `check` | "Recorded responses" |
 | The API changed a response on purpose | — | "Updating a recorded response" |
 | The API adds a field to every product's response or request | — | "A new response field", "Maintenance" |
 | A shared part (`basic`, `instrument`) changed | — | "Updating a shared part" |

@@ -17,7 +17,8 @@ import java.util.stream.Stream;
  * check                 the offline checks of the data against the feature files and the code
  * sync-examples         writes the Examples of the product Outlines from ProductDatFiles
  * compact &lt;event&gt;|all   turns the recorded responses of the variants into patches on their base
- * suggest &lt;event&gt;       suggests the dynamicFields rules and the expectedBase from the recordings
+ * suggest &lt;event&gt; [--write]  suggests the dynamicFields rules and the expectedBase from the recordings;
+ *                       --write adds the rules to the event's data file
  * case &lt;case ID&gt;        prints the merged data of one case
  * shared &lt;case ID&gt;      takes the shared response parts from that case's recording (&lt;product_type&gt;: every
  *                       product's case), compacts every file again
@@ -42,8 +43,8 @@ import java.util.stream.Stream;
 public class TestDataTool {
 
     private static final String USAGE =
-            "usage: TestDataTool check | sync-examples | compact <event>|all | suggest <event> | case <case ID>"
-                    + " | shared <case ID> | unused-steps | coverage [--by composition|productId|tradeType|tradeTypeProductId] [--html]"
+            "usage: TestDataTool check | sync-examples | compact <event>|all | suggest <event> [--write]"
+                    + " | case <case ID> | shared <case ID> | unused-steps | coverage [--by composition|productId|tradeType|tradeTypeProductId] [--html]"
                     + " | seed-report [<run ID>|<run ID>,<run ID>|<run ID>..|all] | seed-dats"
                     + " | seed-payload <case ID>|all";
 
@@ -55,7 +56,9 @@ public class TestDataTool {
                 case "check" -> args.length == 1 ? Checks.run() : usage();
                 case "sync-examples" -> args.length == 1 ? SyncExamples.run() : usage();
                 case "compact" -> args.length == 2 ? Compact.run(args[1].trim()) : usage();
-                case "suggest" -> args.length == 2 ? Suggest.run(args[1].trim()) : usage();
+                case "suggest" -> args.length == 2 ? Suggest.run(args[1].trim(), false)
+                        : args.length == 3 && args[2].trim().equals("--write") ? Suggest.run(args[1].trim(), true)
+                        : usage();
                 case "case" -> args.length == 2 ? Lookup.run(args[1].trim()) : usage();
                 case "shared" -> args.length == 2 ? SharedFromCase.run(args[1].trim()) : usage();
                 case "unused-steps" -> args.length == 1 ? UnusedSteps.run() : usage();

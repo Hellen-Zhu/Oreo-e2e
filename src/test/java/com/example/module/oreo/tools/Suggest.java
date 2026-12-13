@@ -8,7 +8,6 @@ import com.example.module.oreo.testdata.ProjectPaths;
 import com.example.module.oreo.testdata.ResponseSuggestions;
 import com.example.module.oreo.testdata.TestData;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -19,20 +18,24 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
 
 /**
  * Suggests the {@code dynamicFields} rules and the {@code expectedBase} of one event from its recorded responses
- * ({@code suggest trade_creation}); writes nothing. Run it after a first recording or a re-recording, before
- * {@code compact}: a value that changed since the committed recording is the strongest evidence of a dynamic value,
- * so re-record (OREO_EXPECTED=update) without committing, then suggest. Every suggestion is for a person to judge.
+ * ({@code suggest trade_creation}); with {@code --write} it adds the rules to the event's data file, in the layout of
+ * the file, and changes nothing else. Run it after a first recording or a re-recording, before {@code compact}: a
+ * value that changed since the committed recording is the strongest evidence of a dynamic value, so re-record
+ * (OREO_EXPECTED=update) without committing, then suggest. Every suggestion is for a person to judge: written ones in
+ * {@code git diff}. A value the request sends as it is is fixed data: printed, never written.
  */
 final class Suggest {
 
     private Suggest() {}
 
-    static int run(String event) throws IOException, InterruptedException {
+    static int run(String event, boolean write) throws IOException, InterruptedException {
         Path project = ProjectPaths.projectRoot();
         TestDataTool.requireFreshData(project);
         ExpectedResponses files = ExpectedResponses.standard();
@@ -66,26 +69,39 @@ final class Suggest {
         StringBuilder out = new StringBuilder();
         out.append("Suggestions for ").append(event).append(" (").append(responses.size()).append(" recorded case(s); ")
                 .append(committed.isPresent() ? "compared with the committed recordings" : "no committed recordings to compare with")
-                .append("). Judge each one; nothing is written.\n");
+                .append(write ? "). Judge each one: the rules are written, review git diff.\n"
+                        : "). Judge each one; nothing is written (--write writes the rules).\n");
         problems.forEach(p -> out.append("  [problem] ").append(p).append('\n'));
 
         out.append("\n1. dynamicFields: plain values that look generated\n");
         List<ResponseSuggestions.Rule> rules = ResponseSuggestions.placeRules(findings,
                 (c, path) -> ResponseSuggestions.has(responses.get(c), path));
         if (rules.isEmpty()) out.append("  (none: every dynamic value already has a rule)\n");
-        Map<String, ObjectNode> byLayer = new LinkedHashMap<>();
         for (ResponseSuggestions.Rule rule : rules) {
             out.append("  ").append(rule.layer()).append(": ").append(rule.path()).append(" = ").append(rule.rule())
                     .append("\n      ").append(rule.reason())
                     .append(rule.layer().startsWith("row") ? "" : " (" + rule.cases().size() + " case(s))").append('\n');
-            byLayer.computeIfAbsent(rule.layer(), k -> Json.MAPPER.createObjectNode()).put(rule.path(), rule.rule());
         }
-        if (!byLayer.isEmpty()) {
-            out.append("  As data (the \"dynamicFields\" of each layer of data/api/").append(event).append(".json):\n");
-            byLayer.forEach((layer, map) -> out.append("    ").append(layer).append(": ")
-                    .append(Json.compact(map)).append('\n'));
-            out.append("  A case whose response lacks a defaults path (a rejected case) needs \"dynamicFields\": null"
-                    + " in its row. Then record again (OREO_EXPECTED=update) and run suggest once more.\n");
+        if (!rules.isEmpty()) {
+            Path file = project.resolve("src/test/resources/data/api/" + event + ".json");
+            String text = Files.readString(file, StandardCharsets.UTF_8);
+            JsonNode data = Json.parse(text);
+            Edits edits = edits(data, rules, responses);
+            out.append("  As data (").append(project.relativize(file).toString().replace('\\', '/')).append("):\n");
+            edits.members().forEach((at, members) -> out.append("    ").append(name(data, at)).append(": ")
+                    .append(Json.compact(Json.MAPPER.valueToTree(members))).append('\n'));
+            edits.left().forEach(left -> out.append("    not as data: ").append(left).append('\n'));
+            if (write && !edits.members().isEmpty()) {
+                for (Map.Entry<List<Object>, Map<String, String>> edit : edits.members().entrySet()) {
+                    text = withMembers(text, edit.getKey(), edit.getValue());
+                }
+                Files.writeString(file, text, StandardCharsets.UTF_8);
+                out.append("  Written. Review git diff, then record again (OREO_EXPECTED=update) and run suggest once"
+                        + " more.\n");
+            } else if (!edits.members().isEmpty()) {
+                out.append("  suggest ").append(event).append(" --write adds them. Then record again"
+                        + " (OREO_EXPECTED=update) and run suggest once more.\n");
+            }
         }
 
         out.append("\n2. expectedBase: the base that leaves the fewest characters\n");
@@ -127,6 +143,261 @@ final class Suggest {
                 + " After changing the data: compact ").append(event).append(", review git diff.");
         System.out.println(out);
         return problems.size();
+    }
+
+    // ── the rules as data ────────────────────────────────────────────────────
+
+    /**
+     * The members to add, by the object they go in (its path in the event file: keys, and a row's index in
+     * {@code cases}), and the rules left out, with why.
+     */
+    record Edits(Map<List<Object>, Map<String, String>> members, List<String> left) {}
+
+    /**
+     * Where each rule goes in the event file {@code data}: a layer's {@code dynamicFields}; on a {@code <product_type>}
+     * row, a case's own goes in the row's {@code byProduct.<P>}. A recorded case that inherits a {@code defaults} rule
+     * and lacks its path gets it as {@code null} in its row (the whole row's when none of its recorded cases has the
+     * path). Never replaced: a path the object has already, an object that is {@code null}, a case without a row.
+     */
+    static Edits edits(JsonNode data, List<ResponseSuggestions.Rule> rules, Map<String, JsonNode> recorded) {
+        Map<List<Object>, Map<String, String>> members = new LinkedHashMap<>();
+        List<String> left = new ArrayList<>();
+        for (ResponseSuggestions.Rule rule : rules) {
+            String what = rule.layer() + ": " + rule.path();
+            if (rule.fromRequest()) {
+                left.add(what + ": the request sends this value");
+                continue;
+            }
+            if (rule.layer().equals("defaults")) {
+                if (!add(data, List.of("defaults", "dynamicFields"), rule.path(), rule.rule(), what, members, left)) {
+                    continue;
+                }
+                Set<String> lacking = new TreeSet<>();
+                for (String c : recorded.keySet()) {
+                    if (!ResponseSuggestions.has(recorded.get(c), rule.path())) lacking.add(c);
+                }
+                for (String c : lacking) {
+                    if (!inheritsDefaults(data, c)) continue;
+                    String nullWhat = "row " + c + ": " + rule.path() + " (the response has no such path)";
+                    rowRules(data, c, lacking, recorded.keySet()).ifPresentOrElse(
+                            at -> add(data, at, rule.path(), null, nullWhat, members, left),
+                            () -> left.add(nullWhat + ": the case has no row; set it to null by hand"));
+                }
+            } else if (rule.layer().startsWith("byProduct.")) {
+                String product = rule.layer().substring("byProduct.".length());
+                List<Object> at = List.of("byProduct", product, "dynamicFields");
+                add(data, at, rule.path(), rule.rule(), what, members, left);
+            } else {
+                String c = rule.layer().substring("row ".length());
+                rowRules(data, c, Set.of(), recorded.keySet()).ifPresentOrElse(
+                        at -> add(data, at, rule.path(), rule.rule(), what, members, left),
+                        () -> left.add(what + ": the case has no row; write it by hand"));
+            }
+        }
+        return new Edits(members, left);
+    }
+
+    /**
+     * The {@code dynamicFields} of the row of {@code caseId}: the row's own when the row is the case's alone, or when
+     * {@code same} holds every recorded case of the row; otherwise the row's {@code byProduct.<P>}: a
+     * {@code <product_type>} row is also the products not recorded yet. Empty without a row.
+     */
+    private static Optional<List<Object>> rowRules(JsonNode data, String caseId, Set<String> same,
+                                                   Set<String> recorded) {
+        CaseId id = CaseId.parse(caseId);
+        JsonNode rows = data.path("cases");
+        for (int i = 0; i < rows.size(); i++) {
+            String row = rows.get(i).path("id").asText();
+            if (!id.matchesRow(row)) continue;
+            boolean whole = id.product() == null || row.equals(caseId)
+                    || recorded.stream().filter(r -> CaseId.parse(r).matchesRow(row)).allMatch(same::contains);
+            return Optional.of(whole ? List.of("cases", i, "dynamicFields")
+                    : List.of("cases", i, "byProduct", id.product(), "dynamicFields"));
+        }
+        return Optional.empty();
+    }
+
+    /** No layer after {@code defaults} clears the case's rules ({@code "dynamicFields": null}). */
+    private static boolean inheritsDefaults(JsonNode data, String caseId) {
+        CaseId id = CaseId.parse(caseId);
+        List<JsonNode> layers = new ArrayList<>();
+        if (id.product() != null) layers.add(data.path("byProduct").path(id.product()));
+        for (JsonNode row : data.path("cases")) {
+            if (!id.matchesRow(row.path("id").asText())) continue;
+            layers.add(row);
+            if (id.product() != null) layers.add(row.path("byProduct").path(id.product()));
+        }
+        return layers.stream().noneMatch(layer -> layer.path("dynamicFields").isNull());
+    }
+
+    /** Adds the member, or says in {@code left} why not; {@code true} when added. */
+    private static boolean add(JsonNode data, List<Object> at, String path, String rule, String what,
+                               Map<List<Object>, Map<String, String>> members, List<String> left) {
+        JsonNode node = data;
+        for (Object step : at) {
+            node = step instanceof Integer i ? node.path(i) : node.path((String) step);
+            if (!node.isMissingNode() && !node.isContainerNode()) {
+                left.add(what + ": " + name(data, at) + " is " + Json.compact(node) + "; write it by hand");
+                return false;
+            }
+        }
+        if (node.has(path)) {
+            left.add(what + ": " + name(data, at) + " has it already, as " + Json.compact(node.get(path)));
+            return false;
+        }
+        members.computeIfAbsent(at, k -> new LinkedHashMap<>()).put(path, rule);
+        return true;
+    }
+
+    /** {@code byProduct.FX_TRF.dynamicFields}, {@code cases[TC-...-API-002].dynamicFields}. */
+    static String name(JsonNode data, List<Object> at) {
+        StringBuilder out = new StringBuilder();
+        for (Object step : at) {
+            if (step instanceof Integer i) {
+                out.append('[').append(data.path("cases").path(i).path("id").asText()).append(']');
+            } else {
+                out.append(out.isEmpty() ? "" : ".").append(step);
+            }
+        }
+        return out.toString();
+    }
+
+    // ── adding to a JSON text in its layout ──────────────────────────────────
+
+    /** The keys that keep their order in a layer or an event file: a new one goes before the first that follows it. */
+    private static final List<String> ORDER = List.of("_comment", "shared", "defaults", "byProduct", "cases");
+
+    /**
+     * {@code text} with {@code members} (path -> rule, {@code null} for JSON null) added to the object at {@code at};
+     * the objects missing on the way are created. A member goes after the last one of the object, before a key that
+     * {@link #ORDER} puts after it, one per line in an object written one member per line, on the same line in one
+     * written on a line ({@code { "id": ... }}). The rest of the text stays as it is.
+     */
+    static String withMembers(String text, List<Object> at, Map<String, String> members) {
+        int open = skip(text, 0);
+        for (int s = 0; s < at.size(); s++) {
+            Object step = at.get(s);
+            int value = step instanceof Integer i ? element(text, open, i) : member(text, open, (String) step);
+            if (value < 0) {
+                List<String> missing = at.subList(s, at.size()).stream().map(String.class::cast).toList();
+                List<String> inner = missing.subList(1, missing.size());
+                return insert(text, open, missing.getFirst(), indent -> object(inner, members, indent));
+            }
+            open = value;
+        }
+        for (Map.Entry<String, String> m : members.entrySet()) {
+            text = insert(text, open, m.getKey(), indent -> literal(m.getValue()));
+        }
+        return text;
+    }
+
+    /** A member's position in the text: where its key starts, its value starts and ends. */
+    private record Member(String key, int keyStart, int valueStart, int valueEnd) {}
+
+    /** {@code text} with the member {@code key} added to the object that opens at {@code open}. */
+    private static String insert(String text, int open, String key,
+                                 java.util.function.Function<String, String> value) {
+        List<Member> members = members(text, open);
+        if (members.isEmpty()) {
+            int close = skip(text, open + 1);
+            return text.substring(0, open) + "{ " + literal(key) + ": " + value.apply(null) + " }"
+                    + text.substring(close + 1);
+        }
+        int first = members.getFirst().keyStart();
+        boolean lines = text.substring(open, first).contains("\n");
+        String indent = lines ? text.substring(text.lastIndexOf('\n', first) + 1, first) : null;
+        String entry = literal(key) + ": " + value.apply(indent);
+        String separator = lines ? ",\n" + indent : ", ";
+        int rank = ORDER.indexOf(key);
+        for (Member m : members) {
+            if (rank >= 0 && ORDER.indexOf(m.key()) > rank) {
+                return text.substring(0, m.keyStart()) + entry + separator + text.substring(m.keyStart());
+            }
+        }
+        int end = members.getLast().valueEnd();
+        return text.substring(0, end) + separator + entry + text.substring(end);
+    }
+
+    /**
+     * The objects of {@code keys} nested, the innermost holding {@code members}: on one line ({@code indent} null), or
+     * one member per line at {@code indent}.
+     */
+    private static String object(List<String> keys, Map<String, String> members, String indent) {
+        List<String> entries = new ArrayList<>();
+        if (keys.isEmpty()) {
+            members.forEach((k, v) -> entries.add(literal(k) + ": " + literal(v)));
+        } else {
+            entries.add(literal(keys.getFirst()) + ": "
+                    + object(keys.subList(1, keys.size()), members, indent == null ? null : indent + "  "));
+        }
+        return indent == null ? "{ " + String.join(", ", entries) + " }"
+                : "{\n" + indent + "  " + String.join(",\n" + indent + "  ", entries) + "\n" + indent + "}";
+    }
+
+    private static String literal(String value) {
+        return value == null ? "null" : Json.compact(Json.MAPPER.getNodeFactory().textNode(value));
+    }
+
+    private static List<Member> members(String text, int open) {
+        List<Member> out = new ArrayList<>();
+        int i = skip(text, open + 1);
+        while (text.charAt(i) != '}') {
+            int keyEnd = end(text, i);
+            int value = skip(text, skip(text, keyEnd) + 1);
+            int valueEnd = end(text, value);
+            out.add(new Member(Json.parse(text.substring(i, keyEnd)).asText(), i, value, valueEnd));
+            i = skip(text, valueEnd);
+            if (text.charAt(i) == ',') i = skip(text, i + 1);
+        }
+        return out;
+    }
+
+    /** Where the value of {@code key} starts in the object that opens at {@code open}; -1 without the key. */
+    private static int member(String text, int open, String key) {
+        return members(text, open).stream().filter(m -> m.key().equals(key)).mapToInt(Member::valueStart)
+                .findFirst().orElse(-1);
+    }
+
+    /** Where element {@code index} starts in the array that opens at {@code open}; -1 past its end. */
+    private static int element(String text, int open, int index) {
+        int i = skip(text, open + 1);
+        for (int n = 0; text.charAt(i) != ']'; n++) {
+            if (n == index) return i;
+            i = skip(text, end(text, i));
+            if (text.charAt(i) == ',') i = skip(text, i + 1);
+        }
+        return -1;
+    }
+
+    /** Just after the JSON value that starts at {@code i}. */
+    private static int end(String text, int i) {
+        char c = text.charAt(i);
+        if (c == '"') {
+            int j = i + 1;
+            while (text.charAt(j) != '"') j += text.charAt(j) == '\\' ? 2 : 1;
+            return j + 1;
+        }
+        if (c == '{' || c == '[') {
+            int depth = 0;
+            for (int j = i; ; j++) {
+                char d = text.charAt(j);
+                if (d == '"') {
+                    j = end(text, j) - 1;
+                } else if (d == '{' || d == '[') {
+                    depth++;
+                } else if ((d == '}' || d == ']') && --depth == 0) {
+                    return j + 1;
+                }
+            }
+        }
+        int j = i;
+        while (j < text.length() && ",}] \t\r\n".indexOf(text.charAt(j)) < 0) j++;
+        return j;
+    }
+
+    private static int skip(String text, int i) {
+        while (i < text.length() && Character.isWhitespace(text.charAt(i))) i++;
+        return i;
     }
 
     /** The committed recordings of the event (with the shared parts), in a temporary folder; empty without git. */

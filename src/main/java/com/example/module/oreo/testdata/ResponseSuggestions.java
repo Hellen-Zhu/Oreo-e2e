@@ -52,8 +52,11 @@ public final class ResponseSuggestions {
                     + "|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
                     + "|(?<![A-Za-z])[A-Z]{2,8}[-_]?\\d{5,}(-\\d+)*");
 
-    /** One plain value of a recording that looks dynamic: its concrete path, the rule, and why. */
-    public record Finding(String path, String rule, String reason) {}
+    /**
+     * One plain value of a recording that looks dynamic: its concrete path, the rule, and why. {@code fromRequest}:
+     * the request sends the value as it is, so it is fixed data, not a value of the run.
+     */
+    public record Finding(String path, String rule, String reason, boolean fromRequest) {}
 
     /** {@link #dynamicValues(JsonNode, JsonNode, String, Map)} for a case without {@code sort:} rules. */
     public static List<Finding> dynamicValues(JsonNode actual, JsonNode previous, String request) {
@@ -103,7 +106,8 @@ public final class ResponseSuggestions {
                 ? "; the request sends this value: dynamic only when the request's value is (${date:...})" : "";
         for (Kind kind : KINDS) {
             if (kind.whole().matcher(text).matches()) {
-                out.add(new Finding(at, "type", "looks like a " + kind.name() + " (" + text + ")" + echo));
+                out.add(new Finding(at, "type", "looks like a " + kind.name() + " (" + text + ")" + echo,
+                        !echo.isEmpty()));
                 return;
             }
         }
@@ -119,13 +123,13 @@ public final class ResponseSuggestions {
             }
             if (!tokens.isEmpty()) {
                 regex.append(quote(text.substring(from)));
-                out.add(new Finding(at, "regex:" + regex, "a text holding " + String.join(", ", tokens)));
+                out.add(new Finding(at, "regex:" + regex, "a text holding " + String.join(", ", tokens), false));
                 return;
             }
         }
         if (previous != null && !previous.isMissingNode() && !isPlaceholder(previous) && !previous.equals(node)) {
             out.add(new Finding(at, "type", "changed since the committed recording (" + Json.compact(previous)
-                    + " -> " + Json.compact(node) + ")"));
+                    + " -> " + Json.compact(node) + ")", false));
         }
     }
 
@@ -140,14 +144,19 @@ public final class ResponseSuggestions {
                 || node.textValue().startsWith(ResponseMasker.REQUEST_START));
     }
 
-    /** A suggested rule and where it goes: {@code defaults}, {@code byProduct.<P>}, or the row of a case. */
-    public record Rule(String layer, String path, String rule, List<String> cases, String reason) {}
+    /**
+     * A suggested rule and where it goes: {@code defaults}, {@code byProduct.<P>}, or {@code row <case ID>}.
+     * {@code fromRequest}: a case's request sends the value (see {@link Finding}), so it is not data to write.
+     */
+    public record Rule(String layer, String path, String rule, List<String> cases, String reason,
+                       boolean fromRequest) {}
 
     /**
      * Places the findings of every case of an event. An array index found in several elements becomes {@code [*]}.
      * A rule goes in {@code defaults} when every case with the path has it and every product has such a case (a case
-     * without the path then needs {@code "dynamicFields": null} in its row, as the negative cases have), in
-     * {@code byProduct.<P>} when every case of product P has it, otherwise in the row of each case.
+     * without the path then sets it to {@code null} in its row, as the negative cases do), in {@code byProduct.<P>}
+     * when every case of product P has it, a product's only case too (a {@code <product_type>} row is every
+     * product's), otherwise in the row of each case.
      *
      * @param findings case ID -> its findings
      * @param has      case ID, rule path -> the case's recording has the path
@@ -176,6 +185,7 @@ public final class ResponseSuggestions {
             Map<String, Finding> flagged = p.getValue();
             String rule = mostCommonRule(flagged);
             String reason = flagged.values().iterator().next().reason();
+            boolean fromRequest = flagged.values().stream().anyMatch(Finding::fromRequest);
             Set<String> withPath = new TreeSet<>();
             for (String c : allCases) if (has.test(c, path)) withPath.add(c);
             Map<String, Set<String>> byProduct = new TreeMap<>();
@@ -185,20 +195,22 @@ public final class ResponseSuggestions {
             }
             if (withPath.size() > 1 && flagged.keySet().containsAll(withPath)
                     && byProduct.values().stream().allMatch(cases -> cases.stream().anyMatch(withPath::contains))) {
-                out.add(new Rule("defaults", path, rule, List.copyOf(flagged.keySet()), reason));
+                out.add(new Rule("defaults", path, rule, List.copyOf(flagged.keySet()), reason, fromRequest));
                 continue;
             }
             Set<String> placed = new TreeSet<>();
             for (Map.Entry<String, Set<String>> product : byProduct.entrySet()) {
                 Set<String> cases = product.getValue();
-                if (cases.size() > 1 && flagged.keySet().containsAll(cases)) {
-                    out.add(new Rule("byProduct." + product.getKey(), path, rule, List.copyOf(cases), reason));
+                if (flagged.keySet().containsAll(cases)) {
+                    out.add(new Rule("byProduct." + product.getKey(), path, rule, List.copyOf(cases), reason,
+                            cases.stream().anyMatch(c -> flagged.get(c).fromRequest())));
                     placed.addAll(cases);
                 }
             }
             for (String c : flagged.keySet()) {
                 if (!placed.contains(c)) {
-                    out.add(new Rule("row " + c, path, flagged.get(c).rule(), List.of(c), flagged.get(c).reason()));
+                    Finding f = flagged.get(c);
+                    out.add(new Rule("row " + c, path, f.rule(), List.of(c), f.reason(), f.fromRequest()));
                 }
             }
         }
