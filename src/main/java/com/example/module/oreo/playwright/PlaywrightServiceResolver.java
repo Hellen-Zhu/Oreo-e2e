@@ -136,9 +136,6 @@ public final class PlaywrightServiceResolver {
         public void clickOption(String name) { actions.clickOption(name); }
         public void setChecked(String elementKey, boolean checked) { actions.setChecked(elementKey, checked); }
 
-        /** Fails when element {@code name} has a placeholder instead of its test ID ({@code TODO ...}). */
-        public void requireTestId(String name) { elements.requireTestId(name); }
-
         // ── Table rows and cells (ElementLookup, ElementActions) ───────
         public Locator rowWithCell(String rowKey, String cellKey, String column, String text) {
             return elements.rowWithCell(rowKey, cellKey, column, text);

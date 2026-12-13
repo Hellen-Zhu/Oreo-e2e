@@ -207,10 +207,7 @@ public class CommonE2EInteraction {
         ctx.refreshAndWaitForResponse(TradeApiClient.BLOTTER_TRADES_PATH, "POST");
     }
 
-    /**
-     * Whether stored variable {@code ctxKey} has a value; the report says so when it has none. When it has one,
-     * element {@code elementKey} must have its test ID ({@link PlaywrightServiceResolver.Context#requireTestId}).
-     */
+    /** Whether stored variable {@code ctxKey} has a value; the report says so when it has none. */
     private boolean isSet(String ctxKey, String elementKey) {
         Object value = ctx.find(ctxKey);
         if (value == null || value.toString().isBlank()) {
@@ -218,7 +215,6 @@ public class CommonE2EInteraction {
             log.info("[CommonE2EInteraction] '{}' is not set, nothing done on '{}'", ctxKey, elementKey);
             return false;
         }
-        ctx.requireTestId(elementKey);
         return true;
     }
 }

@@ -13,7 +13,6 @@ import org.slf4j.LoggerFactory;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Paths;
-import java.util.List;
 
 public class NewTradeSteps {
 
@@ -88,9 +87,6 @@ public class NewTradeSteps {
             ctx.write("No marketer row added: stored variable '" + prefix + "[0].marketerId' is not set");
             return;
         }
-        for (String element : List.of(MARKETER_ADD, MARKETER_ID, MARKETER_TYPE, MARKETER_SHARE)) {
-            ctx.requireTestId(element);
-        }
         int rows = 0;
         for (; isSet(prefix + "[" + rows + "].marketerId"); rows++) {
             String marketer = prefix + "[" + rows + "]";
@@ -120,8 +116,6 @@ public class NewTradeSteps {
             ctx.write("No Advanced UDF tag filled in: stored variable '" + prefix + "[0].key' is not set");
             return;
         }
-        ctx.requireTestId(UDF_TAB);
-        ctx.requireTestId(UDF_INPUT);
         ctx.service().getLocator(UDF_TAB).click();
         int tags = 0;
         for (; isSet(prefix + "[" + tags + "].key"); tags++) {

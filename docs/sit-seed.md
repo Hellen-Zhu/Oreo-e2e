@@ -309,7 +309,8 @@ mvn -B test -Dtest=SeedTest "-Dcucumber.options=--name ^UI \[SEED-TRADE-024\].*$
 ```
 
 The feature is `@wip` while the page's elements it fills have placeholder test IDs (`TODO ...` in
-`elements/pages/new_trade_page.json`; an element still `TODO` fails its step before anything is booked). Fill them in,
+`elements/pages/new_trade_page.json`; an element still `TODO` is not found, so its step fails before anything is
+booked). Fill them in,
 check the open points below on one case, then remove `@wip`; from then on a run with no filter books the trade cases
 twice, so name a tag.
 
