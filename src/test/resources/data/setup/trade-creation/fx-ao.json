@@ -1,0 +1,4 @@
+{
+  "_comment": "The FX_AO trade's request in trade-create: its byProduct.FX_AO extends this file, merged over trade-create's body. Every value of the product goes here, never into the entry: its portfolio and risk portfolio (placeholders here, the environment's on the company copy) and any field of its own. No product ID (the step sets it) and no real value. Empty: trade-create's body as it is.",
+  "request": {}
+}
