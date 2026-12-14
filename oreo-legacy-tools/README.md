@@ -139,6 +139,9 @@ one its blotter calls).
      scripts (git-ignored; `--products` names another folder): the payload merged over the file's own `request`
      (before its first run, the oreo-e2e checkout's file, its `_comment` kept), its portfolios OREO's, with no
      `productId` (the E2E step sets it) and no `traderComments`, its dates the old trade's as they are (the user).
+     Its `request`'s `_comment`, first, names the Sample Trade its values come from, and a back-to-back trade's
+     package (`Values from the old system's Sample Trade <trade ID> (package <package ID>)`, the user); each run
+     writes it anew, and oreo-e2e drops every `_comment` when it reads the file, so it is never sent.
      Copy them into the oreo-e2e checkout's `src/test/resources/data/setup/trade-creation/`, where they are
      committed: on the company's copy only, never with a real value on the public one.
      To book them, copy the case files into the oreo-e2e checkout's `src/test/resources/seed/cases/` (git-ignored

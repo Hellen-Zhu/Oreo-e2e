@@ -24,7 +24,7 @@ package. This script turns each trade given into the fields a case's request set
                          src/test/resources/data/setup/trade-creation/: the payload merged over the file's own
                          request (first, the oreo-e2e checkout's, its _comment kept), its portfolios OREO's, with
                          no productId (the step sets it) and no traderComments, its dates the old trade's as they
-                         are (the user)
+                         are (the user), its request's _comment the Sample Trade's ID (and its package's)
 
 --from-cases <file> instead writes the case files from the "cases" of a catalog, cases.local.json or an earlier
 cases.json, once: each case's request and eventRequest that no committed catalog had (its placeholders; the
@@ -845,11 +845,14 @@ def write_case(folder: Path, case: str, trade_id: str | None, request: dict | No
     return file
 
 
-def write_product(folder: Path, e2e: Path | None, product: str, request: dict) -> Path:
+def write_product(folder: Path, e2e: Path | None, product: str, request: dict, trade_id: str,
+                  package_id: str) -> Path:
     """An E2E product's file, <folder>/trade-creation/<composition>.json (product: E2E-<composition>), the one
     oreo-e2e's trade-create extends for it: request merged over the file's own (objects merge, anything else
     replaces), the file being, before its first run, the oreo-e2e checkout's (e2e), its _comment and values kept. It
-    sends none of NOT_SENT and no traderComments (the user), and the old trade's dates as they are (the user)."""
+    sends none of NOT_SENT and no traderComments (the user), and the old trade's dates as they are (the user). Its
+    request's _comment, first, names the Sample Trade (and package) its values come from (the user); oreo-e2e drops
+    every _comment when it reads the file, so nothing sends it."""
     name = product[len(E2E):].lower().replace("_", "-") + ".json"
     file = folder / "trade-creation" / name
     base = file if file.is_file() else e2e / E2E_PRODUCTS / name if e2e else None
@@ -859,6 +862,9 @@ def write_product(folder: Path, e2e: Path | None, product: str, request: dict) -
     if isinstance(value.get("basic"), dict):
         for gone in NOT_SENT + ("traderComments",):
             value["basic"].pop(gone, None)
+    source = f"Values from the old system's Sample Trade {trade_id}" + (f" (package {package_id})" if package_id
+                                                                         else "")
+    value = {"_comment": source, **{k: v for k, v in value.items() if k != "_comment"}}
     new = {**{k: v for k, v in old.items() if k != "request"}, "request": value}
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -1216,7 +1222,8 @@ def main() -> int:
             (out / name).write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             if case.startswith(E2E):
                 request = with_oreo_portfolios(payload, case)    # the payload keeps the old system's
-                print(f"wrote   {write_product(args.products, args.e2e, case, request).relative_to(args.products)}")
+                file = write_product(args.products, args.e2e, case, request, trade_id, legacy.package_id)
+                print(f"wrote   {file.relative_to(args.products)}")
                 products += 1
             elif case:
                 request = payload
