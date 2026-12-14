@@ -72,7 +72,7 @@ Stop at the first that fits:
 | Header every API request needs | that step (`api/common_api.snippet`) and `RestApiUtil`, nowhere else |
 | Locator | `src/test/resources/elements/{pages,components}/*.json` |
 | Request body | `data/{api,ui}/<event>.json` (case), `data/setup/<name>.json` (preconditions) |
-| Product (a composition: its product ID, capabilities), its dat file, its own trade fields | `ProductDatFiles` + `data/dat/<C>/<C>.dat` + `data/setup/trade-<c>.json` (its `trade-create` entry extends it) |
+| Product (a composition: its product ID, capabilities), its dat file, its own trade fields | `ProductDatFiles` + `data/dat/<C>/<C>.dat` + `data/setup/products/<c>.json` (its `trade-create` entry extends it) |
 | Address, account, mode | the properties files, never code or features; accounts by role through `config/TestUser` |
 
 Trade preconditions and the API outcomes already exist; reuse them instead of inlining create + approve (headers and

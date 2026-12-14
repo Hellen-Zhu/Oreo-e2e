@@ -49,7 +49,7 @@ public final class TestDataRepository {
      * {@code byProduct} names the seed's compositions, not the E2E's products.
      */
     private static final String SEED_ROOT = "seed/";
-    private static final Pattern SETUP_NAME = Pattern.compile("[a-z0-9][a-z0-9-]*");
+    private static final Pattern SETUP_NAME = Pattern.compile("[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)?");
     /** A {@code use} entry {@code setup/<name>}: the request of setup data {@code <name>} as a block. */
     static final String SETUP_USE = "setup/";
 
@@ -631,8 +631,8 @@ public final class TestDataRepository {
     private SetupData resolveSetup(String name, List<String> chain) {
         if (name == null || !SETUP_NAME.matcher(name).matches()) {
             throw new IllegalStateException("[TestData] '" + name + "' is not a setup data name"
-                    + " (the file name in " + root + "setup/ without .json: lower case, digits and -)"
-                    + via(chain));
+                    + " (the file name in " + root + "setup/ without .json, after its folder when it is in one,"
+                    + " products/fx-trf: lower case, digits and -)" + via(chain));
         }
         if (chain.contains(name)) {
             List<String> loop = new ArrayList<>(chain);

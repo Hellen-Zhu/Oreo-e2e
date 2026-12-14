@@ -194,7 +194,7 @@ asks `hasRequest()` / `hasResponse()` only when the part is optional. `byProduct
 `ProductDatFiles`; in a setup of the SIT seed, one of `seed/catalog.json` `itradeableTypes`) its own values: `"byProduct": { "FX_TRF": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "..." } } } }`,
 a `request` only, merged over the whole chain's request for that product (`SetupData.forProduct`), each file's
 `byProduct` over its parents' product by product. A product's request can be kept in a file of its own, which its
-entry names: `"FX_TRF": { "extends": "trade-fx-trf" }` (a name or a list, as a setup's `extends`; the entry's own
+entry names: `"FX_TRF": { "extends": "products/fx-trf" }` (a name or a list, as a setup's `extends`; the entry's own
 `request`, if any, over it). That file is a setup holding one product's request (its own `extends` chain
 included), never a `byProduct`. A setup of the SIT seed (`seed/setup/` only) may also name the dat file its trade is
 booked with, `"dat": "<file>.dat"`: its own, or a product's (in its entry or in the file the entry extends), along
@@ -202,12 +202,12 @@ the `extends` chain as the request (`SetupData.dat()`, `docs/sit-seed.md`).
 The trade preconditions (`a live '<product_type>' trade is created via api`, the UI provisioning steps),
 `set multi-part form parameter ... for product ...`, a case's
 `use: ["setup/<name>"]` (the case's product) take it; a step that names
-no product sends the request as it is. `trade-create` does so for every composition: `trade-<composition>.json`
-(lower case, `_` as `-`: `trade-fx-trf`, `trade-fxstructure`) holds the product's fields beyond the common body (its
-dates, a field of its own), the same on every copy, `"request": {}` until it has one. Its entry in `trade-create`
-extends that file and gives only the environment's values: a portfolio and risk portfolio of its own where the
-body's does not fit (placeholders here, the environment's on the company copy). A new product gets both, its file
-and its entry. The SIT seed has setups of its own, `seed/setup/` (`seed-trade`, `docs/sit-seed.md`): it never reads
+no product sends the request as it is. `trade-create` does so for every composition: `products/<composition>.json`
+(lower case, `_` as `-`: `products/fx-trf`, `products/fxstructure`) holds the product's fields beyond the common body
+(its dates, a field of its own), the same on every copy, `"request": {}` until it has one. Its entry in `trade-create`
+extends that file and gives only the environment's values: a portfolio and risk portfolio of its own where the body's
+does not fit (placeholders here, the environment's on the company copy). A new product gets both, its file and its
+entry. The SIT seed has setups of its own, `seed/setup/` (`seed-trade`, `docs/sit-seed.md`): it never reads
 these, and the E2E cases never read the seed's.
 A changed `byProduct` value that the response echoes (`_shared/basic/<C>`) is recorded again.
 The setup trade
@@ -218,9 +218,10 @@ trade with a pending Amendment exists`, UI `... with an Amendment task exists in
 that cancel a trade (a pending Cancellation, a dead or a draft trade; API and UI) trigger, its `tradeIds` replaced
 with the trade.
 The SIT seed's own setups are `seed/setup/<name>.json`, which only the seed reads (`docs/sit-seed.md`).
-Names are lower case with `-`. `{currentSysSeconds}` in `product-create` and in a schema file becomes a second of the
-run (`ProductApiClient`), so that each run creates a product of its own; `{compositionId}` in
-`product-event-configure` becomes the product's composition ID, every `_` a `-`.
+Names are lower case with `-`, after one folder when the file is in one: the products' own files are in `products/`
+(`products/fx-trf`), so that `setup/` lists the bodies a step names. `{currentSysSeconds}` in `product-create` and in
+a schema file becomes a second of the run (`ProductApiClient`), so that each run creates a product of its own;
+`{compositionId}` in `product-event-configure` becomes the product's composition ID, every `_` a `-`.
 
 ## Recorded responses
 
@@ -644,7 +645,7 @@ every variant differ from it.
 | The API changed a response on purpose; a case fails its comparison | "Updating a recorded response", below |
 | A shared part (`basic`, `instrument`) has to change | "Updating a shared part", below |
 | A new field in every product's request | its value in the block the event's rows `use` (trade creation, API and UI: `setup/trade-create`) or in `defaults.request`; a product whose value differs overrides it in its row; then record its responses as for a new response field |
-| A field of one product's trade body (its dates, a field of its own) | `data/setup/trade-<composition>.json` (`trade-fx-trf`), which its entry in `setup/trade-create.json` extends: the trade preconditions, the API trade creation cases and the UI New Trade form take it with `trade-create`; record the product's API cases again |
+| A field of one product's trade body (its dates, a field of its own) | `data/setup/products/<composition>.json` (`products/fx-trf`), which its entry in `setup/trade-create.json` extends: the trade preconditions, the API trade creation cases and the UI New Trade form take it with `trade-create`; record the product's API cases again |
 | Change the default counterparty or portfolio | `setup/trade-create.json` (a product's portfolio: its `byProduct`): the trade preconditions, the API trade creation cases and the UI New Trade form all take it from there; record the API cases again |
 | New setup payload | `data/setup/<what-it-prepares>.json`, referenced by that name |
 

@@ -226,15 +226,15 @@ public class TestDataRepositoryTest {
                 { "request": { "basic": {} }, "byProduct": { "FX_AO": { "request": { "basic": {} } } } }""");
         write("setup/bad-product-part-setup.json", """
                 { "request": { "basic": {} }, "byProduct": { "FX_TRF": { "response": { "code": 200 } } } }""");
-        // A product's request in a file of its own, named by byProduct.<P>.extends
-        write("setup/trf-product.json", """
+        // A product's request in a file of its own, in a folder (products/), named by byProduct.<P>.extends
+        write("setup/products/trf-product.json", """
                 { "extends": "trf-family", "request": { "basic": { "portfolioId": "P-FILE", "t": "1" } } }""");
         write("setup/trf-family.json", """
                 { "request": { "basic": { "family": "trf" } } }""");
         write("setup/product-file-setup.json", """
                 { "request": { "basic": { "portfolioId": "P-ALL", "a": "1" } },
-                  "byProduct": { "FX_TRF": { "extends": "trf-product" },
-                                 "FX_CO": { "extends": ["trf-product", "udf-only-setup"],
+                  "byProduct": { "FX_TRF": { "extends": "products/trf-product" },
+                                 "FX_CO": { "extends": ["products/trf-product", "udf-only-setup"],
                                             "request": { "basic": { "t": "2" } } } } }""");
         write("setup/product-file-child-setup.json", """
                 { "extends": "product-file-setup",
@@ -731,6 +731,10 @@ public class TestDataRepositoryTest {
         // a product without an entry: the request as it is
         assertJson("{\"basic\":{\"portfolioId\":\"P-ALL\",\"a\":\"1\"}}",
                 repo.setup("product-file-setup").forProduct("FX_FSB").request());
+        // one folder at most, its name lower case as a file's
+        for (String name : List.of("products/a/b", "../x", "Products/x", "products/", "/x")) {
+            assertFailsWith(() -> repo.setup(name), "'" + name + "' is not a setup data name");
+        }
     }
 
     @Test

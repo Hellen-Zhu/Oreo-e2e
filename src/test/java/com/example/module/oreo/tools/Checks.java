@@ -147,9 +147,10 @@ final class Checks {
                 }
             }
         }
-        for (Path file : jsonFiles(data.resolve("setup"))) {
+        Path setups = data.resolve("setup");
+        for (Path file : files(setups, ".json")) {          // a product's file is in a folder: products/fx-trf
             try {
-                repo.setup(baseName(file));
+                repo.setup(setups.relativize(file).toString().replace('\\', '/').replaceFirst("\\.json$", ""));
             } catch (RuntimeException e) {
                 result.errors.add(e.getMessage());
             }

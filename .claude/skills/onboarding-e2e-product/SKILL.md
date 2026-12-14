@@ -38,7 +38,7 @@ Nothing else is asked first. With the dat file, make the change (section 2), the
 |---|---|
 | `src/main/java/com/example/module/oreo/testdata/ProductDatFiles.java` | One constant `<C>("<default product ID>", SUPPORT_CAPABILITY, PRODUCT_FEATURES)`, named exactly as the composition ID: both groups, every capability (the trade lifecycle: create, step in full / partial, every lifecycle event, fixings; the product features: cortex formula, product upload) until QA's review takes some off, per group: `except(<group>, <the ones it lacks>)`, `only(<the ones it has>)` (`<C>("...", SUPPORT_CAPABILITY, only(PRODUCT_UPLOAD))`), or the group left out when it has none of it. Added after the last product, never first (`values()[0]` is the data checks' example product; the order of the constants is the order of the `Examples` rows). Its comment: the product's name as QA gives it, else none |
 | `src/test/resources/data/dat/<C>/<C>.dat` (the default; variants QA names go into the same folder) | If the committed `.dat` files are one-line placeholders (`# Placeholder: copy <C>.dat from the E2E project.`), this is the public copy: write the same line for `<C>`, never the real file, and add `<C>` to the placeholder list in `README.md` ("This copy"). Otherwise copy QA's file byte for byte |
-| `src/test/resources/data/setup/trade-<c>.json` (the composition in lower case, `_` as `-`) and its entry in `setup/trade-create.json` | A copy of another product's file with this composition in its comment and `"request": {}`; the entry `"<C>": { "extends": "trade-<c>" }`, after the last one, with a portfolio only if QA gives one (`docs/test-data.md`, "Setup data"). The product's own trade fields go into its file once QA gives them |
+| `src/test/resources/data/setup/products/<c>.json` (the composition in lower case, `_` as `-`) and its entry in `setup/trade-create.json` | A copy of another product's file with this composition in its comment and `"request": {}`; the entry `"<C>": { "extends": "products/<c>" }`, after the last one, with a portfolio only if QA gives one (`docs/test-data.md`, "Setup data"). The product's own trade fields go into its file once QA gives them |
 | `byProduct.<C>` of an event file | Nothing at first: the product runs on the defaults. Only values QA gives in the review that differ from them. `dynamicFields` only after a recording shows them (section 5) |
 
 Then the `Examples`, never by hand: `mvn -Ptest-data process-test-classes "-Dexec.args=sync-examples"` (section 4) writes the row `| <C> |` into every Outline tagged with one of the product's capabilities, in registry order, and prints one line per Outline (`add <C>`). It writes nothing when a feature file has a problem. After QA's review, change the constant and run it again: it removes the rows of the capabilities taken off.
@@ -73,12 +73,12 @@ answers. It holds:
    only the values that differ; a wrong default fails the case (the status check runs before any recording). An
    amount given as a share of the notional (`"50%"`) fits every product and needs no value.
 3. **Anything the current products do not have**: a field of its own in the trade body is data, in its
-   `data/setup/trade-<c>.json` (QA gives the value); one in the New Trade form or the trade detail page is a code
+   `data/setup/products/<c>.json` (QA gives the value); one in the New Trade form or the trade detail page is a code
    change of its own: report it, do not guess it.
 4. **The diff**: files created and changed.
 
 Apply QA's answers: capabilities off the constant and `sync-examples` again, the values that differ under
-`byProduct.<C>`, the product's own trade fields in its `trade-<c>.json`. Record and commit only when every capability row has its answer. When QA cannot be reached, stop here: the change stays uncommitted, the review is the report.
+`byProduct.<C>`, the product's own trade fields in its `products/<c>.json`. Record and commit only when every capability row has its answer. When QA cannot be reached, stop here: the change stays uncommitted, the review is the report.
 
 ## 4. Offline check
 
