@@ -18,6 +18,13 @@ package. This script turns each trade given into the fields a case's request set
                          (below), its traderComments the case ID and the Sample Trade's ID (comment(): the
                          booking's Comment names its seed case and Sample Trade), an earlier run's field under its
                          old name under its new one (RENAMED) and a deal after 2026-09-01 moved (below)
+  <products>/trade-creation/<composition>.json  {"request": {...}}: for an E2E product (E2E-<composition> in the
+                         place of a case ID: E2E-FX_TRF), the file oreo-e2e's trade-create extends for it
+                         (e2e-products/ beside the scripts, git-ignored; --products), to copy into its
+                         src/test/resources/data/setup/trade-creation/: the payload merged over the file's own
+                         request (first, the oreo-e2e checkout's, its _comment kept), its portfolios OREO's, with
+                         no productId (the step sets it) and no traderComments, its dates the old trade's as they
+                         are (the user)
 
 --from-cases <file> instead writes the case files from the "cases" of a catalog, cases.local.json or an earlier
 cases.json, once: each case's request and eventRequest that no committed catalog had (its placeholders; the
@@ -26,7 +33,8 @@ catalog of the oreo-e2e checkout this folder is in, or of --e2e, and its git his
 A back-to-back trade is in a package of 3 legs; the package's own trade (its trade ID is the packageId) is the
 client's leg. Every value is that trade's, except the portfolios: btbPortfolio (BTB Portfolio) is the package trade's
 portfolioId, riskPortfolio and portfolio_BookingEntityTradePortfolioName the other legs' portfolioId that is not the
-package trade's. Two fields are not read but derived: entity_Person_BookingMarketerPSID, the first marketer's ID, and
+package trade's. A single trade's file (legacy_trade_fetch.py --single) is of a trade in no package, whatever its
+packageId. Two fields are not read but derived: entity_Person_BookingMarketerPSID, the first marketer's ID, and
 ci, vmc + hardMargin as they are sent. Two are defaults: xvaSuppression false (a warning when the old trade has a
 field or tag named like it) and notionalAmountCurrency "".
 
@@ -37,13 +45,13 @@ that sheet saved as CSV). A portfolio the map does not give, or gives several of
 file (printed), whose booking is then refused until the map or the file gives it; one already OREO's (in the map's
 column) stays. --from-cases maps its portfolios the same way.
 
-A case's file books no trade dealt after LATEST_DEAL_DATE (2026-09-01): its tradeDate becomes MOVED_DEAL_DATE
-(2026-08-30, a Sunday), and so does the date of effectiveDateTime and of executionDateTime (their time of day kept);
-a productCommon_PremiumPaymentDate that was the deal date becomes that day, one 2 days after it (calendar days or
-weekdays) the second weekday after MOVED_DEAL_DATE (2026-09-01). Each move is printed (moved); a premium date
-otherwise is kept and printed as a warning. The payload and the report keep the old
-trade's dates. OREO takes no Contract or Accounting Typology: strategy, typology and their tags are not read, and a
-case's file loses an earlier run's.
+A case's file (not an E2E product's) books no trade dealt after LATEST_DEAL_DATE (2026-09-01): its tradeDate becomes
+MOVED_DEAL_DATE (2026-08-30, a Sunday), and so does the date of effectiveDateTime and of executionDateTime (their
+time of day kept); a productCommon_PremiumPaymentDate that was the deal date becomes that day, one 2 days after it
+(calendar days or weekdays) the second weekday after MOVED_DEAL_DATE (2026-09-01). Each move is printed (moved); a
+premium date otherwise is kept and printed as a warning. The payload and the report keep the old trade's dates. OREO
+takes no Contract or Accounting Typology: strategy, typology and their tags are not read, and a case's file loses an
+earlier run's.
 
 Statuses: rule (decided, sent), to confirm (sent, read from a label or a field name: to confirm with MO), warning
 (the default sent, but the old trade has a value like it: match it?), missing (the trade has no value: not sent),
@@ -86,6 +94,16 @@ from legacy_trade_fetch import CASE, OUT as RESPONSES, file_name, read_trades, t
 
 PAYLOADS = Path(__file__).resolve().parent / "seed-payloads"   # beside this script; git-ignored
 CASES = Path(__file__).resolve().parent / "seed-cases"         # beside this script; git-ignored
+PRODUCTS = Path(__file__).resolve().parent / "e2e-products"    # beside this script; git-ignored
+# An E2E product in the place of a case ID: E2E-<composition>. Its file is the one oreo-e2e's trade-create extends for
+# the composition, E2E_PRODUCTS/<composition>.json (lower case, _ as -: fx-trf.json) in an oreo-e2e checkout
+E2E = "E2E-"
+E2E_PRODUCTS = Path("src") / "test" / "resources" / "data" / "setup" / "trade-creation"
+# The basic fields a booked file never sends: the seed's entity (scbEntity before), structureId (OREO has none),
+# productId (the seed books its case's, the E2E step its composition's), Contract and Accounting Typology (OREO takes
+# none): an earlier run's go
+NOT_SENT = ("entity_GeneralLedgerBusinessUnitName", "scbEntity", "structureId", "productId", "contractTypology",
+            "accountingTypology")
 # The seed's folder in an oreo-e2e checkout (--e2e): catalog.json, and cases/<case ID>.json, each case's real SIT
 # values (git-ignored there; copied from <cases>), which oreo-e2e's SeedData merges over the catalog
 E2E_SEED = Path("src") / "test" / "resources" / "seed"
@@ -297,7 +315,11 @@ class Legacy:
             raise LookupError(f"the fetch failed: {fetched['error']}")
         self.trade_id, self.case = trade_id, fetched.get("case", "")
         self.own = one(fetched.get("trade"), trade_id)
-        self.package_id = str(fetched.get("packageId") or self.own.get("packageId") or "")
+        self.package_id = "" if fetched.get("single") else str(fetched.get("packageId") or self.own.get("packageId")
+                                                               or "")
+        self.notes = [fetched["note"]] if fetched.get("note") else []
+        if fetched.get("single") and str(self.own.get("packageId") or trade_id) != trade_id:
+            self.notes.append(f"fetched as single (--single), though in package {self.own['packageId']}")
         if self.package_id and self.package_id != trade_id:
             if "package" not in fetched:
                 raise LookupError(f"in package {self.package_id}, not fetched: fetch {trade_id} again")
@@ -315,7 +337,6 @@ class Legacy:
         else:
             self.package_id, self.legs = "", [self.own]
         self.main = one(self.legs, self.package_id) if self.package_id else self.own
-        self.notes = [fetched["note"]] if fetched.get("note") else []
 
 
 def first(trade: dict, sources: list[str]):
@@ -687,7 +708,7 @@ def with_oreo_portfolios(request, case: str):
                 basic[field] = oreo_portfolio(basic[field])
             except Unconvertible as e:
                 basic[field] = None
-                print(f"invalid {case}: {field}: {e}; null in its case file: give it in the map or the file")
+                print(f"invalid {case}: {field}: {e}; null in its file: give it in the map or the file")
     return {**request, "basic": basic}
 
 
@@ -811,8 +832,7 @@ def write_case(folder: Path, case: str, trade_id: str | None, request: dict | No
             mine = {**mine, "basic": basic}
         value = merged(mine, patch) if patch else (mine or None)
         if isinstance(value, dict) and isinstance(value.get("basic"), dict):
-            for gone in ("entity_GeneralLedgerBusinessUnitName", "scbEntity", "structureId", "productId",
-                         "contractTypology", "accountingTypology"):
+            for gone in NOT_SENT:
                 value["basic"].pop(gone, None)
         if value:
             new[key] = value
@@ -821,6 +841,26 @@ def write_case(folder: Path, case: str, trade_id: str | None, request: dict | No
         request["basic"]["traderComments"] = comment(case, new.get("sampleTrade"))   # names its case, Sample Trade
         request["basic"] = with_moved_dates(request["basic"], case)
     folder.mkdir(parents=True, exist_ok=True)
+    file.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return file
+
+
+def write_product(folder: Path, e2e: Path | None, product: str, request: dict) -> Path:
+    """An E2E product's file, <folder>/trade-creation/<composition>.json (product: E2E-<composition>), the one
+    oreo-e2e's trade-create extends for it: request merged over the file's own (objects merge, anything else
+    replaces), the file being, before its first run, the oreo-e2e checkout's (e2e), its _comment and values kept. It
+    sends none of NOT_SENT and no traderComments (the user), and the old trade's dates as they are (the user)."""
+    name = product[len(E2E):].lower().replace("_", "-") + ".json"
+    file = folder / "trade-creation" / name
+    base = file if file.is_file() else e2e / E2E_PRODUCTS / name if e2e else None
+    old = read_json(base) if base and base.is_file() else None
+    old = old if isinstance(old, dict) else {}
+    value = merged(old.get("request") or {}, request)
+    if isinstance(value.get("basic"), dict):
+        for gone in NOT_SENT + ("traderComments",):
+            value["basic"].pop(gone, None)
+    new = {**{k: v for k, v in old.items() if k != "request"}, "request": value}
+    file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return file
 
@@ -1075,6 +1115,8 @@ def main() -> int:
                         " this folder is in, if any)")
     p.add_argument("--cases", type=Path, default=CASES, help=f"where each case's <case ID>.json goes (default"
                                                              f" {CASES})")
+    p.add_argument("--products", type=Path, default=PRODUCTS, help="where each E2E product's trade-creation/"
+                                                                   f"<composition>.json goes (default {PRODUCTS})")
     p.add_argument("--from-cases", type=Path, help="write the case files from the \"cases\" of this file (a catalog,"
                                                    " cases.local.json, an earlier cases.json) and stop")
     p.add_argument("--portfolios", type=Path, help="the seed Excel (.xlsx, or its sheet as CSV): its sheet with an"
@@ -1146,7 +1188,7 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     packages, fetched_with = fetched_packages(args.dir)
     given = {trade for trade, _ in trades}
-    failed, counts, with_case = 0, {}, 0
+    failed, counts, with_case, products = 0, {}, 0, 0
     with open(out / "report.csv", "w", newline="", encoding="utf-8-sig") as f:
         report = csv.writer(f)
         report.writerow(COLUMNS)
@@ -1172,7 +1214,11 @@ def main() -> int:
             for other in replaced_payloads(out, trade_id, case):   # an earlier name, the case's former trade
                 other.unlink()
             (out / name).write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            if case:
+            if case.startswith(E2E):
+                request = with_oreo_portfolios(payload, case)    # the payload keeps the old system's
+                print(f"wrote   {write_product(args.products, args.e2e, case, request).relative_to(args.products)}")
+                products += 1
+            elif case:
                 request = payload
                 if case.startswith(STEP_IN) and "udf" in payload["basic"]:
                     request = {"basic": {k: v for k, v in payload["basic"].items() if k != "udf"}}
@@ -1188,6 +1234,9 @@ def main() -> int:
                 print(f"warning {trade_id}: {field} sent {json.dumps(value)}, the old trade has {old}: match it?")
     print(f"\n{out}: report.csv " + ", ".join(f"{n} {s}" for s, n in sorted(counts.items()))
           + (f"; {with_case} case file(s) in {args.cases}: {to_book}" if with_case else "")
+          + (f"; {products} E2E product file(s) in {args.products / 'trade-creation'}: copy them into "
+             + (str(args.e2e / E2E_PRODUCTS) if args.e2e else f"an oreo-e2e checkout's {E2E_PRODUCTS}")
+             if products else "")
           + (f"; {failed} failed" if failed else ""))
     return 1 if failed else 0
 

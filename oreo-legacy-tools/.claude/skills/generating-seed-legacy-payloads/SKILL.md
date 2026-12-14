@@ -1,6 +1,6 @@
 ---
 name: generating-seed-legacy-payloads
-description: Use when a SIT seed case's request values have to come from its Sample Trade in the old system - "generate the payload of trade X", "turn the legacy responses into payloads", "what does the old trade give for riskPortfolio", "map the old system's fields to the booking", "the report for MO" - or when a mapping rule between the old system's trade and the OREO booking changes.
+description: Use when a SIT seed case's request values, or an E2E product's trade-creation file, have to come from its Sample Trade in the old system - "generate the payload of trade X", "the E2E products' payloads from their sample trades", "turn the legacy responses into payloads", "what does the old trade give for riskPortfolio", "map the old system's fields to the booking", "the report for MO" - or when a mapping rule between the old system's trade and the OREO booking changes.
 ---
 
 # Seed payloads from the old system
@@ -15,8 +15,9 @@ in `legacy-fetch.local.properties` beside it (git-ignored), never into the scrip
 
 ## 1. Inputs
 
-- The trade IDs, or the trades file (`trades.txt`, `<case ID>,<trade ID>` per line), and the folder the fetch wrote
-  (`seed-response/` beside the scripts by default; both scripts must be in one folder).
+- The trade IDs, or the trades file (`trades.txt`, `<case ID>,<trade ID>` per line; `E2E-<composition>,<trade ID>`
+  for an E2E product), and the folder the fetch wrote (`seed-response/` beside the scripts by default; both scripts
+  must be in one folder). Single trades the user names go in a trades file of their own, fetched with `--single`.
 - A trade with no `<case ID>_<trade ID>.json` (or `<trade ID>.json`) there is not fetched: give the user the fetch
   command (`README.md`, step 1) to run on the company machine, and stop for it.
 - The seed Excel (`--portfolios`), whose sheet with an `Oreo port` column maps the old system's portfolios to
@@ -70,5 +71,6 @@ with DevTools open, a mapping from the user or MO.
 The payload files written, the counts by status, the rows that need MO and the case files written,
 `seed-cases/<case ID>.json` beside the scripts (with `<case ID> (Sample Trade <trade ID>)` as `traderComments`):
 copied into the oreo-e2e checkout's `src/test/resources/seed/cases/` (the run's last line names it; never into a
-commit), the seed books with them as they are. Name the deals the script moved (`moved`, `README.md`) and each
+commit), the seed books with them as they are. For E2E products, the files `e2e-products/trade-creation/<c>.json`
+beside the scripts, to copy into the checkout's `src/test/resources/data/setup/trade-creation/` (company copy only). Name the deals the script moved (`moved`, `README.md`) and each
 date it kept (`warning`): the user gives it in the case's file in `seed-cases/`, which the next run keeps.

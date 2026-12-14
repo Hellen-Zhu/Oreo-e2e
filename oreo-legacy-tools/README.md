@@ -2,7 +2,8 @@
 
 Tools for the SIT seed of oreo-e2e (its `docs/sit-seed.md`): they take each seed case's dat file and request values
 from the case's Sample Trade, the trade of the seed Excel booked in the old system, and look up the trades Stella
-booked for OREO trades. They sit in the oreo-e2e
+booked for OREO trades. The same values make an E2E product's file, the one the E2E cases' `trade-create` extends
+for a composition (step 2 below). They sit in the oreo-e2e
 repository in this folder of their own, apart from the E2E suite and its documents: the suite books what they write
 and knows nothing of them, and the folder works as well copied anywhere else. Python 3, standard library only (the
 Cortex export also needs `pywinauto`).
@@ -10,8 +11,8 @@ Cortex export also needs `pywinauto`).
 | What | Where |
 |---|---|
 | Export dat files from Cortex by trade ID (Windows, pywinauto) | `cortex_dat_export.py` |
-| Fetch the Sample Trades by trade ID from the old system's trade query, a back-to-back trade's package too | `legacy_trade_fetch.py` → `seed-response/` |
-| The fetched trades as the cases' request values, a payload per case, a report for MO and each case's own file; its `RULES` map each request field to the old system's (offline) | `legacy_trade_payload.py` → `seed-payloads/` |
+| Fetch the Sample Trades by trade ID from the old system's trade query, a back-to-back trade's package too (not a single trade's, `--single`) | `legacy_trade_fetch.py` → `seed-response/` |
+| The fetched trades as the cases' request values, a payload per case, a report for MO and each case's own file or E2E product's file; its `RULES` map each request field to the old system's (offline) | `legacy_trade_payload.py` → `seed-payloads/` |
 | The gaps its `--check` expects in the old system's trades, each with its why (committed) | `legacy_known_gaps.json` |
 | The settings to fill in, with `<placeholders>` (committed; the first run copies each to its `.local.properties`) | `*.local.properties.example` |
 | Print the trades Stella booked for OREO trades: Stella trade IDs, legs, package, a Kibana query | `stella_trades.py` → `stella-trades.csv` |
@@ -58,12 +59,14 @@ one its blotter calls).
 
 1. On the company machine, fetch the Sample Trades, with a list of trade IDs beside the scripts: the `trades.txt` of
    the dat export (one per line or several separated by commas, `#` starts a comment). A case ID first on a line
-   (`<case ID>,<trade ID>`) names the seed case of the line's first trade, which step 2 needs; several cases may
+   (`<case ID>,<trade ID>`) names the seed case of the line's first trade, or the E2E product, `E2E-<composition>`
+   (`E2E-FX_TRF,<trade ID>`: a composition alone would read as a trade ID), which step 2 needs; several cases may
    share a Sample Trade, a line each:
 
    ```
    python legacy_trade_fetch.py --template <tradesQuery.json> --file <trades.txt>
    python legacy_trade_fetch.py --template <tradesQuery.json> <trade ID> SEED-TRADE-001=<trade ID>
+   python legacy_trade_fetch.py --template <tradesQuery.json> --single --file <single trades.txt>
    ```
 
    First fill `LEGACY_QUERY_URL`, `LEGACY_ACCESS_TOKEN` and `LEGACY_CSRF_TOKEN` in `legacy-fetch.local.properties`
@@ -98,6 +101,11 @@ one its blotter calls).
    exports the package's dat too. The next fetch skips it: its response is in its trade's file already (a package
    ID given a case of its own is fetched as any trade).
 
+   Single trades, in no back-to-back package, go in a trades file of their own, fetched with `--single`: no package
+   is queried, whatever their `packageId`, and their files say `"single": true`, which step 2 reads as a trade in no
+   package (its report notes a `packageId` other than the trade's own: a leg given as single by mistake). A trade's
+   files are of one kind: given with the other kind, it is fetched again.
+
 2. Turn the responses into the cases' request values, offline:
 
    ```
@@ -122,6 +130,13 @@ one its blotter calls).
      seed requires (below). A field an earlier run wrote under its old name (`portfolioId`, `dealDate`, ...: `RENAMED`,
      before the API renamed them) goes under its new one, unless the new one is given. A step-in case's payload goes
      in without its `udf`, which would replace its variant's.
+   - for each E2E product (`E2E-<composition>`), the file oreo-e2e's `trade-create` extends for the composition,
+     `trade-creation/<composition>.json` (lower case, `_` as `-`: `fx-trf.json`) in `e2e-products/` beside the
+     scripts (git-ignored; `--products` names another folder): the payload merged over the file's own `request`
+     (before its first run, the oreo-e2e checkout's file, its `_comment` kept), its portfolios OREO's, with no
+     `productId` (the E2E step sets it) and no `traderComments`, its dates the old trade's as they are (the user).
+     Copy them into the oreo-e2e checkout's `src/test/resources/data/setup/trade-creation/`, where they are
+     committed: on the company's copy only, never with a real value on the public one.
      To book them, copy the case files into the oreo-e2e checkout's `src/test/resources/seed/cases/` (git-ignored
      there; the run's last line names it): oreo-e2e books with them as they are. A value set by hand goes into the
      file here, which the next run keeps, and is copied with it.
@@ -192,16 +207,17 @@ as a table. The decided ones:
   their time of day and form kept. A `productCommon_PremiumPaymentDate` that was the deal date becomes 2026-08-30, one
   2 days after it (calendar days or weekdays) the second weekday after that, 2026-09-01; another is kept and printed
   as a warning, to give by hand, as is a time with no date the script can read. Each move is printed (`moved`). The
-  payload and the report keep the old trade's dates.
+  payload and the report keep the old trade's dates, and so does an E2E product's file (the user).
 - `productId` is the old trade's `productId` in the payload (the user). A case file takes none: the seed books the
-  product ID of its case (the Outline's), whatever a file gives.
+  product ID of its case (the Outline's), whatever a file gives; nor does an E2E product's file, whose step sets it.
 - `shellId` is never sent: a booking sends none. `logicalPackageId` (Logical Package ID) is the old trade's
   `STRUCT_ID` tag (the user, as the Excel); its `"0"` is no ID, not sent. OREO has no `structureId`.
 - `entity_CounterpartyLongName` is `customerCode`; `entity_CounterpartySCIFMID` is `customerAccount`, to confirm.
 - `traderComments` (Comment): the old trade's `comments` in the payload and the report; its case file sends the case
   ID and the Sample Trade's ID instead, `<case ID> (Sample Trade <trade ID>)` (the user), so the booked trade's
   Comment names its seed case and the old trade it copies. oreo-e2e sends a case file's `traderComments` as it is,
-  never checked, and the same one (its `SeedData.comment`) when the file gives none.
+  never checked, and the same one (its `SeedData.comment`) when the file gives none. An E2E product's file sends none
+  (the user).
 - `breakClause` and `confirmationMethod` (Manual Confo) are booleans; `settlementMethod` and `confirmationMethod` are
   fields of `basic`, not UDFs. `xvaSuppression` is `false` and `notionalAmountCurrency` `""`, whatever the trade has;
   a field or tag of the trade named like `XVA` or `SUPPRESS` makes the `xvaSuppression` row a warning, to match by

@@ -30,7 +30,7 @@ import sys
 import time
 from pathlib import Path
 
-SEED_CASE = re.compile(r"^SEED-[A-Z]+-[0-9]{3}$")             # a seed case ID, as legacy_trade_fetch.py reads it
+CASE = re.compile(r"^(SEED-[A-Z]+-[0-9]{3}|E2E-[A-Za-z0-9_]+)$")   # a seed case or E2E product, as the fetch reads it
 
 # ── What the script clicks. Adjust after --inspect: titles are regular expressions. ─────────────────────────────────
 LOCATORS = {
@@ -415,7 +415,7 @@ def main() -> int:
     if args.file:
         for line in args.file.read_text(encoding="utf-8-sig").splitlines():
             cells = [t.strip() for t in line.split("#", 1)[0].split(",") if t.strip()]
-            trades += [t for t in cells if not SEED_CASE.match(t)]  # <case ID>,<trade ID>: the trade's
+            trades += [t for t in cells if not CASE.match(t)]  # <case ID>,<trade ID>: the trade's
 
     trades = list(dict.fromkeys(trades))                         # each trade once, in the order given
     if not trades:

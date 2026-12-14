@@ -10,10 +10,13 @@ the old system's trade query for each trade ID, as its blotter does, and keeps t
      package's own trade is the one a case takes its values from, and its legs give the portfolios. The response
      may hold several elements of one trade ID (its versions, its sub-trades, ...): they must agree on the
      packageId, and the note names the fields that tell them apart. A file of an earlier run that lacks its
-     package's response is fetched again.
+     package's response is fetched again. With --single the trades given are single trades, never back-to-back:
+     no package is queried, whatever their packageId, and their files say "single": true (a file of the other
+     kind is fetched again).
   3. <out>/<case ID>_<trade ID>.json (<trade ID>.json for a trade with no case; a file of an earlier run is renamed
      so), a file per case of a trade several cases share: {"case" (when given), "tradeId", "packageId" (when
-     queried), "error" (when a response is not as expected), "note" (several elements of one trade), "fetchedAt",
+     queried), "single" (--single), "error" (when a response is not as expected), "note" (several elements of one
+     trade), "fetchedAt",
      "trade": <response>, "package": <response> (when queried)}; fetch-log.csv beside it, a line per trade and
      case. --show prints each request and response, and writes them to <out>/api-log.txt.
 
@@ -27,6 +30,7 @@ file from legacy-fetch.local.properties.example, committed, whose values are <pl
 
     python legacy_trade_fetch.py --template <tradesQuery.json> --file <trades.txt>
     python legacy_trade_fetch.py --template <tradesQuery.json> <trade ID> ...
+    python legacy_trade_fetch.py --template <tradesQuery.json> --single --file <single trades.txt>
 
 The file is git-ignored (*.local.properties) and the script holds no value: a new token is an edit of that file only,
 and a pull never meets it. --config names another file. A key left empty, or still a placeholder, is read from the
@@ -38,14 +42,15 @@ its authToken's userId and authenticationType.
 
 The trades file is the one of cortex_dat_export.py: trade IDs, one per line or several separated by commas or spaces;
 # starts a comment. A case ID first on a line (an argument <case ID>=<trade ID>) names the seed case of the line's
-first trade, which legacy_trade_payload.py needs; several cases may name one trade, a line each. Each trade is
-fetched once, whatever the number of its cases, and each case gets a file of the response; one already fetched is
-reused unless --force or one of its files has an error (then every file of the trade is written again), a case given
-later gets its file without a fetch, and a case given to another trade leaves its earlier trade (whose response stays
-in its other cases' files, else in <trade ID>.json); a file of another case of the trade stays. After the run, each
-back-to-back trade's package ID is written into the trades file after the trade ID (SEED-TRADE-001,<trade ID>,
-<package ID>): the dat export takes it as one more trade, and the next fetch skips it (a package ID given without a
-case, whose response is in the file of a trade given). Python 3.9 or later, nothing to install.
+first trade, or the E2E product (E2E-<composition>: E2E-FX_TRF), which legacy_trade_payload.py needs; several cases
+may name one trade, a line each. Each trade is fetched once, whatever the number of its cases, and each case gets a
+file of the response; one already fetched is reused unless --force, one of its files has an error or is of the other
+kind (single or not, --single) (then every file of the trade is written again), a case given later gets its file
+without a fetch, and a case given to another trade leaves its earlier trade (whose response stays in its other cases'
+files, else in <trade ID>.json); a file of another case of the trade stays. After the run, each back-to-back trade's
+package ID is written into the trades file after the trade ID (SEED-TRADE-001,<trade ID>,<package ID>): the dat
+export takes it as one more trade, and the next fetch skips it (a package ID given without a case, whose response is
+in the file of a trade given). Python 3.9 or later, nothing to install.
 """
 from __future__ import annotations
 
@@ -69,7 +74,7 @@ OUT = Path(__file__).resolve().parent / "seed-response"   # the responses, besid
 CONFIG = Path(__file__).resolve().parent / "legacy-fetch.local.properties"   # the URL and tokens; git-ignored
 EXAMPLE = CONFIG.with_name(CONFIG.name + ".example")     # CONFIG with <placeholders>, committed; the first run's CONFIG
 PLACEHOLDER = re.compile(r"<[^<>]*>")                     # a value of EXAMPLE still to fill in
-CASE = re.compile(r"^SEED-[A-Z]+-[0-9]{3}$")
+CASE = re.compile(r"^(SEED-[A-Z]+-[0-9]{3}|E2E-[A-Za-z0-9_]+)$")   # a seed case, or an E2E product: E2E-FX_TRF
 TRADE_ID = re.compile(r"^[A-Za-z0-9_-]+$")
 SEPARATORS = re.compile(r"[\s,;]+")
 HEADERS = {"case", "tradeid", "trade"}
@@ -212,7 +217,9 @@ def read_fetched(file: Path) -> dict | None:
 
 def without_package(fetched: dict, trade_id: str) -> bool:
     """Whether fetched is of a trade in a package and lacks the package's response: a package's own trade fetched
-    before the fetch queried its package too. Such a file is fetched again."""
+    before the fetch queried its package too. Such a file is fetched again; a single trade's (--single) never."""
+    if fetched.get("single"):
+        return False
     try:
         found = elements(fetched.get("trade"), trade_id)
     except ValueError:
@@ -330,11 +337,12 @@ class OldSystem:
         except json.JSONDecodeError:
             raise RuntimeError(f"{key} {value}: not JSON: {text[:300]}") from None
 
-    def fetch(self, trade_id: str) -> dict:
+    def fetch(self, trade_id: str, single: bool = False) -> dict:
         """The trade's file, but its case (with_case): its response and, for a trade in a package (the package's own
-        trade too), the package's. A failure after the trade's response is the file's error, with the responses so
-        far; several elements of one trade are its note."""
-        head = {"tradeId": trade_id}
+        trade too), the package's; a single trade's (single) only its own, whatever its packageId. A failure after
+        the trade's response is the file's error, with the responses so far; several elements of one trade are its
+        note."""
+        head = {"tradeId": trade_id, **({"single": True} if single else {})}
         fetched_at = time.strftime("%Y-%m-%dT%H:%M:%S%z")
         responses = {"trade": self.query("tradeId", trade_id)}
         notes = []
@@ -342,7 +350,7 @@ class OldSystem:
             found = elements(responses["trade"], trade_id)
             if len(found) > 1:
                 notes.append(several(found, trade_id))
-            packages = sorted({str(t.get("packageId") or "") for t in found})
+            packages = [""] if single else sorted({str(t.get("packageId") or "") for t in found})
             if len(packages) > 1:
                 raise ValueError(f"the {len(found)} elements of trade {trade_id} have different packageIds: "
                                  + ", ".join(p or "none" for p in packages))
@@ -372,6 +380,7 @@ def main() -> int:
     p.add_argument("--out", type=Path, default=OUT,
                    help=f"where the <case ID>_<trade ID>.json files are written (default {OUT}, git-ignored)")
     p.add_argument("--force", action="store_true", help="fetch again a trade already fetched")
+    p.add_argument("--single", action="store_true", help="the trades given are single trades: query none's package")
     p.add_argument("--timeout", type=float, default=60, help="seconds to wait for a response")
     p.add_argument("--ca", type=Path, help="a PEM file of the CA certificates to trust, if not the system's")
     p.add_argument("--show", action="store_true", help="print each request and response (tokens shortened), also"
@@ -436,9 +445,10 @@ def main() -> int:
             good = next((b for b in before.values() if b and "error" not in b
                          and str(b.get("tradeId")) == trade_id), None)
             again = args.force or good is None or any(not b or "error" in b or str(b.get("tradeId")) != trade_id
+                                                     or bool(b.get("single")) != args.single
                                                      or without_package(b, trade_id) for b in before.values())
             try:
-                fetched, status = (old.fetch(trade_id), "") if again else (good, "reused")
+                fetched, status = (old.fetch(trade_id, args.single), "") if again else (good, "reused")
                 for case in cases or [""]:                      # fetched again: every file; reused: a new case's
                     if again or file_name(trade_id, case) not in before:
                         save(args.out, with_case(fetched, case))
@@ -456,7 +466,8 @@ def main() -> int:
             package, note = fetched.get("packageId", ""), fetched.get("note", "")
             for case in cases or [""]:                          # a line per case: each has its own file
                 print(f"{status:7} {trade_id}" + (f" {case}" if case else "")
-                      + (f" (package {package})" if package else "") + (f": {error}" if error else "")
+                      + (f" (package {package})" if package else " (single)" if fetched.get("single") else "")
+                      + (f": {error}" if error else "")
                       + (f"\n        note: {note}" if note else ""))
                 log.writerow([trade_id, case, package, status, error[:300], note])
             if package:
