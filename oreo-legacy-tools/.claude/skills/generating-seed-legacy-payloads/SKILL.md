@@ -17,7 +17,8 @@ in `legacy-fetch.local.properties` beside it (git-ignored), never into the scrip
 
 - The trade IDs, or the trades file (`trades.txt`, `<case ID>,<trade ID>` per line; `E2E-<composition>,<trade ID>`
   for an E2E product), and the folder the fetch wrote (`seed-response/` beside the scripts by default; both scripts
-  must be in one folder). Single trades the user names go in a trades file of their own, fetched with `--single`.
+  must be in one folder). Single trades the user names go in a trades file of their own, fetched with
+  `--single` (the E2E products': `single.txt`, copied from `single.txt.example`).
 - A trade with no `<case ID>_<trade ID>.json` (or `<trade ID>.json`) there is not fetched: give the user the fetch
   command (`README.md`, step 1) to run on the company machine, and stop for it.
 - The seed Excel (`--portfolios`), whose sheet with an `Oreo port` column maps the old system's portfolios to

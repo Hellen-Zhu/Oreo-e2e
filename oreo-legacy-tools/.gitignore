@@ -9,6 +9,8 @@
 **/seed-legacy/
 **/seed-dats/
 **/trades.txt
+# Every trades file (single.txt, btb.txt, ...): the real trade IDs; its template single.txt.example is committed
+*.txt
 **/stella-trades.txt
 **/tradesQuery.json
 **/api-log.txt

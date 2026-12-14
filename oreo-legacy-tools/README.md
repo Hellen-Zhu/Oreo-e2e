@@ -15,6 +15,7 @@ Cortex export also needs `pywinauto`).
 | The fetched trades as the cases' request values, a payload per case, a report for MO and each case's own file or E2E product's file; its `RULES` map each request field to the old system's (offline) | `legacy_trade_payload.py` → `seed-payloads/` |
 | The gaps its `--check` expects in the old system's trades, each with its why (committed) | `legacy_known_gaps.json` |
 | The settings to fill in, with `<placeholders>` (committed; the first run copies each to its `.local.properties`) | `*.local.properties.example` |
+| The E2E products' single Sample Trades to fill in, a line per composition with its `<trade ID>` (committed; copy it to `single.txt`) | `single.txt.example` |
 | Print the trades Stella booked for OREO trades: Stella trade IDs, legs, package, a Kibana query | `stella_trades.py` → `stella-trades.csv` |
 
 Everything they read or write but the scripts holds real trades, portfolios or the user's context: the trades file,
@@ -104,7 +105,10 @@ one its blotter calls).
    Single trades, in no back-to-back package, go in a trades file of their own, fetched with `--single`: no package
    is queried, whatever their `packageId`, and their files say `"single": true`, which step 2 reads as a trade in no
    package (its report notes a `packageId` other than the trade's own: a leg given as single by mistake). A trade's
-   files are of one kind: given with the other kind, it is fetched again.
+   files are of one kind: given with the other kind, it is fetched again. `single.txt.example` (committed) lists the
+   E2E products, `E2E-<composition>,<trade ID>` with OREO's product ID as comment: copy it to `single.txt` (every
+   `.txt` here is git-ignored), give each its trade ID, and move a back-to-back one into `btb.txt`; a line still
+   holding `<trade ID>` stops the run.
 
 2. Turn the responses into the cases' request values, offline:
 
@@ -323,7 +327,7 @@ seconds; it exits 1 when a trade's read failed.
 ## Rules of this folder
 
 - Never commit a server address, IP, account, token, company name, real trade ID, portfolio or any file the tools
-  read or write but `legacy_known_gaps.json` and the `*.local.properties.example` templates (`<placeholders>` only);
+  read or write but `legacy_known_gaps.json` and the `*.example` templates (`<placeholders>` only);
   tests and examples use made-up IDs.
 - The procedure for an agent is the skill `generating-seed-legacy-payloads` (`.claude/skills/`); the rules live here
   and in `RULES`, never in the skill.

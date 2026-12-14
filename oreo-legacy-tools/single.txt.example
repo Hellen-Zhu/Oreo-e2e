@@ -1,0 +1,28 @@
+# The E2E products' Sample Trades, single trades only (README.md, "Values from the old system"). Copy this file to
+# single.txt beside the scripts (git-ignored, as every .txt here) and put each product's trade ID in the place of its
+# <trade ID>. A back-to-back Sample Trade goes into a trades file of its own (btb.txt), fetched without --single.
+# A line still holding <trade ID> stops the run: delete it, or start it with #, to fetch the others first.
+#
+#   python legacy_trade_fetch.py --template tradesQuery.json --single --file single.txt
+#   python legacy_trade_payload.py --portfolios <the seed Excel> --file single.txt
+#
+# E2E-<composition>,<trade ID>   # OREO's product ID (oreo-e2e's ProductDatFiles): compare the report's productId row
+E2E-FX_ACCUMULATOR,<trade ID>    # FX_ACCUMULATOR
+E2E-FX_AO,<trade ID>             # FX_AMER_OPT
+E2E-FX_ARO,<trade ID>            # FX_ARF
+E2E-FX_ASO,<trade ID>            # FX_ASO
+E2E-FX_CO,<trade ID>             # FX_PSCRIPT
+E2E-FX_FF,<trade ID>             # FX_FLEXIFWD_AM
+E2E-FX_FSB,<trade ID>            # FX_PSCRIPT_FSKO
+E2E-FX_FVA,<trade ID>            # FX_FVA
+E2E-FX_OOS,<trade ID>            # FX_OPT_CANFWD
+E2E-FX_PSCRIPT_BOBO,<trade ID>   # FX_PSCRIPT
+E2E-FX_PSCRIPT_CCK,<trade ID>    # FX_PSCRIPT
+E2E-FX_PSCRIPT_EASO,<trade ID>   # FX_PSCRIPT_EASO
+E2E-FX_PSCRIPT_TRF,<trade ID>    # FX_PSCRIPT_TRF
+E2E-FX_PSCRIPT_VBD,<trade ID>    # FX_PSCRIPT
+E2E-FX_RAO,<trade ID>            # FX_RA_DI
+E2E-FX_RVO,<trade ID>            # FX_VAROPTION
+E2E-FX_TRF,<trade ID>            # FX_TRF
+E2E-FXBO,<trade ID>              # FX_BO_MULTIDIGI
+E2E-FXStructure,<trade ID>       # FX_STRUCT_ACC
