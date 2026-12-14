@@ -488,7 +488,7 @@ public class SeedDataTest {
             assertEquals("seed/dat/" + composition + "/allocation-full.dat", trade.dat());
             JsonNode basic = Json.parse(SeedData.request(trade)).path("basic");
             assertTrue(caseId + ": the seed sends no entity", basic.path(ENTITY).isMissingNode());
-            assertEquals(caseId + ": the event sends its E2E case's request", 0, trade.caseEventRequest().size());
+            assertEquals(caseId + ": the event sends its event's request", 0, trade.caseEventRequest().size());
         }
     }
 

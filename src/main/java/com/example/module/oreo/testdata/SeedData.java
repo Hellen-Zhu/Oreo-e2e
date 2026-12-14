@@ -339,7 +339,7 @@ public final class SeedData {
      * {@link #TRADER_COMMENTS} is not checked: the file's is sent as it is, {@link #comment} when it gives none. An
      * event row's case ({@link Trade#event()}, whatever its ID) needs no file: its trade is booked with its body's
      * portfolios ({@link #DEFAULT_SETUP}'s by composition, the SIT ones on the company copy)
-     * and {@link #comment}, its event with its E2E case's request, and a file it has goes over them as it is (its
+     * and {@link #comment}, its event with its event's request, and a file it has goes over them as it is (its
      * {@code request} over the body, its {@code eventRequest} over the event's, any field of either). Called
      * before a booking (the seed steps), never by {@link #forCase}: the offline checks resolve every case where
      * none has a file (the public copy).

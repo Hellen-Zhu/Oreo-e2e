@@ -1,5 +1,5 @@
 {
-  "_comment": "SEED-EVENT-024 (termination, on a back-to-back TRF trade: catalog setup seed-btb-event-trade): its event is the E2E case's request, as SEED-EVENT-004's on the single one, with only tradeLinkIdsBySourceTradeId over it, a placeholder that asks for the link: the seed sets it to the trade's ReferenceLeg in Stella (none on a single-leg trade).",
+  "_comment": "SEED-EVENT-024 (termination, on a back-to-back TRF trade: catalog setup seed-btb-event-trade): its event is its event's request (seed-termination-request), as SEED-EVENT-004's on the single one, with only tradeLinkIdsBySourceTradeId over it, a placeholder that asks for the link: the seed sets it to the trade's ReferenceLeg in Stella (none on a single-leg trade).",
   "eventRequest": {
     "tradeLinkIdsBySourceTradeId": {
       "PLACEHOLDER": "PLACEHOLDER"
