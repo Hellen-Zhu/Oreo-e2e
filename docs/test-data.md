@@ -193,18 +193,21 @@ them merged in order, each over the one before, all merged under this one, their
 asks `hasRequest()` / `hasResponse()` only when the part is optional. `byProduct` gives a product (a composition of
 `ProductDatFiles`, or one the SIT seed books: `seed/catalog.json` `itradeableTypes`) its own values: `"byProduct": { "FX_TRF": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "..." } } } }`,
 a `request` only, merged over the whole chain's request for that product (`SetupData.forProduct`), each file's
-`byProduct` over its parents' product by product. A product whose request is long keeps it in a file of its own,
-which its entry names: `"FX_TRF": { "extends": "seed-trade-fx-trf" }` (a name or a list, as a setup's `extends`; the
-entry's own `request`, if any, over it). That file is a setup holding one product's request (its own `extends` chain
+`byProduct` over its parents' product by product. A product's request can be kept in a file of its own, which its
+entry names: `"FX_TRF": { "extends": "trade-fx-trf" }` (a name or a list, as a setup's `extends`; the entry's own
+`request`, if any, over it). That file is a setup holding one product's request (its own `extends` chain
 included), never a `byProduct`. A setup of the SIT seed (`seed/setup/` only) may also name the dat file its trade is
 booked with, `"dat": "<file>.dat"`: its own, or a product's (in its entry or in the file the entry extends), along
 the `extends` chain as the request (`SetupData.dat()`, `docs/sit-seed.md`).
 The trade preconditions (`a live '<product_type>' trade is created via api`, the UI provisioning steps),
 `set multi-part form parameter ... for product ...`, a case's
 `use: ["setup/<name>"]` (the case's product) and the SIT seed (the booking's composition) take it; a step that names
-no product sends the request as it is. `trade-create` gives each composition of the seed the portfolio and risk
-portfolio of one of its seed cases (placeholders here, the case's own file on the company copy; no entity: the seed
-sends none), which the seed's event cases book.
+no product sends the request as it is. `trade-create` does so for every composition: `trade-<composition>.json`
+(lower case, `_` as `-`: `trade-fx-trf`, `trade-fxstructure`) holds the product's fields beyond the common body (its
+dates, a field of its own), the same on every copy, `"request": {}` until it has one. Its entry in `trade-create`
+extends that file and gives only the environment's values: the portfolio and risk portfolio of one of the
+composition's seed cases (placeholders here, the case's own file on the company copy; no entity: the seed sends
+none), which the seed's event cases book. A new product gets both, its file and its entry.
 A changed `byProduct` value that the response echoes (`_shared/basic/<C>`) is recorded again.
 The setup trade
 and the API case blocks hold the same values but are kept apart on purpose: what an API case sends must not change
@@ -640,6 +643,7 @@ every variant differ from it.
 | The API changed a response on purpose; a case fails its comparison | "Updating a recorded response", below |
 | A shared part (`basic`, `instrument`) has to change | "Updating a shared part", below |
 | A new field in every product's request | its value in the block the event's rows `use` (trade creation, API and UI: `setup/trade-create`) or in `defaults.request`; a product whose value differs overrides it in its row; then record its responses as for a new response field |
+| A field of one product's trade body (its dates, a field of its own) | `data/setup/trade-<composition>.json` (`trade-fx-trf`), which its entry in `setup/trade-create.json` extends: the trade preconditions, the API trade creation cases, the UI New Trade form and the SIT seed take it with `trade-create`; record the product's API cases again |
 | Change the default counterparty or portfolio | `setup/trade-create.json` (a product's portfolio: its `byProduct`): the trade preconditions, the API trade creation cases and the UI New Trade form all take it from there; record the API cases again |
 | New setup payload | `data/setup/<what-it-prepares>.json`, referenced by that name |
 

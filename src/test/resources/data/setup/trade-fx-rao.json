@@ -1,0 +1,4 @@
+{
+  "_comment": "The FX_RAO trade's own fields, sent over trade-create's body: trade-create's byProduct.FX_RAO extends this file. What the product's request has beyond the common body (its dates, its own fields), the same on every copy. No product ID (the step sets it), no portfolio or risk portfolio (trade-create's entry: the environment's) and no real value. Empty: trade-create's body.",
+  "request": {}
+}
