@@ -632,7 +632,7 @@ public final class TestDataRepository {
         if (name == null || !SETUP_NAME.matcher(name).matches()) {
             throw new IllegalStateException("[TestData] '" + name + "' is not a setup data name"
                     + " (the file name in " + root + "setup/ without .json, after its folder when it is in one,"
-                    + " products/fx-trf: lower case, digits and -)" + via(chain));
+                    + " trade-creation/fx-trf: lower case, digits and -)" + via(chain));
         }
         if (chain.contains(name)) {
             List<String> loop = new ArrayList<>(chain);

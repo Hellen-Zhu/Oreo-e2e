@@ -226,15 +226,16 @@ public class TestDataRepositoryTest {
                 { "request": { "basic": {} }, "byProduct": { "FX_AO": { "request": { "basic": {} } } } }""");
         write("setup/bad-product-part-setup.json", """
                 { "request": { "basic": {} }, "byProduct": { "FX_TRF": { "response": { "code": 200 } } } }""");
-        // A product's request in a file of its own, in a folder (products/), named by byProduct.<P>.extends
-        write("setup/products/trf-product.json", """
+        // A product's request in a file of its own, in its module's folder (trade-creation/), named by
+        // byProduct.<P>.extends
+        write("setup/trade-creation/trf-product.json", """
                 { "extends": "trf-family", "request": { "basic": { "portfolioId": "P-FILE", "t": "1" } } }""");
         write("setup/trf-family.json", """
                 { "request": { "basic": { "family": "trf" } } }""");
         write("setup/product-file-setup.json", """
                 { "request": { "basic": { "portfolioId": "P-ALL", "a": "1" } },
-                  "byProduct": { "FX_TRF": { "extends": "products/trf-product" },
-                                 "FX_CO": { "extends": ["products/trf-product", "udf-only-setup"],
+                  "byProduct": { "FX_TRF": { "extends": "trade-creation/trf-product" },
+                                 "FX_CO": { "extends": ["trade-creation/trf-product", "udf-only-setup"],
                                             "request": { "basic": { "t": "2" } } } } }""");
         write("setup/product-file-child-setup.json", """
                 { "extends": "product-file-setup",
@@ -732,7 +733,8 @@ public class TestDataRepositoryTest {
         assertJson("{\"basic\":{\"portfolioId\":\"P-ALL\",\"a\":\"1\"}}",
                 repo.setup("product-file-setup").forProduct("FX_FSB").request());
         // one folder at most, its name lower case as a file's
-        for (String name : List.of("products/a/b", "../x", "Products/x", "products/", "/x")) {
+        for (String name : List.of("trade-creation/a/b", "../x", "Trade-creation/x", "trade_creation/x",
+                "trade-creation/", "/x")) {
             assertFailsWith(() -> repo.setup(name), "'" + name + "' is not a setup data name");
         }
     }

@@ -148,7 +148,7 @@ final class Checks {
             }
         }
         Path setups = data.resolve("setup");
-        for (Path file : files(setups, ".json")) {          // a product's file is in a folder: products/fx-trf
+        for (Path file : files(setups, ".json")) {          // a module's folder too: trade-creation/fx-trf
             try {
                 repo.setup(setups.relativize(file).toString().replace('\\', '/').replaceFirst("\\.json$", ""));
             } catch (RuntimeException e) {
