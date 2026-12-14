@@ -1,12 +1,12 @@
 Feature: SIT seed - lifecycle events
   Books each lifecycle event of seed/catalog.json on a new live trade of a composition and product ID, approved by the
-  checker when it makes a task, for UAT (docs/sit-seed.md). Each row is a seed case: its trade is booked with the
-  case's fields (catalog "cases"), its event with its E2E case's request (the catalog's event "case") and the seed
-  case's eventRequest over it. An amendment row is booked the same way with the catalog's "amendment", sent as the
-  trade's update: not a lifecycle event, its own step. A back-to-back row (@seed-btb-trf-event) books its trade
-  with its catalog case's setup, seed-btb-event-trade. A step-in row books a new live trade with the catalog
-  variant's body (stepin-full, stepin-partial) and the case's own dat file and portfolio. Not a test: each booking,
-  or its failure, is a line of target/seed/manifest-<run ID>.jsonl.
+  checker when it makes a task, for UAT (docs/sit-seed.md). Each row is a seed case: its trade is booked with the case's
+  fields (catalog "cases"), its event with the seed's own request (the catalog's event "request", a seed setup) and the
+  seed case's eventRequest over it. An amendment row is booked the same way with the catalog's "amendment", sent as the
+  trade's update: not a lifecycle event, its own step. A back-to-back row (@seed-btb-trf-event) books its trade with its
+  catalog case's setup, seed-btb-event-trade. A step-in row books a new live trade with the catalog variant's body
+  (stepin-full, stepin-partial) and the case's own dat file and portfolio. Not a test: each booking, or its failure, is
+  a line of target/seed/manifest-<run ID>.jsonl.
 
   @api @seed-event
   Scenario Outline: [<case>] <event> is booked on a new live <composition> trade of product ID <product_id>

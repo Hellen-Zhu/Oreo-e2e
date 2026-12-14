@@ -53,21 +53,21 @@ import java.util.regex.Pattern;
  *       the entry's ({@link #catalog()} only; {@link #load} reads the catalog alone). A booking needs that file, with
  *       the case's portfolio and risk portfolio, and as {@link #TRADER_COMMENTS} its case ID and Sample Trade
  *       ({@link #comment}, {@link #requireOwnValues}); an event case needs none: its trade is its body's, with
- *       {@link #comment}, and its event the E2E case's request, each with what its file gives over it, when it has one
+ *       {@link #comment}, and its event its event's request, each with what its file gives over it, when it has one
  *       (any field: its trade's backdated times, its event's {@code effectiveFrom}).</li>
  *   <li>A variant ({@code variants}, by name: {@code {"setup": ...}}) books a pair with another body: StepIn Full,
  *       StepIn Partial.</li>
- *   <li>An event row is a seed case too ({@code SEED-EVENT-001}): its event is booked with the request of an E2E
- *       case ({@code "case"}, the Outline's ID with {@code <product_type>}) on a new trade of the pair: one body for
- *       the test and the seed, sent to {@code POST /trades/trigger-event} (its {@code tradeIds} replaced, its
- *       {@link #TRADE_LINKS}, when the request gives one, decided by Stella: {@link #withTradeLink}). The
- *       {@code amendment} is booked the same way, its own entry and step: not a lifecycle event, it is posted to the
- *       trade's update path. The pair's composition must be registered: the case's product. Its
- *       {@code "setup"} is the body of the trade every case of the event books (over the pair's; a case's own
- *       {@code setup} wins), one place for all its compositions; the catalog's {@code eventSetup}, that of every
- *       event without one, one place for all the events. An event case books the dat file it names, else its
- *       event's ({@code "dat"}), else its body's for its composition (a seed setup's {@code dat}, its own or by
- *       product), else the pair's ({@code <productId>.dat}); a variant case the same, without the event's.</li>
+ *   <li>An event row is a seed case too ({@code SEED-EVENT-001}): its event is booked on a new trade of the pair
+ *       with the request of its event's {@code "request"}, a seed setup ({@code seed/setup/seed-<event>-request.json},
+ *       by composition: its {@code byProduct}), the seed's own: an E2E case's request is never read. It is sent to
+ *       {@code POST /trades/trigger-event} (its {@code tradeIds} replaced, its {@link #TRADE_LINKS}, when the request
+ *       gives one, decided by Stella: {@link #withTradeLink}). The {@code amendment} is booked the same way, its own
+ *       entry and step: not a lifecycle event, it is posted to the trade's update path. Its {@code "setup"} is the body
+ *       of the trade every case of the event books (over the pair's; a case's own {@code setup} wins), one place for
+ *       all its compositions; the catalog's {@code eventSetup}, that of every event without one, one place for all the
+ *       events. An event case books the dat file it names, else its event's ({@code "dat"}), else its body's for its
+ *       composition (a seed setup's {@code dat}, its own or by product), else the pair's ({@code <productId>.dat}); a
+ *       variant case the same, without the event's.</li>
  * </ul>
  */
 public final class SeedData {
@@ -92,7 +92,6 @@ public final class SeedData {
     public static final String LOCAL_CASES = "seed/cases/";
     public static final String LOCAL = ".json";
     private static final Set<String> LOCAL_KEYS = Set.of(JsonLayers.COMMENT, "sampleTrade", "request", "eventRequest");
-    private static final String PRODUCT = "<product_type>";
     private static final Pattern NAME = Pattern.compile("[a-z0-9][a-z0-9-]*");
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_]*");
     /** An Itradeable Type, the full name of the Excel's column: {@code Cortex.Finance.Tradeable.TRF}. */
@@ -106,20 +105,19 @@ public final class SeedData {
      * for none), the variant ({@code null} for none), the event booked on it ({@code null} for none: an event row's
      * case, {@link #forEvent}), the classpath path of its dat file, its setup body, the case's
      * fields merged over the body (empty for none, {@link SeedData#request(Trade)}) and over an event's request
-     * (empty for none, {@link SeedData#eventRequest(Event, Trade)}); {@code registered} when the composition is in
-     * {@link ProductDatFiles}.
+     * (empty for none, {@link SeedData#eventRequest(Event, Trade)}).
      */
     public record Trade(String caseId, String composition, String itradeableType, String productId, String taxonomy,
                         String variant, String event, String dat, String setup, ObjectNode caseRequest,
-                        ObjectNode caseEventRequest, boolean registered) {}
+                        ObjectNode caseEventRequest) {}
 
     /**
-     * What the catalog books on a new live trade with the request of the E2E case {@code caseId}: a lifecycle event
+     * What the catalog books on a new live trade with the request of the seed setup {@code request}: a lifecycle event
      * ({@code events}, {@code name} its name) or the amendment ({@code amendment}, {@link #AMENDMENT}), on a trade of
      * body {@code setup}: its own, else the catalog's {@code eventSetup} ({@code null}: the pair's); {@code dat}, the
      * dat file each of its cases books that names none ({@code null}: its body's, else the pair's).
      */
-    public record Event(String name, String caseId, String setup, String dat) {}
+    public record Event(String name, String request, String setup, String dat) {}
 
     /**
      * The name of the catalog's {@code amendment} ({@link #amendment()}): the trade's update, not a lifecycle event, so
@@ -418,11 +416,11 @@ public final class SeedData {
      */
     private static Event event(String at, String name, JsonNode node, String eventSetup) {
         checkName(at, name);
-        String caseId = text(node, "case");
-        if (caseId == null || !caseId.contains(PRODUCT)) {
-            throw new IllegalStateException(at + ": \"case\" is the E2E Outline's case ID with " + PRODUCT);
+        String request = text(node, "request");
+        if (request == null) {
+            throw new IllegalStateException(at + ": \"request\" is the name of the seed setup whose request it sends,"
+                    + " seed/setup/<name>.json");
         }
-        CaseId.checkRowId(caseId);
         if (node.has("via")) {
             throw new IllegalStateException(at + ": no \"via\": a lifecycle event is triggered, the amendment (the"
                     + " catalog's \"" + AMENDMENT + "\") is the trade's update");
@@ -430,7 +428,7 @@ public final class SeedData {
         String setup = text(node, "setup");
         String dat = text(node, "dat");
         if (dat != null) checkDat(at, dat);
-        return new Event(name, caseId, setup != null ? setup : eventSetup, dat);
+        return new Event(name, request, setup != null ? setup : eventSetup, dat);
     }
 
     /** {@link #trade(String, String, String, String)} with no taxonomy. */
@@ -522,7 +520,6 @@ public final class SeedData {
         if (event != null && event.setup() != null) setup = event.setup();
         CaseEntry entry = caseId == null ? null : cases.get(caseId);
         if (entry != null && entry.setup() != null) setup = entry.setup();
-        ProductDatFiles registered = registered(composition);
         String dat = entry == null ? null : entry.dat();
         if (dat == null && event != null) dat = event.dat();
         if (dat == null && datFromBody) dat = setup(setup).forProduct(composition).dat();
@@ -539,7 +536,7 @@ public final class SeedData {
         ObjectNode caseEventRequest = JsonLayers.compose(entry.eventRequest(), own.eventRequest());
         return new Trade(caseId, composition, itradeableType, productId, taxonomy, variant,
                 event == null ? null : event.name(), path, setup, caseRequest,
-                caseEventRequest, registered != null);
+                caseEventRequest);
     }
 
     /**
@@ -576,14 +573,6 @@ public final class SeedData {
     /** The seed case IDs that have an entry in {@code cases}. */
     public Set<String> caseIds() {
         return cases.keySet();
-    }
-
-    /** The registered composition {@code name}, or {@code null}. */
-    private static ProductDatFiles registered(String name) {
-        for (ProductDatFiles p : ProductDatFiles.values()) {
-            if (p.name().equals(name)) return p;
-        }
-        return null;
     }
 
     private static String key(String composition, String productId, String taxonomy) {
@@ -656,25 +645,16 @@ public final class SeedData {
     }
 
     /**
-     * The request of {@code event} (a lifecycle event or the amendment) on {@code trade}: its E2E case's merged
-     * request for the trade's composition, with the seed case's {@code eventRequest} merged over it (objects deeply,
-     * {@code null} deletes): any field, sent as it is given.
+     * The request of {@code event} (a lifecycle event or the amendment) on {@code trade}: its seed setup's
+     * ({@link Event#request()}, with its {@code byProduct} values of the trade's composition), with the seed case's
+     * {@code eventRequest} merged over it (objects deeply, {@code null} deletes): any field, sent as it is given.
      *
-     * @throws IllegalStateException when the composition is not registered or the case has no request
+     * @throws IllegalStateException when the seed setup is missing or has no request
      */
     public static String eventRequest(Event event, Trade trade) {
-        if (!trade.registered()) {
-            throw new IllegalStateException("[Seed] event '" + event.name() + "' on " + key(trade.composition(),
-                    trade.productId(), trade.taxonomy()) + ": an event needs a registered composition (its case data is per"
-                    + " composition)");
-        }
-        String caseId = event.caseId().replace(PRODUCT, trade.composition());
-        CaseData data = TestData.forCase(caseId);
-        if (!data.hasRequest()) {
-            throw new IllegalStateException("[Seed] event '" + event.name() + "': case " + caseId + " has no request");
-        }
-        if (trade.caseEventRequest().isEmpty()) return data.request();
-        ObjectNode body = (ObjectNode) Json.parse(data.request());
+        String request = setup(event.request()).forProduct(trade.composition()).request();
+        if (trade.caseEventRequest().isEmpty()) return request;
+        ObjectNode body = (ObjectNode) Json.parse(request);
         return Json.compact(JsonLayers.merge(body, trade.caseEventRequest()));
     }
 

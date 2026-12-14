@@ -1,0 +1,15 @@
+{
+  "_comment": "Early Termination: the request of the seed's event termination (seed/catalog.json events), sent to POST /trades/trigger-event on the new trade (its tradeIds replaced). The seed's own: an E2E case's request is never read; a seed case's eventRequest goes over it.",
+  "request": {
+    "eventType": "EarlyTermination",
+    "data": [
+      { "key": "direction", "value": "Pay", "type": "Text" },
+      { "key": "amount", "value": "0", "type": "Numeric" },
+      { "key": "ccy", "value": "USD", "type": "Text" },
+      { "key": "settleDate", "value": "${date:T+2}", "type": "Date" },
+      { "key": "ci", "value": "0", "type": "Numeric" }
+    ],
+    "reason": "Trade Early Termination E2E Test",
+    "tradeIds": ["PLACEHOLDER"]
+  }
+}

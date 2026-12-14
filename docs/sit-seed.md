@@ -1,10 +1,10 @@
 # SIT seed
 
 The SIT seed books trades in bulk for UAT: a live trade per product and a trade per lifecycle event, with a summary
-of the trade IDs. It is not a test suite. It lives in this project because it sends the same requests as the E2E cases:
-the same API client (`TradeApiClient`) and event requests (the E2E cases' data). When the API changes, one fix serves
-both. Its trade bodies (`seed/setup/`) and dat files (`seed/dat/`) are its own: the seed never reads the E2E's
-(`data/setup/`, `data/dat/`), nor the E2E cases the seed's.
+of the trade IDs. It is not a test suite. It lives in this project because it calls the same API as the E2E cases,
+through the same client (`TradeApiClient`): when the API changes, one fix serves both. Its data is its own: trade
+bodies and event requests (`seed/setup/`), dat files (`seed/dat/`). The seed never reads the E2E's (`data/setup/`,
+`data/api/`, `data/dat/`), nor the E2E cases the seed's: changing one never changes the other.
 
 ## What is where
 
@@ -47,7 +47,7 @@ event or the amendment (`books event ...`, `books an amendment ...`), whatever i
 book without a file of its own (below), and a trade or step-in row needs its file even when its ID reads `SEED-EVENT-`.
 `SeedDataTest` fails when a case ID is used twice, when two variant rows book the same composition, product ID and
 variant (two seed cases may book one pair with their own `cases` entries), when a row's dat file or setup is missing,
-when an event's composition is not registered, and when a case that is not an event row has an `eventRequest`. Continue
+and when a case that is not an event row has an `eventRequest`. Continue
 the numbering for a new row; never renumber, UAT knows the cases by their IDs.
 
 The catalog maps each composition to its Itradeable Type, holds what a pair needs beyond its two IDs and what each
@@ -72,9 +72,9 @@ case sends of its own:
   },
   "eventSetup": "seed-event-trade",
   "events": {
-    "termination": { "case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001", "dat": "termination.dat" }
+    "termination": { "request": "seed-termination-request", "dat": "termination.dat" }
   },
-  "amendment": { "case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "dat": "amendment.dat" }
+  "amendment": { "request": "seed-amendment-request", "dat": "amendment.dat" }
 }
 ```
 
@@ -109,7 +109,7 @@ case sends of its own:
   manifest show the file each case books. Every case listed must be a row of the features (`SeedDataTest`), and a value
   starting with `TODO` stops the catalog from loading. An event case needs no file of its own: it books its new trade
   with its body (its portfolios `seed-trade`'s, by composition: the SIT ones on the company copy) and its case ID as
-  Comment, and its event with its E2E case's request, the template. A file it has goes over
+  Comment, and its event with its event's request, the template. A file it has goes over
   them, any field, as it is given: its `request` over the body (its trade's times, portfolios, Comment), its
   `eventRequest` over the template (such as a backdated `effectiveFrom`, Times, below), and its `sampleTrade` into the
   Comment. The manifest and the report carry the portfolio and risk portfolio each booking sent.
@@ -143,21 +143,24 @@ case sends of its own:
   counterparty and the novation date: placeholders here, the SIT ones on the company copy). A step-in
   case (`SEED-STEPIN-001`) is booked with it and its own entry in `cases`: its dat file (`"dat": "stepin-full.dat"`,
   as for an event case, without an event's), and the portfolio and risk portfolio of its own file.
-- **`events`**: sent on a new live trade of the pair with the request of an E2E positive case (`case`, the Outline's
-  ID), the seed case's `eventRequest` over it, its shares of the notional (`[50%, 50%]`) sent as amounts of the live
-  trade's notional as the E2E step sends them, and the checker approves the task when the event creates one. `setup`
-  is the body of the new trade every case of the event books, in every composition (with the setup's `byProduct`):
-  one place, over the pair's `trades` entry, a case's own `setup` winning; none books the pair's. `dat` is the dat
-  file of each of its cases that names none, in its composition's folder (`termination.dat`). It is sent to
-  `POST /trades/trigger-event`, its `tradeIds` replaced and, when its request gives `tradeLinkIdsBySourceTradeId`
-  (the seed case's `eventRequest`, a placeholder: `{"PLACEHOLDER": "PLACEHOLDER"}`), that link decided by Stella
-  (below): `{"<trade ID>": "<Stella trade ID>"}`, the trade's `ReferenceLeg`, on a back-to-back trade, none on a
-  single-leg one. A request that gives none is sent without, and its trade's Stella read is only recorded. A
-  `${tradeId}` of the body is the new trade's ID (`docs/test-data.md`), filled in before the body is shown and sent.
-  The pair's composition must be registered, because the case data is per composition. An event has no `via`, and
-  none is named `amendment`: the catalog refuses both.
+- **`events`**: sent on a new live trade of the pair with the request of the event's `request`, a seed setup
+  (`seed/setup/seed-<event>-request.json`, its `byProduct` for one composition), never an E2E case's: any composition of
+  the catalog books it. The seed case's `eventRequest` goes over it, its shares of the notional (`[50%, 50%]`) sent as
+  amounts of the live trade's notional as the E2E step sends them, and the checker approves the task when the event
+  creates one. `setup` is the body of the new trade every case of the event books, in every composition (with the
+  setup's `byProduct`): one place, over the pair's `trades` entry, a case's own `setup` winning; none books the pair's.
+  `dat` is the dat file of each of its cases that names none, in its composition's folder (`termination.dat`). It is
+  sent to `POST /trades/trigger-event`, its `tradeIds` replaced and, when its request gives
+  `tradeLinkIdsBySourceTradeId` (the seed case's `eventRequest`, a placeholder: `{"PLACEHOLDER": "PLACEHOLDER"}`), that
+  link decided by Stella (below): `{"<trade ID>": "<Stella trade ID>"}`, the trade's `ReferenceLeg`, on a back-to-back
+  trade, none on a single-leg one. A request that gives none is sent without, and its trade's Stella read is only
+  recorded. A `${tradeId}` of the body is the new trade's ID (`docs/test-data.md`), filled in before the body is shown
+  and sent. An event without a `request`, with a `via`, or named `amendment`: the catalog refuses each. A request file
+  that is missing stops the case before its trade is booked. Only `seed-allocation-full-request` and
+  `seed-termination-request` are here, copied from the E2E cases' data of this copy; the other events' are written on
+  the company copy.
 - **`amendment`**: the amendment, not a lifecycle event: its own entry, step (`books an amendment ...`) and Outline
-  (`@seed-amendment`). It is booked as an event is (`case`, `setup`, `dat`, the case's `eventRequest`, `eventSetup`),
+  (`@seed-amendment`). It is booked as an event is (`request`, `setup`, `dat`, the case's `eventRequest`, `eventSetup`),
   but sent as the trade's update, `POST /trades/<id>/update`, its task read from `msg`: no `tradeIds`, no link, no
   shares of the notional.
 - **`eventSetup`** (optional): the `setup` of every event, and the amendment, without its own, one place for all the
@@ -186,9 +189,9 @@ case sends of its own:
 
 **A new product** is its Itradeable Type in `itradeableTypes` (when the composition is new), a row (next case ID,
 composition, product ID, taxonomy) in `seed_new_trades.feature`, plus its dat file in
-`seed/dat/<C>/` when the composition is not registered. **A new event** is an event in the catalog (with its `dat`,
-`<event>.dat` in each composition's folder) and its rows (next `SEED-EVENT` case ID, event, composition, product ID)
-in `seed_lifecycle_events.feature`; it needs a positive E2E case first.
+`seed/dat/<C>/` when the composition is not registered. **A new event** is an event in the catalog (its `request`,
+`seed/setup/seed-<event>-request.json`, and its `dat`, `<event>.dat` in each composition's folder) and its rows (next
+`SEED-EVENT` case ID, event, composition, product ID) in `seed_lifecycle_events.feature`.
 
 ## Run (company machine)
 

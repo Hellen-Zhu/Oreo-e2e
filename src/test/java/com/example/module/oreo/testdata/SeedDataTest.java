@@ -52,20 +52,18 @@ public class SeedDataTest {
         SeedData.setup(catalog.amendment().setup());
         SeedData.Trade fsb = catalog.trade("FX_FSB", "FX_PSCRIPT_FSKO", null);
         assertEquals("Cortex.Finance.Tradeable.PayoffScript.Ctrl.FloatingStrikeB", fsb.itradeableType());
-        assertTrue(fsb.registered());
         // the amendment is the trade's update, not a lifecycle event: its own entry
         assertFalse(catalog.events().containsKey(SeedData.AMENDMENT));
-        assertEquals("TC-TRADE-AMENDMENT-<product_type>-API-001", catalog.amendment().caseId());
+        assertEquals("seed-amendment-request", catalog.amendment().request());
     }
 
     /**
      * Every row of the seed features resolves (its case ID, IDs, taxonomy, variant, event or amendment), has its dat
-     * file and
-     * body, and no two rows of one channel (the step's {@code via api} or {@code via ui}) share a case ID or, without
-     * one, book the same thing: a case may be booked through the API and from the booking page, by two features
-     * that are never run together. The booking page books trade cases only. An event's composition is registered;
-     * every case of the catalog's {@code cases} is a row. A row commented out ({@code # | ... |}, to leave it out of
-     * a run) still names its case: it is checked only for that.
+     * file and body, and no two rows of one channel (the step's {@code via api} or {@code via ui}) share a case ID or,
+     * without one, book the same thing: a case may be booked through the API and from the booking page, by two features
+     * that are never run together. The booking page books trade cases only. Every case of the catalog's {@code cases}
+     * is a row. A row commented out ({@code # | ... |}, to leave it out of a run) still names its case: it is checked
+     * only for that.
      */
     @Test
     public void everyRowOfTheSeedFeaturesResolvesOnce() throws IOException, URISyntaxException {
@@ -141,8 +139,6 @@ public class SeedDataTest {
                     Json.parse(SeedData.request(trade));
                     if (event != null) {
                         if (!amendment) catalog.event(event);
-                        assertTrue(file + ": " + event + " on an unregistered " + trade.composition(),
-                                trade.registered());
                     } else {
                         assertTrue(SeedData.CATALOG + " cases." + caseId + ": eventRequest on a row with no event",
                                 trade.caseEventRequest().isEmpty());
@@ -187,7 +183,6 @@ public class SeedDataTest {
                  "trades": [{"composition": "FX_X", "productId": "FX_X2", "dat": "OTHER.dat", "setup": "other-body"}],
                  "variants": {"stepin-full": {"setup": "seed-stepin-full"}}}"""));
         SeedData.Trade x = catalog.trade("FX_X", "FX_X1", null);
-        assertFalse(x.registered());
         assertEquals("seed/dat/FX_X/FX_X1.dat", x.dat());
         assertEquals(SeedData.DEFAULT_SETUP, x.setup());
         assertNull(x.variant());
@@ -195,7 +190,6 @@ public class SeedDataTest {
         assertEquals("seed/dat/FX_X/OTHER.dat", x2.dat());
         assertEquals("other-body", x2.setup());
         SeedData.Trade trf = catalog.trade("FX_TRF", "FX_TRF_DLYSTTL", "stepin-full");
-        assertTrue(trf.registered());
         assertEquals("a registered composition's dat file is the seed's too, never data/dat",
                 "seed/dat/FX_TRF/FX_TRF_DLYSTTL.dat", trf.dat());
         assertEquals("seed-stepin-full", trf.setup());
@@ -236,32 +230,35 @@ public class SeedDataTest {
     }
 
     @Test
-    public void anEventNeedsARegisteredComposition() {
+    public void anEventSendsTheSeedsOwnRequestOnAnyCompositionNeverAnE2eCases() {
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_X": "T.X", "FXBO": "T.FXBO", "FX_TRF": "Cortex.Finance.Tradeable.TRF"},
-                 "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001"}}}"""));
+                 "events": {"termination": {"request": "seed-termination-request"},
+                            "withdrawal": {"request": "trade-cancellation"}}}"""));
+        String own = SeedData.setup("seed-termination-request").request();
+        assertEquals("an unregistered composition too", own,
+                SeedData.eventRequest(catalog.event("termination"), catalog.trade("FX_X", "FX_X1", null)));
+        assertEquals(own, SeedData.eventRequest(catalog.event("termination"), catalog.trade("FX_TRF", "FX_TRF", null)));
         try {
-            SeedData.eventRequest(catalog.event("termination"), catalog.trade("FX_X", "FX_X1", null));
-            fail("an event needs a registered composition");
+            SeedData.eventRequest(catalog.event("withdrawal"), catalog.trade("FX_TRF", "FX_TRF", null));
+            fail("an E2E setup is never the seed's");
         } catch (IllegalStateException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("registered composition"));
+            assertTrue(e.getMessage(), e.getMessage().contains("seed/setup/trade-cancellation.json not found"));
         }
-        assertEquals(TestData.forCase("TC-TRADE-EARLY-TERMINATION-FX_TRF-API-001").request(),
-                SeedData.eventRequest(catalog.event("termination"), catalog.trade("FX_TRF", "FX_TRF", null)));
     }
 
     @Test
     public void anEventCaseSendsItsFieldsOverTheTradeAndTheEvent() {
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
-                 "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001"}},
+                 "events": {"termination": {"request": "seed-termination-request"}},
                  "cases": {"SEED-EVENT-004": {"request": {"basic":
                      {"portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_E"}},
                                               "eventRequest": {"seedField": "X", "nested": {"a": 1}}}}}"""));
         SeedData.Trade trade = catalog.forCase("SEED-EVENT-004", "FX_TRF", "FX_TRF", null);
         assertEquals("EXAMPLE_PORTFOLIO_E",
                 Json.parse(SeedData.request(trade)).path("basic").path(SeedData.PORTFOLIO).asText());
-        String base = TestData.forCase("TC-TRADE-EARLY-TERMINATION-FX_TRF-API-001").request();
+        String base = SeedData.setup("seed-termination-request").request();
         com.fasterxml.jackson.databind.node.ObjectNode expected =
                 (com.fasterxml.jackson.databind.node.ObjectNode) Json.parse(base);
         expected.put("seedField", "X").putObject("nested").put("a", 1);
@@ -332,9 +329,9 @@ public class SeedDataTest {
     public void anEventCaseBooksItsOwnDatFileElseItsEventsElseThePairsNeverTheE2eOne() {
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
-                 "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001",
+                 "events": {"termination": {"request": "seed-termination-request",
                                             "dat": "termination.dat"},
-                            "withdrawal": {"case": "TC-TRADE-CANCELLATION-<product_type>-API-001"}},
+                            "withdrawal": {"request": "seed-withdrawal-request"}},
                  "cases": {"SEED-EVENT-005": {"dat": "own.dat"},
                            "SEED-EVENT-009": {"request": {"basic":
                                {"portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_E"}}}}}"""));
@@ -360,9 +357,9 @@ public class SeedDataTest {
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF", "FX_X": "T.X"},
                  "trades": [{"composition": "FX_TRF", "productId": "FX_TRF", "setup": "pair-body"}],
-                 "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001",
+                 "events": {"termination": {"request": "seed-termination-request",
                                             "setup": "event-body"},
-                            "withdrawal": {"case": "TC-TRADE-CANCELLATION-<product_type>-API-001"}},
+                            "withdrawal": {"request": "seed-withdrawal-request"}},
                  "cases": {"SEED-EVENT-004": {"dat": "termination.dat"},
                            "SEED-EVENT-014": {"dat": "termination.dat"},
                            "SEED-EVENT-005": {"dat": "termination.dat", "setup": "case-body"},
@@ -388,9 +385,9 @@ public class SeedDataTest {
                                      "FX_PSCRIPT_TRF": "Cortex.Finance.Tradeable.PayoffScript.Ctrl.TRFGeneric"},
                  "trades": [{"composition": "FX_TRF", "productId": "FX_TRF", "setup": "pair-body"}],
                  "eventSetup": "events-body",
-                 "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001",
+                 "events": {"termination": {"request": "seed-termination-request",
                                             "setup": "event-body"},
-                            "withdrawal": {"case": "TC-TRADE-CANCELLATION-<product_type>-API-001"}},
+                            "withdrawal": {"request": "seed-withdrawal-request"}},
                  "cases": {"SEED-EVENT-003": {"dat": "withdrawal.dat"},
                            "SEED-EVENT-013": {"dat": "withdrawal.dat"},
                            "SEED-EVENT-004": {"dat": "termination.dat"},
@@ -418,8 +415,8 @@ public class SeedDataTest {
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
                  "eventSetup": "events-body",
-                 "events": {"withdrawal": {"case": "TC-TRADE-CANCELLATION-<product_type>-API-001"}},
-                 "amendment": {"case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "dat": "amendment.dat"}}"""));
+                 "events": {"withdrawal": {"request": "seed-withdrawal-request"}},
+                 "amendment": {"request": "seed-amendment-request", "dat": "amendment.dat"}}"""));
         SeedData.Trade trade = catalog.forAmendment("SEED-EVENT-002", "FX_TRF", "FX_TRF");
         assertEquals(SeedData.AMENDMENT, trade.event());
         assertEquals("the events' body, one place", "events-body", trade.setup());
@@ -456,10 +453,10 @@ public class SeedDataTest {
                                          "FX_PSCRIPT_TRF": "Cortex.Finance.Tradeable.PayoffScript.Ctrl.TRFGeneric"},
                      "eventSetup": "seed-test-event-body",
                      "variants": {"stepin-full": {"setup": "seed-test-event-body"}},
-                     "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001"},
-                                "withdrawal": {"case": "TC-TRADE-CANCELLATION-<product_type>-API-001",
+                     "events": {"termination": {"request": "seed-termination-request"},
+                                "withdrawal": {"request": "seed-withdrawal-request",
                                                "setup": "seed-trade"},
-                                "allocation-full": {"case": "TC-TRADE-ALLOCATION-<product_type>-API-001",
+                                "allocation-full": {"request": "seed-allocation-full-request",
                                                     "dat": "allocation-full.dat"}},
                      "cases": {"SEED-EVENT-005": {"dat": "own.dat"}}}"""));
             assertEquals("its product's", "seed/dat/FX_TRF/trf-event.dat",
@@ -532,17 +529,17 @@ public class SeedDataTest {
         bad("""
                 {"variants": {"stepin": {}}}""", "the variant's body");
         bad("""
-                {"events": {"e": {"case": "TC-TRADE-X-FX_TRF-API-001"}}}""", "events.e");
+                {"events": {"e": {"dat": "e.dat"}}}""", "events.e: \"request\"");
         bad("""
-                {"events": {"e": {"case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "via": "update"}}}""",
+                {"events": {"e": {"request": "seed-amendment-request", "via": "update"}}}""",
                 "no \"via\"");
         bad("""
-                {"events": {"amendment": {"case": "TC-TRADE-AMENDMENT-<product_type>-API-001"}}}""",
+                {"events": {"amendment": {"request": "seed-amendment-request"}}}""",
                 "events.amendment: the amendment is not a lifecycle event");
         bad("""
-                {"amendment": {"case": "TC-TRADE-AMENDMENT-FX_TRF-API-001"}}""", "t.json amendment");
+                {"amendment": {"dat": "amendment.dat"}}""", "t.json amendment: \"request\"");
         bad("""
-                {"events": {"e": {"case": "TC-TRADE-AMENDMENT-<product_type>-API-001", "dat": "FX_TRF/a.dat"}}}""",
+                {"events": {"e": {"request": "seed-amendment-request", "dat": "FX_TRF/a.dat"}}}""",
                 "events.e");
         bad("""
                 {"eventSetup": {"setup": "x"}}""", "eventSetup");
@@ -643,7 +640,7 @@ public class SeedDataTest {
     public void aCasesLocalFileGoesOverItsCatalogEntry() {
         String catalogJson = """
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
-                 "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001"}},
+                 "events": {"termination": {"request": "seed-termination-request"}},
                  "cases": {"SEED-TRADE-001": {"request": {"basic":
                      {"portfolio_BookingEntityTradePortfolioName": "EXAMPLE_A",
                                                                   "riskPortfolio": "EXAMPLE_A"}}},
@@ -707,11 +704,11 @@ public class SeedDataTest {
                                           "anyField": {"of": "its own"}}}"""));
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"},
-                 "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001",
+                 "events": {"termination": {"request": "seed-termination-request",
                                             "dat": "termination.dat"}}}"""), files::get);
         SeedData.Event termination = catalog.event("termination");
         JsonNode body = Json.parse(SeedData.setup(SeedData.DEFAULT_SETUP).forProduct("FX_TRF").request()).path("basic");
-        JsonNode template = Json.parse(TestData.forCase("TC-TRADE-EARLY-TERMINATION-FX_TRF-API-001").request());
+        JsonNode template = Json.parse(SeedData.setup("seed-termination-request").request());
         // no file: its body's trade, its case ID as Comment, the template's event
         SeedData.Trade four = catalog.forEvent("SEED-EVENT-004", "termination", "FX_TRF", "FX_TRF");
         catalog.requireOwnValues(four);

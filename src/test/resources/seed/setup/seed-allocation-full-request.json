@@ -1,0 +1,14 @@
+{
+  "_comment": "Allocation Full: the request of the seed's event allocation-full (seed/catalog.json events), sent to POST /trades/trigger-event on the new trade (its tradeIds replaced, its shares of the notional the trade's amounts). The seed's own: an E2E case's request is never read; a seed case's eventRequest goes over it.",
+  "request": {
+    "eventType": "Allocation",
+    "data": [
+      { "key": "notionalAmounts", "value": "[50%, 50%]", "type": "Numeric Array" },
+      { "key": "counterpartyIds", "value": "[\"900000003\", \"900000004\"]", "type": "Numeric Array" },
+      { "key": "portfolioIds", "value": "[\"EXAMPLE_PORTFOLIO_B\", \"EXAMPLE_PORTFOLIO_C\"]", "type": "Numeric Array" }
+    ],
+    "reason": "NON_ECON_CHANGE",
+    "comments": "Allocation split into 2 equal parts with distinct counterparties and portfolios",
+    "tradeIds": ["PLACEHOLDER"]
+  }
+}

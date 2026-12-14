@@ -147,8 +147,7 @@ tr.failed td:first-child { color: var(--bad); }
       { key: 'tradeId', title: 'Trade ID' }, stella,
       { key: 'itradeableType', title: 'Itradeable Type' },
       { key: 'childTradeIds', title: 'Child trade IDs', get: b => (b.childTradeIds || []).join(' ') },
-      { key: 'composition', title: 'Composition' }, { key: 'productId', title: 'Product ID' },
-      { key: 'eventCase', title: 'E2E case' }, ...common] }
+      { key: 'composition', title: 'Composition' }, { key: 'productId', title: 'Product ID' }, ...common] }
   ];
   const value = (b, c) => String((c.get ? c.get(b) : b[c.key]) ?? '');
 
@@ -292,7 +291,7 @@ tr.failed td:first-child { color: var(--bad); }
   }
 
   // a copy button: by the trade IDs, by the fields of the seed's Excel the table shows and by what a booking sent (dat
-  // path, request JSON); not by the report's own fields (case, run, status, at, E2E case)
+  // path, request JSON); not by the report's own fields (case, run, status, at)
   const copyBtn = v => '<button class="copy" data-copy="' + esc(v) + '" title="Copy ' + esc(v) + '">⧉</button>';
   const EXCEL = ['itradeableType', 'composition', 'productId', 'portfolioId', 'riskPortfolio', 'event'];
 
@@ -313,7 +312,7 @@ tr.failed td:first-child { color: var(--bad); }
     }
     if (c.key === 'stellaTrades') return stellaCell(b);
     if (c.key === 'itradeableType') return '<span class="type" title="' + esc(v) + '">' + esc(shortType(v)) + '</span>';
-    if (['case', 'composition', 'productId', 'portfolioId', 'riskPortfolio', 'run', 'eventCase']
+    if (['case', 'composition', 'productId', 'portfolioId', 'riskPortfolio', 'run']
       .includes(c.key)) return '<span class="mono">' + esc(v) + '</span>';
     return esc(v);
   }
