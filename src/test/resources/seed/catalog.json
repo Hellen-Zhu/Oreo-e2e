@@ -1,5 +1,5 @@
 {
-  "_comment": "The SIT seed's catalog (docs/sit-seed.md), read by SeedData. The seed features name each booking by composition and product ID. itradeableTypes: the Excel's full Itradeable Type (column E) of each composition the seed books, one to one ({\"<composition>\": \"<Itradeable Type>\"}). trades: a list of {composition, productId, taxonomy, dat, setup} for a pair (or a pair with one taxonomy) whose dat file name or body is not the default (a registered composition's dat is data/dat/<C>/<C>.dat, any other's seed/dat/<C>/<productId>.dat; the body is data/setup/trade-create). cases: by seed case ID (SEED-TRADE-001, SEED-EVENT-001), {request, eventRequest, dat, setup} for that case alone, over trades; request is merged over the setup body (the portfolio and risk portfolio of the case), eventRequest over an event case's event request. variants: another body for a pair, by name. events: the lifecycle events, sent to trigger-event: the E2E Outline whose positive case's request books the event, setup, the body of the trade its cases book, and dat, the dat file of each of its cases that names none. amendment: the same for the amendment, not a lifecycle event: sent as the trade's update. eventSetup (optional): that body for every event, and the amendment, without a setup of its own; a case's own setup wins over both. A dat file is always in seed/dat/<C>/: a case's, else its event's, else its body's (a seed setup's dat, by product), else the pair's (<productId>.dat).",
+  "_comment": "The SIT seed's catalog (docs/sit-seed.md), read by SeedData. The seed features name each booking by composition and product ID. itradeableTypes: the Excel's full Itradeable Type (column E) of each composition the seed books, one to one ({\"<composition>\": \"<Itradeable Type>\"}). trades: a list of {composition, productId, taxonomy, dat, setup} for a pair (or a pair with one taxonomy) whose dat file name or body is not the default (a pair's dat file is seed/dat/<C>/<productId>.dat; the body is seed/setup/seed-trade: the seed's setups are its own, seed/setup/, never the E2E's). cases: by seed case ID (SEED-TRADE-001, SEED-EVENT-001), {request, eventRequest, dat, setup} for that case alone, over trades; request is merged over the setup body (the portfolio and risk portfolio of the case), eventRequest over an event case's event request. variants: another body for a pair, by name. events: the lifecycle events, sent to trigger-event: the E2E Outline whose positive case's request books the event, setup, the body of the trade its cases book, and dat, the dat file of each of its cases that names none. amendment: the same for the amendment, not a lifecycle event: sent as the trade's update. eventSetup (optional): that body for every event, and the amendment, without a setup of its own; a case's own setup wins over both. A dat file is always in seed/dat/<C>/: a case's, else its event's, else its body's (a seed setup's dat, by product), else the pair's (<productId>.dat).",
   "itradeableTypes": {
     "FXBO":            "Cortex.FX.FXStructured.Tradeable.FXBO",
     "FXStructure":     "Cortex.FX.FXStructured.Tradeable.FXStructure",
@@ -38,8 +38,8 @@
     "SEED-STEPIN-002": { "dat": "stepin-partial.dat" }
   },
   "variants": {
-    "stepin-full": { "setup": "trade-create-stepin-full" },
-    "stepin-partial": { "setup": "trade-create-stepin-partial" }
+    "stepin-full": { "setup": "seed-stepin-full" },
+    "stepin-partial": { "setup": "seed-stepin-partial" }
   },
   "eventSetup": "seed-event-trade",
   "events": {

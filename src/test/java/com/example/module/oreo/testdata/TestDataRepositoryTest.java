@@ -199,13 +199,17 @@ public class TestDataRepositoryTest {
                 { "extends": ["child-setup", "udf-only-setup"], "request": { "basic": { "c": "3" } } }""");
         write("setup/loop-a.json", """
                 { "extends": "loop-b" }""");
-        // The SIT seed's setups, beside data/: they extend the E2E's, which never see them
+        // The SIT seed's setups, beside data/: their own, never the E2E's, which never read them either
+        writeAt("seed/setup/seed-base-setup.json", """
+                { "request": { "basic": { "a": "1", "b": "2" } } }""");
         writeAt("seed/setup/seed-child-setup.json", """
-                { "extends": "child-setup", "request": { "basic": { "s": "1" } } }""");
+                { "extends": "seed-base-setup", "request": { "basic": { "s": "1" } } }""");
         writeAt("seed/setup/seed-grandchild-setup.json", """
                 { "extends": "seed-child-setup", "request": { "basic": { "g": "1" } } }""");
         writeAt("seed/setup/base-setup.json", """
                 { "request": { "basic": { "a": "seed" } } }""");
+        writeAt("seed/setup/seed-extends-e2e-setup.json", """
+                { "extends": "child-setup" }""");
         // A product's own values: merged over the request for that product, along the extends chain
         write("setup/product-setup.json", """
                 { "request": { "basic": { "portfolioId": "P-ALL", "a": "1" } },
@@ -217,6 +221,9 @@ public class TestDataRepositoryTest {
                   "byProduct": { "FX_TRF": { "request": { "basic": { "c": "3" } } } } }""");
         write("setup/bad-product-setup.json", """
                 { "request": { "basic": {} }, "byProduct": { "FX_NOPE": { "request": { "basic": {} } } } }""");
+        // a product only the E2E cases register, in a seed setup
+        writeAt("seed/setup/seed-e2e-only-product-setup.json", """
+                { "request": { "basic": {} }, "byProduct": { "FX_AO": { "request": { "basic": {} } } } }""");
         write("setup/bad-product-part-setup.json", """
                 { "request": { "basic": {} }, "byProduct": { "FX_TRF": { "response": { "code": 200 } } } }""");
         // A product's request in a file of its own, named by byProduct.<P>.extends
@@ -232,8 +239,6 @@ public class TestDataRepositoryTest {
         write("setup/product-file-child-setup.json", """
                 { "extends": "product-file-setup",
                   "byProduct": { "FX_TRF": { "request": { "basic": { "c": "3" } } } } }""");
-        writeAt("seed/setup/seed-product-file-setup.json", """
-                { "extends": "child-setup", "byProduct": { "FX_TRF": { "extends": "trf-product" } } }""");
         write("setup/bad-product-file-setup.json", """
                 { "request": { "basic": {} }, "byProduct": { "FX_TRF": { "extends": "product-setup" } } }""");
         write("setup/bad-product-no-request-setup.json", """
@@ -248,7 +253,7 @@ public class TestDataRepositoryTest {
         writeAt("seed/setup/seed-dat-product.json", """
                 { "request": { "basic": { "t": "1" } }, "dat": "event-trade.dat" }""");
         writeAt("seed/setup/seed-dat-setup.json", """
-                { "extends": "child-setup", "dat": "all.dat",
+                { "extends": "seed-base-setup", "dat": "all.dat",
                   "byProduct": { "FX_TRF": { "extends": "seed-dat-product" }, "FX_CO": { "dat": "co.dat" },
                                  "FX_FSB": { "request": { "basic": { "f": "1" } } } } }""");
         writeAt("seed/setup/seed-dat-child-setup.json", """
@@ -642,15 +647,17 @@ public class TestDataRepositoryTest {
     }
 
     @Test
-    public void aSeedSetupExtendsTheE2eOnesWhichNeverSeeIt() {
-        TestDataRepository seed = new TestDataRepository("seed/", repo);
+    public void theSeedsSetupsAndTheE2esNeverReadEachOther() {
+        TestDataRepository seed = new TestDataRepository("seed/");
         assertJson("{\"basic\":{\"a\":\"1\",\"b\":\"2\",\"s\":\"1\",\"g\":\"1\"}}",
                 seed.setup("seed-grandchild-setup").request());
-        assertJson(repo.setup("child-setup").request(), seed.setup("child-setup").request());
+        // a name in both: each reads its own
+        assertJson("{\"basic\":{\"a\":\"seed\"}}", seed.setup("base-setup").request());
+        assertJson("{\"basic\":{\"a\":\"1\"}}", repo.setup("base-setup").request());
         assertFailsWith(() -> repo.setup("seed-child-setup"), "data/setup/seed-child-setup.json not found");
-        assertFailsWith(() -> seed.setup("nope"), "seed/setup/nope.json and data/setup/nope.json not found");
-        assertFailsWith(() -> seed.setup("base-setup"),
-                "'base-setup' is both seed/setup/base-setup.json and data/setup/base-setup.json");
+        assertFailsWith(() -> seed.setup("child-setup"), "seed/setup/child-setup.json not found");
+        assertFailsWith(() -> seed.setup("seed-extends-e2e-setup"), "No setup data 'child-setup'",
+                "seed/setup/child-setup.json not found", "(extended by seed-extends-e2e-setup)");
     }
 
     @Test
@@ -691,7 +698,6 @@ public class TestDataRepositoryTest {
         assertJson("{\"basic\":{\"portfolioId\":\"P-TRF\",\"a\":\"1\"}}",
                 repo.setup("product-setup").forProduct("FX_TRF").request());
         assertJson("{\"basic\":{\"portfolioId\":\"P-CO\"}}", repo.setup("product-setup").forProduct("FX_CO").request());
-        // a composition only the SIT seed books (seed/catalog.json itradeableTypes)
         assertJson("{\"basic\":{\"portfolioId\":\"P-ACC\",\"a\":\"1\"}}",
                 repo.setup("product-setup").forProduct("FX_ACCUMULATOR").request());
         // a product without values of its own, or no product: the request as it is
@@ -725,10 +731,6 @@ public class TestDataRepositoryTest {
         // a product without an entry: the request as it is
         assertJson("{\"basic\":{\"portfolioId\":\"P-ALL\",\"a\":\"1\"}}",
                 repo.setup("product-file-setup").forProduct("FX_FSB").request());
-        // a seed setup names an E2E product file
-        TestDataRepository seed = new TestDataRepository("seed/", repo);
-        assertJson("{\"basic\":{\"a\":\"1\",\"b\":\"2\",\"family\":\"trf\",\"portfolioId\":\"P-FILE\","
-                + "\"t\":\"1\"}}", seed.setup("seed-product-file-setup").forProduct("FX_TRF").request());
     }
 
     @Test
@@ -745,7 +747,7 @@ public class TestDataRepositoryTest {
 
     @Test
     public void aSeedSetupNamesTheDatFileOfItsTradeItsOwnOrAProducts() {
-        TestDataRepository seed = new TestDataRepository("seed/", repo);
+        TestDataRepository seed = new TestDataRepository("seed/");
         SetupData setup = seed.setup("seed-dat-setup");
         assertEquals("all.dat", setup.dat());
         // a product's file, through the setup that holds its request
@@ -775,8 +777,9 @@ public class TestDataRepositoryTest {
 
     @Test
     public void aSetupsByProductNamesARegisteredProductAndOnlyARequest() {
-        assertFailsWith(() -> repo.setup("bad-product-setup"), "byProduct.FX_NOPE", "not a product of ProductDatFiles",
-                "itradeableTypes");
+        assertFailsWith(() -> repo.setup("bad-product-setup"), "byProduct.FX_NOPE", "not a product of ProductDatFiles");
+        assertFailsWith(() -> new TestDataRepository("seed/").setup("seed-e2e-only-product-setup"), "byProduct.FX_AO",
+                "not a composition of seed/catalog.json itradeableTypes");
         assertFailsWith(() -> repo.setup("bad-product-part-setup"), "byProduct.FX_TRF");
     }
 }

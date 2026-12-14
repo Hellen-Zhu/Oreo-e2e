@@ -1,0 +1,14 @@
+{
+  "_comment": "StepIn Partial: the body of the seed's variant stepin-partial (seed/catalog.json variants, SEED-STEPIN-002): seed-trade with the old counterparty and the novation date as udf entries (placeholders here, the SIT ones on the company copy). The seed's own: the E2E's stepin-partial is never read.",
+  "extends": "seed-trade",
+  "request": {
+    "basic": {
+      "udf": [
+        { "key": "stepInType", "value": "StepInPartial", "type": "Text" },
+        { "key": "oldCptyName", "value": "EXAMPLE COUNTERPARTY B", "type": "Text" },
+        { "key": "oldCptyFmId", "value": "900000002", "type": "Text" },
+        { "key": "novationDate", "value": "${date:T}", "type": "Date" }
+      ]
+    }
+  }
+}

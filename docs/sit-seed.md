@@ -2,8 +2,9 @@
 
 The SIT seed books trades in bulk for UAT: a live trade per product and a trade per lifecycle event, with a summary
 of the trade IDs. It is not a test suite. It lives in this project because it sends the same requests as the E2E cases:
-the same API client (`TradeApiClient`), setup bodies (`data/setup/`), dat files and event requests (the E2E cases'
-data). When the API changes, one fix serves both.
+the same API client (`TradeApiClient`) and event requests (the E2E cases' data). When the API changes, one fix serves
+both. Its trade bodies (`seed/setup/`) and dat files (`seed/dat/`) are its own: the seed never reads the E2E's
+(`data/setup/`, `data/dat/`), nor the E2E cases the seed's.
 
 ## What is where
 
@@ -59,7 +60,7 @@ case sends of its own:
     "FX_TRF":         "Cortex.Finance.Tradeable.TRF"
   },
   "trades": [
-    { "composition": "FX_EXAMPLE", "productId": "FX_EXAMPLE_1", "dat": "OTHER.dat", "setup": "trade-create-example" },
+    { "composition": "FX_EXAMPLE", "productId": "FX_EXAMPLE_1", "dat": "OTHER.dat", "setup": "seed-trade-example" },
     { "composition": "FX_EXAMPLE", "productId": "FX_EXAMPLE_1", "taxonomy": "Metals:Precious:Exotic", "dat": "FX_EXAMPLE_1_METALS.dat" }
   ],
   "cases": {
@@ -67,7 +68,7 @@ case sends of its own:
     "SEED-EVENT-004": { "eventRequest": { "<field every copy sends>": "<value>" } }
   },
   "variants": {
-    "stepin-full": { "setup": "trade-create-stepin-full" }
+    "stepin-full": { "setup": "seed-stepin-full" }
   },
   "eventSetup": "seed-event-trade",
   "events": {
@@ -86,12 +87,13 @@ case sends of its own:
   own `dat` is `seed/dat/<C>/<dat>`. The seed never books an E2E file of `data/dat`: the seed's files stay apart from
   the E2E cases', and each product ID of a composition has its own template. Do not register a seed-only composition in `ProductDatFiles`: it would join every
   product Outline of the E2E cases.
-- **`trades`**: a pair whose dat file name (`dat`) or body (`setup`, default `trade-create`) is not the default, or
+- **`trades`**: a pair whose dat file name (`dat`) or body (`setup`, default `seed-trade`) is not the default, or
   a pair with one taxonomy (`taxonomy`): an entry with the row's taxonomy wins over one without, so one pair books
-  another dat file or body per taxonomy. A body is a setup (`SeedData.setup`): the seed's own,
-  `seed/setup/<name>.json`, else the E2E's, `data/setup/<name>.json`. A seed setup may `extends` an E2E one
-  (`trade-create`), never has the name of one (an error), and the E2E cases never read it: a body only the seed
-  books goes there, so that changing it changes no E2E case.
+  another dat file or body per taxonomy. A body is a setup of the seed's own (`SeedData.setup`),
+  `seed/setup/<name>.json`, which may `extends` another of `seed/setup/`, never an E2E one (`data/setup/`): changing
+  a seed body changes no E2E case, and an E2E body no booking. `seed-trade` is the seed's trade body: the
+  counterparty, direction and premium, and by composition (`byProduct`) the portfolio and risk portfolio of one of
+  its seed cases (placeholders here, the SIT ones on the company copy).
 - **`cases`**: what one seed case books of its own that every copy shares, by case ID, over `trades`; a case with none
   has no entry. `request` is merged over the setup body (objects deeply, arrays and values replaced, `null` deletes a
   field). The catalog holds no SIT value: a case's portfolio (`basic.portfolio_BookingEntityTradePortfolioName`) and
@@ -106,8 +108,8 @@ case sends of its own:
   with no entry here; one case that needs another names it. Placeholders until exported from Cortex. `seed-dats` and the
   manifest show the file each case books. Every case listed must be a row of the features (`SeedDataTest`), and a value
   starting with `TODO` stops the catalog from loading. An event case needs no file of its own: it books its new trade
-  with its body (its portfolios `trade-create`'s, by composition: the SIT ones on the company copy, as for the E2E
-  trades) and its case ID as Comment, and its event with its E2E case's request, the template. A file it has goes over
+  with its body (its portfolios `seed-trade`'s, by composition: the SIT ones on the company copy) and its case ID as
+  Comment, and its event with its E2E case's request, the template. A file it has goes over
   them, any field, as it is given: its `request` over the body (its trade's times, portfolios, Comment), its
   `eventRequest` over the template (such as a backdated `effectiveFrom`, Times, below), and its `sampleTrade` into the
   Comment. The manifest and the report carry the portfolio and risk portfolio each booking sent.
@@ -136,7 +138,9 @@ case sends of its own:
   gives it, as any field of its `eventRequest`, sent as it is given. Backdated with its trade's time:
   `{"request": {"basic": {"effectiveDateTime": "2026-08-01T09:00:00Z"}}, "eventRequest": {"effectiveFrom":
   "2026-08-03T10:49:38.000Z"}}` (the form the trade ticket sends).
-- **`variants`**: another body for any pair, by name (StepIn Full, StepIn Partial), the `variant` column. A step-in
+- **`variants`**: another body for any pair, by name (StepIn Full, StepIn Partial), the `variant` column: the
+  catalog's, `seed-stepin-full` and `seed-stepin-partial`, are `seed-trade` with the StepIn udf entries (the old
+  counterparty and the novation date: placeholders here, the SIT ones on the company copy). A step-in
   case (`SEED-STEPIN-001`) is booked with it and its own entry in `cases`: its dat file (`"dat": "stepin-full.dat"`,
   as for an event case, without an event's), and the portfolio and risk portfolio of its own file.
 - **`events`**: sent on a new live trade of the pair with the request of an E2E positive case (`case`, the Outline's
@@ -159,10 +163,10 @@ case sends of its own:
 - **`eventSetup`** (optional): the `setup` of every event, and the amendment, without its own, one place for all the
   events; an event's own `setup` wins over it, and a case's own over both. Trade and variant cases never book it. Its
   `byProduct` gives each composition its body, the row's composition choosing. The catalog's is `seed-event-trade`,
-  which extends `trade-create` and only names each composition's file (`docs/test-data.md`, "Setup data"):
+  which extends `seed-trade` and only names each composition's file (`docs/test-data.md`, "Setup data"):
   `"FX_TRF": { "extends": "seed-trade-fx-trf" }` (the TRF trade of `SEED-EVENT-001` to `010`), `FX_PSCRIPT_TRF` the
   TRF Generic one of `011` to `020`. A product's request is `seed/setup/seed-trade-<composition>.json`, the fields
-  it sends over `trade-create` and nothing else: no product ID (the row's is set), no portfolio (`trade-create`'s
+  it sends over `seed-trade` and nothing else: no product ID (the row's is set), no portfolio (`seed-trade`'s
   `byProduct` gives each composition's), no real value. It may also name the dat file its trade is booked with,
   `"dat": "<file>.dat"` in `seed/dat/<C>/`: the dat of every event case of the product whose case and event name
   none. A new product's events are then one line in `seed-event-trade` and its file, with no entry in `cases`. An
@@ -173,7 +177,7 @@ case sends of its own:
   and only names each composition's back-to-back fields, merged over its single trade's body:
   `"FX_TRF": { "extends": "seed-btb-trade-fx-trf" }`, a request only (no `extends`, no `byProduct`) giving
   `btbType`, `btbPortfolio` (the client's leg) and the risk legs' `portfolio_BookingEntityTradePortfolioName` and
-  `riskPortfolio`, which win over `trade-create`'s (placeholders here, the SIT ones on the company copy). The dat file
+  `riskPortfolio`, which win over `seed-trade`'s (placeholders here, the SIT ones on the company copy). The dat file
   is the single trade's. Their case files give `tradeLinkIdsBySourceTradeId` (a placeholder; `SEED-EVENT-024`'s
   only that), which asks for the link; the single-leg cases' give none. Whether a booking is back-to-back is Stella's
   answer (below), never the row's: a back-to-back row whose trade Stella books single-leg sends no link, and its

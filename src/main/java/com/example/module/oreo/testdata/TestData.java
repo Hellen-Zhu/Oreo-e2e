@@ -36,11 +36,6 @@ public final class TestData {
         return DEFAULT.setup(name);
     }
 
-    /** The repository of {@code data/}: the one the SIT seed's setups fall back to ({@link SeedData#setup}). */
-    static TestDataRepository repository() {
-        return DEFAULT;
-    }
-
     /**
      * The text a request gives where the ID of the trade it is sent on goes ({@code "tradeId": "${tradeId}"}), alone
      * or in a longer text: the data cannot know the trade, so what sends the request fills it in

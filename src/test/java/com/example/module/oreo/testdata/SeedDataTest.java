@@ -185,7 +185,7 @@ public class SeedDataTest {
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_X": "T.X", "FXBO": "T.FXBO", "FX_TRF": "Cortex.Finance.Tradeable.TRF"},
                  "trades": [{"composition": "FX_X", "productId": "FX_X2", "dat": "OTHER.dat", "setup": "other-body"}],
-                 "variants": {"stepin-full": {"setup": "trade-create-stepin-full"}}}"""));
+                 "variants": {"stepin-full": {"setup": "seed-stepin-full"}}}"""));
         SeedData.Trade x = catalog.trade("FX_X", "FX_X1", null);
         assertFalse(x.registered());
         assertEquals("seed/dat/FX_X/FX_X1.dat", x.dat());
@@ -198,7 +198,7 @@ public class SeedDataTest {
         assertTrue(trf.registered());
         assertEquals("a registered composition's dat file is the seed's too, never data/dat",
                 "seed/dat/FX_TRF/FX_TRF_DLYSTTL.dat", trf.dat());
-        assertEquals("trade-create-stepin-full", trf.setup());
+        assertEquals("seed-stepin-full", trf.setup());
         assertEquals("stepin-full", trf.variant());
     }
 
@@ -406,9 +406,9 @@ public class SeedDataTest {
                 catalog.forEvent("SEED-EVENT-005", "withdrawal", "FX_TRF", "FX_TRF").setup());
         assertEquals("a trade case never takes it", "pair-body",
                 catalog.forCase("SEED-TRADE-001", "FX_TRF", "FX_TRF", null).setup());
-        assertEquals("nor a variant", "trade-create-stepin-full", SeedData.fromJson("t.json", Json.parse("""
+        assertEquals("nor a variant", "seed-stepin-full", SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_TRF": "Cortex.Finance.Tradeable.TRF"}, "eventSetup": "events-body",
-                 "variants": {"stepin-full": {"setup": "trade-create-stepin-full"}},
+                 "variants": {"stepin-full": {"setup": "seed-stepin-full"}},
                  "cases": {"SEED-STEPIN-001": {"dat": "stepin-full.dat"}}}"""))
                 .forVariant("SEED-STEPIN-001", "stepin-full", "FX_TRF", "FX_TRF").setup());
     }
@@ -445,7 +445,7 @@ public class SeedDataTest {
         Path body = classpath.resolve("seed/setup/seed-test-event-body.json");
         Files.createDirectories(body.getParent());
         Files.writeString(body, """
-                {"extends": "trade-create", "dat": "all-events.dat",
+                {"extends": "seed-trade", "dat": "all-events.dat",
                  "byProduct": {"FX_TRF": {"dat": "trf-event.dat"}}}""");
         ClassLoader previous = Thread.currentThread().getContextClassLoader();
         Thread.currentThread().setContextClassLoader(
@@ -458,7 +458,7 @@ public class SeedDataTest {
                      "variants": {"stepin-full": {"setup": "seed-test-event-body"}},
                      "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001"},
                                 "withdrawal": {"case": "TC-TRADE-CANCELLATION-<product_type>-API-001",
-                                               "setup": "trade-create"},
+                                               "setup": "seed-trade"},
                                 "allocation-full": {"case": "TC-TRADE-ALLOCATION-<product_type>-API-001",
                                                     "dat": "allocation-full.dat"}},
                      "cases": {"SEED-EVENT-005": {"dat": "own.dat"}}}"""));
@@ -499,11 +499,11 @@ public class SeedDataTest {
     public void aStepInCaseBooksItsVariantsBodyWithItsOwnDat() {
         SeedData catalog = SeedData.load(SeedData.CATALOG);
         SeedData.Trade full = catalog.forVariant("SEED-STEPIN-001", "stepin-full", "FX_TRF", "FX_TRF");
-        assertEquals("trade-create-stepin-full", full.setup());
+        assertEquals("seed-stepin-full", full.setup());
         assertEquals("seed/dat/FX_TRF/stepin-full.dat", full.dat());
         assertEquals("stepin-full", full.variant());
         assertEquals("the variant's body, the catalog giving no field, its case ID as Comment",
-                withComment(TestData.setup("trade-create-stepin-full").forProduct("FX_TRF").request(),
+                withComment(SeedData.setup("seed-stepin-full").forProduct("FX_TRF").request(),
                         "SEED-STEPIN-001"),
                 Json.parse(SeedData.request(full)));
         JsonNode basic = Json.parse(SeedData.request(full)).path("basic");
@@ -606,7 +606,7 @@ public class SeedDataTest {
                            "SEED-TRADE-001": {"request": {"basic":
                                {"portfolio_BookingEntityTradePortfolioName": "PORTFOLIO_1",
                                                                     "riskPortfolio": "PORTFOLIO_1R"}}},
-                           "SEED-TRADE-002": {"dat": "FX_TRF_CASE.dat", "setup": "trade-create-stepin-full",
+                           "SEED-TRADE-002": {"dat": "FX_TRF_CASE.dat", "setup": "seed-stepin-full",
                                               "request": {"basic": {"entity_CounterpartyLongName": null}}}}}"""));
         assertEquals(Set.of("SEED-TRADE-001", "SEED-TRADE-002"), catalog.caseIds());
         SeedData.Trade one = catalog.forCase("SEED-TRADE-001", "FX_TRF", "FX_TRF", "ComplexExotic");
@@ -615,17 +615,17 @@ public class SeedDataTest {
         JsonNode basic = Json.parse(SeedData.request(one)).path("basic");
         assertEquals("PORTFOLIO_1", basic.path(SeedData.PORTFOLIO).asText());
         assertEquals("PORTFOLIO_1R", basic.path("riskPortfolio").asText());
-        JsonNode setupBasic = Json.parse(TestData.setup(SeedData.DEFAULT_SETUP).request()).path("basic");
+        JsonNode setupBasic = Json.parse(SeedData.setup(SeedData.DEFAULT_SETUP).request()).path("basic");
         assertEquals(setupBasic.path("buySellIndicator"), basic.path("buySellIndicator"));
         SeedData.Trade two = catalog.forCase("SEED-TRADE-002", "FX_TRF", "FX_TRF", "ComplexExotic");
         assertEquals("a case's own dat file is the seed's, even for a registered composition",
                 "seed/dat/FX_TRF/FX_TRF_CASE.dat", two.dat());
-        assertEquals("trade-create-stepin-full", two.setup());
+        assertEquals("seed-stepin-full", two.setup());
         assertTrue(Json.parse(SeedData.request(two)).path("basic").path("entity_CounterpartyLongName").isMissingNode());
         SeedData.Trade three = catalog.forCase("SEED-TRADE-003", "FX_TRF", "FX_TRF", "ComplexExotic");
         // a case without fields of its own sends the setup body of its composition (the setup's byProduct included),
         // its case ID as Comment
-        assertEquals(withComment(TestData.setup(SeedData.DEFAULT_SETUP).forProduct("FX_TRF").request(),
+        assertEquals(withComment(SeedData.setup(SeedData.DEFAULT_SETUP).forProduct("FX_TRF").request(),
                 "SEED-TRADE-003"), Json.parse(SeedData.request(three)));
         assertTrue("the setup body sends no entity",
                 Json.parse(SeedData.request(three)).path("basic").path(ENTITY).isMissingNode());
@@ -710,7 +710,7 @@ public class SeedDataTest {
                  "events": {"termination": {"case": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001",
                                             "dat": "termination.dat"}}}"""), files::get);
         SeedData.Event termination = catalog.event("termination");
-        JsonNode body = Json.parse(TestData.setup(SeedData.DEFAULT_SETUP).forProduct("FX_TRF").request()).path("basic");
+        JsonNode body = Json.parse(SeedData.setup(SeedData.DEFAULT_SETUP).forProduct("FX_TRF").request()).path("basic");
         JsonNode template = Json.parse(TestData.forCase("TC-TRADE-EARLY-TERMINATION-FX_TRF-API-001").request());
         // no file: its body's trade, its case ID as Comment, the template's event
         SeedData.Trade four = catalog.forEvent("SEED-EVENT-004", "termination", "FX_TRF", "FX_TRF");

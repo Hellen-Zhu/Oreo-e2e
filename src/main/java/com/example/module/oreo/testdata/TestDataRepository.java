@@ -26,8 +26,8 @@ import java.util.regex.Pattern;
  * layer names a block of either file's {@code shared}) and setup data
  * ({@code <root>setup/<name>.json}) from the classpath. Every file is read, stripped of {@code _comment} and
  * validated once, on first use; results are cached. All errors are {@link IllegalStateException}s naming the
- * file and the key. A repository with a setup fallback reads a setup name it does not have from that one: the
- * SIT seed's setups ({@code seed/setup/}) extend the E2E's ({@code data/setup/}), which never see them.
+ * file and the key. The SIT seed's setups ({@code seed/setup/}, a repository of root {@code seed/}) and the E2E's
+ * ({@code data/setup/}) never read each other.
  */
 public final class TestDataRepository {
 
@@ -44,32 +44,26 @@ public final class TestDataRepository {
     private static final Pattern PART_NAME = Pattern.compile("[A-Za-z0-9_-]+");
     private static final Pattern PART_RULE = Pattern.compile("\\{([A-Za-z0-9_-]+)}([.\\[].*)?");
     private static final Set<String> SETUP_KEYS = Set.of("extends", "request", "response", "byProduct", "dat");
-    /** The SIT seed's root ({@code SeedData}): only its setups, {@code seed/setup/}, name a dat file. */
+    /**
+     * The SIT seed's root ({@code SeedData}): only its setups, {@code seed/setup/}, name a dat file, and their
+     * {@code byProduct} names the seed's compositions, not the E2E's products.
+     */
     private static final String SEED_ROOT = "seed/";
     private static final Pattern SETUP_NAME = Pattern.compile("[a-z0-9][a-z0-9-]*");
     /** A {@code use} entry {@code setup/<name>}: the request of setup data {@code <name>} as a block. */
     static final String SETUP_USE = "setup/";
 
     private final String root;
-    /** Where a setup name not in {@code <root>setup/} is read from, {@code null} for nowhere. */
-    private final TestDataRepository setupFallback;
     private final ConcurrentHashMap<String, Optional<ObjectNode>> files = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, CaseData> cases = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, SetupData> setups = new ConcurrentHashMap<>();
 
-    /** @param classpathRoot the folder holding {@code api/}, {@code ui/} and {@code setup/}, e.g. {@code "data/"} */
-    public TestDataRepository(String classpathRoot) {
-        this(classpathRoot, null);
-    }
-
     /**
-     * @param classpathRoot the folder holding {@code setup/} (and {@code api/}, {@code ui/})
-     * @param setupFallback where a setup name not in {@code <root>setup/} is read from, so that a setup of this root
-     *        may extend one of the fallback's; a name in both is an error: neither replaces the other
+     * @param classpathRoot the folder holding {@code api/}, {@code ui/} and {@code setup/}, e.g. {@code "data/"};
+     *        {@code "seed/"}: the SIT seed's setups alone
      */
-    public TestDataRepository(String classpathRoot, TestDataRepository setupFallback) {
+    public TestDataRepository(String classpathRoot) {
         this.root = classpathRoot.endsWith("/") ? classpathRoot : classpathRoot + "/";
-        this.setupFallback = setupFallback;
     }
 
     // ── Case data ────────────────────────────────────────────────────────────
@@ -646,16 +640,8 @@ public final class TestDataRepository {
             throw new IllegalStateException("[TestData] setup data extends itself: " + String.join(" -> ", loop));
         }
         String path = setupPath(name);
-        Optional<ObjectNode> found = load(path, json -> validateSetup(json, path));
-        if (setupFallback != null && setupFallback.hasSetup(name)) {
-            if (found.isEmpty()) return setupFallback.setup(name);
-            throw new IllegalStateException("[TestData] setup data '" + name + "' is both " + path + " and "
-                    + setupFallback.setupPath(name) + ": give " + path + " another name (it may extend the other)"
-                    + via(chain));
-        }
-        ObjectNode file = found.orElseThrow(() -> new IllegalStateException("[TestData] No setup data '" + name
-                + "': " + path + (setupFallback == null ? "" : " and " + setupFallback.setupPath(name))
-                + " not found" + via(chain)));
+        ObjectNode file = load(path, json -> validateSetup(json, path)).orElseThrow(() -> new IllegalStateException(
+                "[TestData] No setup data '" + name + "': " + path + " not found" + via(chain)));
         ObjectNode request = objectOrNull(file.get("request"));
         ObjectNode response = objectOrNull(file.get("response"));
         // extends: one setup name, or a list merged in order (each later one over the earlier), then this file;
@@ -727,12 +713,6 @@ public final class TestDataRepository {
         return root + "setup/" + name + ".json";
     }
 
-    /** Whether {@code <root>setup/<name>.json} exists (validated when it does). */
-    private boolean hasSetup(String name) {
-        String path = setupPath(name);
-        return load(path, json -> validateSetup(json, path)).isPresent();
-    }
-
     /** {@code child} merged over {@code parent}. */
     private static ObjectNode under(ObjectNode parent, ObjectNode child) {
         if (child == null) return parent;
@@ -759,15 +739,19 @@ public final class TestDataRepository {
         JsonNode byProduct = setup.get("byProduct");
         if (byProduct == null) return;
         requireObject(byProduct, path, "byProduct");
-        // a product the E2E cases register, or one the SIT seed books (the seed's catalog): a setup body serves both
+        // an E2E setup's product is one the E2E cases register, a seed setup's one the SIT seed books (its catalog)
+        boolean seed = path.startsWith(SEED_ROOT);
         Set<String> products = new LinkedHashSet<>();
-        for (ProductDatFiles p : ProductDatFiles.values()) products.add(p.name());
+        if (seed) {
+            products.addAll(SeedData.catalog().itradeableTypes().keySet());
+        } else {
+            for (ProductDatFiles p : ProductDatFiles.values()) products.add(p.name());
+        }
         for (Map.Entry<String, JsonNode> entry : byProduct.properties()) {
             String where = "byProduct." + entry.getKey();
-            if (!products.contains(entry.getKey())
-                    && !SeedData.catalog().itradeableTypes().containsKey(entry.getKey())) {
-                throw error(path, where, "not a product of ProductDatFiles " + products + " nor a composition of "
-                        + SeedData.CATALOG + " itradeableTypes");
+            if (!products.contains(entry.getKey())) {
+                throw error(path, where, seed ? "not a composition of " + SeedData.CATALOG + " itradeableTypes "
+                        + products : "not a product of ProductDatFiles " + products);
             }
             requireObject(entry.getValue(), path, where);
             checkKeys((ObjectNode) entry.getValue(), Set.of("extends", "request", "dat"), path, where);

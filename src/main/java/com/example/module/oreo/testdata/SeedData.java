@@ -40,8 +40,8 @@ import java.util.regex.Pattern;
  *   <li>A pair's dat file is always in {@code seed/dat/<C>/}, {@code <productId>.dat} by default, registered
  *       composition or not: the seed never books an E2E file of {@code data/dat}. {@code trades}, a list of
  *       {@code {"composition", "productId", "taxonomy"?, "dat"?, "setup"?}}, gives another file name or another body
- *       for a pair, or for a pair with one taxonomy; the body is a setup ({@link #setup}:
- *       {@code seed/setup/<name>.json}, else the E2E's {@code data/setup/<name>.json}), {@code trade-create} by
+ *       for a pair, or for a pair with one taxonomy; the body is a setup of the seed's own ({@link #setup}:
+ *       {@code seed/setup/<name>.json}, never the E2E's {@code data/setup/}), {@link #DEFAULT_SETUP} by
  *       default.</li>
  *   <li>{@code cases}, by seed case ID: {@code {"request"?, "eventRequest"?, "dat"?, "setup"?}} for that case
  *       alone, what every copy shares. {@code request} is merged over the setup body (objects deeply, {@code null}
@@ -79,12 +79,13 @@ public final class SeedData {
     public static final String RISK_PORTFOLIO = "riskPortfolio";
     /** The trade's Comment in {@code basic}: {@link #comment} when the case gives none. */
     public static final String TRADER_COMMENTS = "traderComments";
-    public static final String DEFAULT_SETUP = "trade-create";
+    /** The body of a booking whose pair, event or case names none: {@code seed/setup/seed-trade.json}. */
+    public static final String DEFAULT_SETUP = "seed-trade";
     /**
-     * The seed's setups, {@code seed/setup/<name>.json}, which may extend the E2E's ({@code data/setup/}); a name
-     * not there is the E2E's. The E2E cases never read them.
+     * The seed's setups, {@code seed/setup/<name>.json}, its own: never the E2E's ({@code data/setup/}), and the E2E
+     * cases never read them.
      */
-    private static final TestDataRepository SETUPS = new TestDataRepository("seed/", TestData.repository());
+    private static final TestDataRepository SETUPS = new TestDataRepository("seed/");
     /** Where the seed's dat files are, {@code seed/dat/<C>/}, registered composition or not. */
     public static final String SEED_DAT_DIR = "seed/dat/";
     /** Where a case's real SIT values are, git-ignored: {@code seed/cases/<case ID>.json}. */
@@ -339,7 +340,7 @@ public final class SeedData {
      * catalog holds no SIT value, so without them the booking would send the setup body's. Its
      * {@link #TRADER_COMMENTS} is not checked: the file's is sent as it is, {@link #comment} when it gives none. An
      * event row's case ({@link Trade#event()}, whatever its ID) needs no file: its trade is booked with its body's
-     * portfolios ({@code trade-create}'s by composition, the SIT ones on the company copy, as the E2E trades)
+     * portfolios ({@link #DEFAULT_SETUP}'s by composition, the SIT ones on the company copy)
      * and {@link #comment}, its event with its E2E case's request, and a file it has goes over them as it is (its
      * {@code request} over the body, its {@code eventRequest} over the event's, any field of either). Called
      * before a booking (the seed steps), never by {@link #forCase}: the offline checks resolve every case where
@@ -542,8 +543,8 @@ public final class SeedData {
     }
 
     /**
-     * The setup {@code name} the seed books with: {@code seed/setup/<name>.json}, which may extend an E2E setup, else
-     * the E2E's {@code data/setup/<name>.json}. A name in both is an error.
+     * The setup {@code name} the seed books with: {@code seed/setup/<name>.json}, the seed's own (an E2E setup,
+     * {@code data/setup/}, is never read).
      */
     public static SetupData setup(String name) {
         return SETUPS.setup(name);
