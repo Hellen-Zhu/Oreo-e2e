@@ -138,8 +138,8 @@ one its blotter calls).
      `trade-creation/<composition>.json` (lower case, `_` as `-`: `fx-trf.json`) in `e2e-products/` beside the
      scripts (git-ignored; `--products` names another folder): the payload merged over the file's own `request`
      (before its first run, the oreo-e2e checkout's file, its `_comment` kept), its portfolios OREO's, with no
-     `productId` (the E2E step sets it), its `traderComments` `E2E-<composition> (Sample Trade <trade ID>)` (below),
-     its dates the old trade's as they are (the user).
+     `productId` (the E2E step sets it), its `traderComments` `Sample Trade <trade ID>` (below), its dates the old
+     trade's as they are (the user).
      Copy them into the oreo-e2e checkout's `src/test/resources/data/setup/trade-creation/`, where they are
      committed: on the company's copy only, never with a real value on the public one.
      To book them, copy the case files into the oreo-e2e checkout's `src/test/resources/seed/cases/` (git-ignored
@@ -222,8 +222,8 @@ as a table. The decided ones:
   ID and the Sample Trade's ID instead, `<case ID> (Sample Trade <trade ID>)` (the user), so the booked trade's
   Comment names its seed case and the old trade it copies. oreo-e2e sends a case file's `traderComments` as it is,
   never checked, and the same one (its `SeedData.comment`) when the file gives none. An E2E product's file sends
-  `E2E-<composition> (Sample Trade <trade ID>)` (`E2E-FX_TRF (Sample Trade <trade ID>)`, the user): every trade the
-  E2E cases book names the Sample Trade its values come from.
+  `Sample Trade <trade ID>` alone (the user): every trade the E2E cases book names the Sample Trade its values come
+  from.
 - `breakClause` and `confirmationMethod` (Manual Confo) are booleans; `settlementMethod` and `confirmationMethod` are
   fields of `basic`, not UDFs. `xvaSuppression` is `false` and `notionalAmountCurrency` `""`, whatever the trade has;
   a field or tag of the trade named like `XVA` or `SUPPRESS` makes the `xvaSuppression` row a warning, to match by

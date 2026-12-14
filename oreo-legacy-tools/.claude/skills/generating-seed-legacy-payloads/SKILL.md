@@ -73,7 +73,7 @@ The payload files written, the counts by status, the rows that need MO and the c
 `seed-cases/<case ID>.json` beside the scripts (with `<case ID> (Sample Trade <trade ID>)` as `traderComments`):
 copied into the oreo-e2e checkout's `src/test/resources/seed/cases/` (the run's last line names it; never into a
 commit), the seed books with them as they are. For E2E products, the files `e2e-products/trade-creation/<c>.json`
-beside the scripts (with `E2E-<composition> (Sample Trade <trade ID>)` as `traderComments`), to copy into the checkout's
+beside the scripts (with `Sample Trade <trade ID>` as `traderComments`), to copy into the checkout's
 `src/test/resources/data/setup/trade-creation/` (company copy only). Name the deals the script moved (`moved`,
 `README.md`) and each date it kept (`warning`): the user gives it in the case's file in `seed-cases/`, which the
 next run keeps.
