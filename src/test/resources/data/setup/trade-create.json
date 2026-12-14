@@ -1,5 +1,5 @@
 {
-  "_comment": "The E2E cases' one trade body: submitted before a case by the provisioning steps (API, UI), the request of the API trade creation cases and the values of the UI New Trade form (api/ and ui/trade_creation.json: use setup/trade-create). The step sets basic.productId. byProduct: each composition of ProductDatFiles extends its own file, products/<composition>.json (lower case, _ as -: products/fx-trf): the product's fields beyond this body, the same on every copy. Its entry here gives only the environment's values: a portfolio and risk portfolio of its own where the body's does not fit (placeholders here, the environment's on the company copy). The SIT seed never reads it: its body is seed/setup/seed-trade.json.",
+  "_comment": "The E2E cases' one trade body: submitted before a case by the provisioning steps (API, UI), the request of the API trade creation cases and the values of the UI New Trade form (api/ and ui/trade_creation.json: use setup/trade-create). The step sets basic.productId. byProduct: a composition's own values, only the environment's: a portfolio and risk portfolio of its own where the body's does not fit (placeholders here, the environment's on the company copy). A product whose trade needs fields beyond this body, the same on every copy (its dates, a field of its own), keeps them in a file of its own, products/<composition>.json (lower case, _ as -: products/fx-trf), which its entry extends; none needs one yet. The SIT seed never reads it: its body is seed/setup/seed-trade.json.",
   "request": {
     "basic": {
       "entity_CounterpartySCIFMID": "900000001",
@@ -11,24 +11,23 @@
     }
   },
   "byProduct": {
-    "FXBO": { "extends": "products/fxbo", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
-    "FXStructure": { "extends": "products/fxstructure", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_Y", "riskPortfolio": "EXAMPLE_PORTFOLIO_Y" } } },
-    "FX_ACCUMULATOR": { "extends": "products/fx-accumulator", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_A", "riskPortfolio": "EXAMPLE_PORTFOLIO_A" } } },
-    "FX_AO": { "extends": "products/fx-ao" },
-    "FX_ARO": { "extends": "products/fx-aro", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_D", "riskPortfolio": "EXAMPLE_PORTFOLIO_D" } } },
-    "FX_ASO": { "extends": "products/fx-aso", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_F", "riskPortfolio": "EXAMPLE_PORTFOLIO_F" } } },
-    "FX_CO": { "extends": "products/fx-co", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_R", "riskPortfolio": "EXAMPLE_PORTFOLIO_R" } } },
-    "FX_FF": { "extends": "products/fx-ff", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_L", "riskPortfolio": "EXAMPLE_PORTFOLIO_L" } } },
-    "FX_FSB": { "extends": "products/fx-fsb", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_E", "riskPortfolio": "EXAMPLE_PORTFOLIO_E" } } },
-    "FX_FVA": { "extends": "products/fx-fva", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_M", "riskPortfolio": "EXAMPLE_PORTFOLIO_M" } } },
-    "FX_OOS": { "extends": "products/fx-oos", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_P", "riskPortfolio": "EXAMPLE_PORTFOLIO_P" } } },
-    "FX_PSCRIPT_BOBO": { "extends": "products/fx-pscript-bobo", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
-    "FX_PSCRIPT_CCK": { "extends": "products/fx-pscript-cck", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
-    "FX_PSCRIPT_EASO": { "extends": "products/fx-pscript-easo", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_S", "riskPortfolio": "EXAMPLE_PORTFOLIO_S" } } },
-    "FX_PSCRIPT_TRF": { "extends": "products/fx-pscript-trf", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_T", "riskPortfolio": "EXAMPLE_PORTFOLIO_T" } } },
-    "FX_PSCRIPT_VBD": { "extends": "products/fx-pscript-vbd", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
-    "FX_RAO": { "extends": "products/fx-rao", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_U", "riskPortfolio": "EXAMPLE_PORTFOLIO_U" } } },
-    "FX_RVO": { "extends": "products/fx-rvo", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_AC", "riskPortfolio": "EXAMPLE_PORTFOLIO_AC" } } },
-    "FX_TRF": { "extends": "products/fx-trf", "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_Z", "riskPortfolio": "EXAMPLE_PORTFOLIO_Z" } } }
+    "FXBO": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
+    "FXStructure": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_Y", "riskPortfolio": "EXAMPLE_PORTFOLIO_Y" } } },
+    "FX_ACCUMULATOR": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_A", "riskPortfolio": "EXAMPLE_PORTFOLIO_A" } } },
+    "FX_ARO": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_D", "riskPortfolio": "EXAMPLE_PORTFOLIO_D" } } },
+    "FX_ASO": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_F", "riskPortfolio": "EXAMPLE_PORTFOLIO_F" } } },
+    "FX_CO": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_R", "riskPortfolio": "EXAMPLE_PORTFOLIO_R" } } },
+    "FX_FF": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_L", "riskPortfolio": "EXAMPLE_PORTFOLIO_L" } } },
+    "FX_FSB": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_E", "riskPortfolio": "EXAMPLE_PORTFOLIO_E" } } },
+    "FX_FVA": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_M", "riskPortfolio": "EXAMPLE_PORTFOLIO_M" } } },
+    "FX_OOS": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_P", "riskPortfolio": "EXAMPLE_PORTFOLIO_P" } } },
+    "FX_PSCRIPT_BOBO": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
+    "FX_PSCRIPT_CCK": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
+    "FX_PSCRIPT_EASO": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_S", "riskPortfolio": "EXAMPLE_PORTFOLIO_S" } } },
+    "FX_PSCRIPT_TRF": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_T", "riskPortfolio": "EXAMPLE_PORTFOLIO_T" } } },
+    "FX_PSCRIPT_VBD": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_H", "riskPortfolio": "EXAMPLE_PORTFOLIO_H" } } },
+    "FX_RAO": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_U", "riskPortfolio": "EXAMPLE_PORTFOLIO_U" } } },
+    "FX_RVO": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_AC", "riskPortfolio": "EXAMPLE_PORTFOLIO_AC" } } },
+    "FX_TRF": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_Z", "riskPortfolio": "EXAMPLE_PORTFOLIO_Z" } } }
   }
 }
