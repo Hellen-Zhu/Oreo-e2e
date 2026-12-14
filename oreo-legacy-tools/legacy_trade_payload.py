@@ -23,8 +23,8 @@ package. This script turns each trade given into the fields a case's request set
                          (e2e-products/ beside the scripts, git-ignored; --products), to copy into its
                          src/test/resources/data/setup/trade-creation/: the payload merged over the file's own
                          request (first, the oreo-e2e checkout's, its _comment kept), its portfolios OREO's, with
-                         no productId (the step sets it) and no traderComments, its dates the old trade's as they
-                         are (the user), its request's _comment the Sample Trade's ID (and its package's)
+                         no productId (the step sets it), its traderComments E2E-<composition> and the Sample
+                         Trade's ID (comment()), its dates the old trade's as they are (the user)
 
 --from-cases <file> instead writes the case files from the "cases" of a catalog, cases.local.json or an earlier
 cases.json, once: each case's request and eventRequest that no committed catalog had (its placeholders; the
@@ -539,7 +539,8 @@ RULES = [
     ("pricingCapability", "Pricing Capability", ["tag:PRICING_CAPABILITY"], text, "to confirm", "by the label"),
     ("esgLinked", "ESG Linked", ["isEsgLinked", "tag:ESG_LINKED"], boolean, "rule", ""),
     ("traderComments", "Comment", ["comments"], text, "to confirm",
-     "the latest amendment's; a case file sends its case ID and Sample Trade instead (the user)"),
+     "the latest amendment's; a case file sends its case ID (an E2E product's file E2E-<composition>) and Sample"
+     " Trade instead (the user)"),
     ("executionDateTime", "Execution Date Time", ["tag:MIFID_EXE_TIME", "dealDateExecutionTime"], text, "to confirm",
      "the Excel: the deal date; sent as the old system has it"),
     ("isTradeExcludedFromCSA", "Exclude from CSA", ["csaExcluded", "tag:CSA_EXCLUD"], boolean, "rule", ""),
@@ -798,10 +799,10 @@ def merged(base, patch):
 
 
 def comment(case: str, trade_id: str | None) -> str:
-    """A case file's comment, the booked trade's Comment: the case ID and the Sample Trade's ID,
-    "SEED-TRADE-024 (Sample Trade <trade ID>)", or the case ID alone for a file with no Sample Trade. oreo-e2e's
-    SeedData.comment makes the same for a file that gives none; the seed sends a file's comment as it is, never
-    checked."""
+    """A case file's or E2E product's file's comment, the booked trade's Comment: the case ID (E2E-<composition>)
+    and the Sample Trade's ID, "SEED-TRADE-024 (Sample Trade <trade ID>)", or the case ID alone for a file with no
+    Sample Trade. oreo-e2e's SeedData.comment makes the same for a seed case file that gives none; oreo-e2e sends a
+    file's comment as it is, never checked."""
     trade_id = str(trade_id).strip() if trade_id is not None else ""
     return f"{case} (Sample Trade {trade_id})" if trade_id else case
 
@@ -845,26 +846,22 @@ def write_case(folder: Path, case: str, trade_id: str | None, request: dict | No
     return file
 
 
-def write_product(folder: Path, e2e: Path | None, product: str, request: dict, trade_id: str,
-                  package_id: str) -> Path:
+def write_product(folder: Path, e2e: Path | None, product: str, request: dict, trade_id: str) -> Path:
     """An E2E product's file, <folder>/trade-creation/<composition>.json (product: E2E-<composition>), the one
     oreo-e2e's trade-create extends for it: request merged over the file's own (objects merge, anything else
     replaces), the file being, before its first run, the oreo-e2e checkout's (e2e), its _comment and values kept. It
-    sends none of NOT_SENT and no traderComments (the user), and the old trade's dates as they are (the user). Its
-    request's _comment, first, names the Sample Trade (and package) its values come from (the user); oreo-e2e drops
-    every _comment when it reads the file, so nothing sends it."""
+    sends none of NOT_SENT, its traderComments is comment()'s (the user: the booked trade's Comment names the E2E
+    product and the Sample Trade its values come from), and the old trade's dates as they are (the user)."""
     name = product[len(E2E):].lower().replace("_", "-") + ".json"
     file = folder / "trade-creation" / name
     base = file if file.is_file() else e2e / E2E_PRODUCTS / name if e2e else None
     old = read_json(base) if base and base.is_file() else None
     old = old if isinstance(old, dict) else {}
     value = merged(old.get("request") or {}, request)
-    if isinstance(value.get("basic"), dict):
-        for gone in NOT_SENT + ("traderComments",):
+    if isinstance(value.setdefault("basic", {}), dict):
+        for gone in NOT_SENT:
             value["basic"].pop(gone, None)
-    source = f"Values from the old system's Sample Trade {trade_id}" + (f" (package {package_id})" if package_id
-                                                                         else "")
-    value = {"_comment": source, **{k: v for k, v in value.items() if k != "_comment"}}
+        value["basic"]["traderComments"] = comment(product, trade_id)   # names its E2E product, Sample Trade
     new = {**{k: v for k, v in old.items() if k != "request"}, "request": value}
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -1222,7 +1219,7 @@ def main() -> int:
             (out / name).write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             if case.startswith(E2E):
                 request = with_oreo_portfolios(payload, case)    # the payload keeps the old system's
-                file = write_product(args.products, args.e2e, case, request, trade_id, legacy.package_id)
+                file = write_product(args.products, args.e2e, case, request, trade_id)
                 print(f"wrote   {file.relative_to(args.products)}")
                 products += 1
             elif case:
