@@ -1,0 +1,19 @@
+{
+  "_comment": "Amendment: the request of the seed's amendment (seed/catalog.json amendment), sent by the maker to POST /trades/<trade ID>/update on the new trade: the booking UI's AMEND request (update?tradeAction=AMEND), as the amendment cases' files give it (SEED-EVENT-002, 012, 022), its counterparty and risk portfolio placeholders; give the SIT ones on the company copy. The trade's ID is the update's path; where the body gives it, write the tradeId placeholder (docs/test-data.md), never a captured ID. The seed's own: an E2E case's request is never read; a seed case's eventRequest goes over it.",
+  "request": {
+    "trade": {
+      "basic": {
+        "tradeDate": "2026-05-18",
+        "counterparty": "EXAMPLE COUNTERPARTY C",
+        "riskPortfolio": "EXAMPLE_PORTFOLIO_A",
+        "productCommon_Premium": 200,
+        "productCommon_PremiumPayerPartyReference": "REC",
+        "breakClause": "N",
+        "tradeAction": "AMEND"
+      }
+    },
+    "updateReason": "ECON_CHANGE",
+    "updateComments": "",
+    "effectiveFrom": "2026-08-03T14:14:56.000Z"
+  }
+}

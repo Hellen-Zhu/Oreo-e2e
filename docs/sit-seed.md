@@ -157,8 +157,8 @@ case sends of its own:
   recorded. A `${tradeId}` of the body is the new trade's ID (`docs/test-data.md`), filled in before the body is shown
   and sent. An event without a `request`, with a `via`, or named `amendment`: the catalog refuses each. A request file
   that is missing stops the case before its trade is booked. Only `seed-allocation-full-request` and
-  `seed-termination-request` are here, copied from the E2E cases' data of this copy; the other events' are written on
-  the company copy.
+  `seed-termination-request` are here, copied from the E2E cases' data of this copy, and `seed-amendment-request`, the
+  booking UI's AMEND request the amendment cases' files give; the other events' are written on the company copy.
 - **`amendment`**: the amendment, not a lifecycle event: its own entry, step (`books an amendment ...`) and Outline
   (`@seed-amendment`). It is booked as an event is (`request`, `setup`, `dat`, the case's `eventRequest`, `eventSetup`),
   but sent as the trade's update, `POST /trades/<id>/update`, its task read from `msg`: no `tradeIds`, no link, no
@@ -387,7 +387,7 @@ double-click its `{Object ITradeable}` ("View"), Export > Save As..., "Cortex ob
 - To confirm: three Itradeable Types are cut off at the cell's edge in the sheet and are written as seen:
   `...PayoffScript.Ctrl.CrossCurrency` (FX_PSCRIPT_CCK), `...Ctrl.FloatingStrikeB` (FX_FSB),
   `...Ctrl.VolBarrierDigi` (FX_PSCRIPT_VBD).
-- The public copy has only some events' case data (allocation, early termination). The other events, amendment and
+- The public copy has only some events' requests (allocation, early termination, the amendment). The other events,
   cancellation among them, resolve on the company copy.
 - Booking from the booking page, to check on the page with one case: each element's test ID (35 `TODO`s); which
   fields are comboboxes, plain inputs or switches; whether a combobox's option shows the value as the case gives it
