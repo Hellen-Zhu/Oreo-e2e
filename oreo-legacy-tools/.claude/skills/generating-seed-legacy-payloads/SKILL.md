@@ -35,7 +35,11 @@ entry to `legacy_known_gaps.json` only when the user or MO says the gap is expec
 python legacy_trade_payload.py --check --file <trades.txt>
 python legacy_trade_payload.py --portfolios <the seed Excel> --file <trades.txt>
 python legacy_trade_payload.py --portfolios <the seed Excel> <trade ID> SEED-TRADE-001=<trade ID>
+python legacy_trade_payload.py --portfolios <the seed Excel> --file <hold.txt> --book-hold
 ```
+
+`--book-hold` only for the hold cases the user names, in a trades file of their own: every case file the run writes
+gets `basic.bookHold` `true`; a run without it removes an earlier one (`note`).
 
 `--dir <folder>` only when the fetch wrote somewhere else (its `--out`); `--out <folder>` only for payloads
 elsewhere than `seed-payloads/`.

@@ -125,12 +125,14 @@ case sends of its own:
   as `failed`, saying what is missing (`SeedData.requireOwnValues`); the setup body's portfolio is never booked. The
   comment is never checked: the booked trade's Comment is the file's `request.basic.traderComments` as it is, or, when
   the file gives none, the case ID and Sample Trade (`<case ID> (Sample Trade <trade ID>)`, the case ID alone with no
-  `sampleTrade`: `SeedData.comment`), which names its seed case and the old trade it copies in SIT. An event case (an
-  event row's, whatever its ID) needs no file (above): one it has is merged as it is. The offline checks do not ask for
-  the files, which the public copy has none of. The files are written on the company copy, from each case's Sample
-  Trade. Each file must be `<case ID>.json` of a row of the features, and a value starting with `TODO` refuses its
-  booking (`SeedDataTest`). A case file or setup `byProduct` that still sets `entity_GeneralLedgerBusinessUnitName`
-  sends it: delete it there.
+  `sampleTrade`: `SeedData.comment`), which names its seed case and the old trade it copies in SIT. The file's
+  `request.basic.productId` (its Sample Trade's) is never booked: the booking sends its case's own over it
+  (`SeedData.bookingRequest`). A hold case's file gives `request.basic.bookHold` `true`, sent as it is; the others give
+  none. An event case (an event row's, whatever its ID) needs no file (above): one it has is merged as it is. The
+  offline checks do not ask for the files, which the public copy has none of. The files are written on the company
+  copy, from each case's Sample Trade. Each file must be `<case ID>.json` of a row of the features, and a value
+  starting with `TODO` refuses its booking (`SeedDataTest`). A case file or setup `byProduct` that still sets
+  `entity_GeneralLedgerBusinessUnitName` sends it: delete it there.
 - **Times**: a booking sends the trade's times (`basic.effectiveDateTime`, `basic.executionDateTime`) as its setup body
   and its case's `request` give them, as any other field: none is added, derived from another or checked, and a case
   that gives none sends none. Every event's request has a

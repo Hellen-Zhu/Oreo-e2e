@@ -15,9 +15,11 @@ package. This script turns each trade given into the fields a case's request set
                          entry once copied into its src/test/resources/seed/cases/ (git-ignored there):
                          the payload merged over the file's own request (objects merge, anything else replaces), a
                          step-in case's without udf (it would replace its variant's), its portfolios OREO's
-                         (below), its traderComments the case ID and the Sample Trade's ID (comment(): the
-                         booking's Comment names its seed case and Sample Trade), an earlier run's field under its
-                         old name under its new one (RENAMED) and a deal after 2026-09-01 moved (below)
+                         (below), its productId the old trade's (the seed sends its case's own over it), its
+                         traderComments the case ID and the Sample Trade's ID (comment(): the booking's Comment
+                         names its seed case and Sample Trade), with --book-hold basic.bookHold true (a hold case;
+                         without it none), an earlier run's field under its old name under its new one (RENAMED) and
+                         a deal after 2026-09-01 moved (below)
   <products>/trade-creation/<composition>.json  {"request": {...}}: for an E2E product (E2E-<composition> in the
                          place of a case ID: E2E-FX_TRF), the file oreo-e2e's trade-create extends for it
                          (e2e-products/ beside the scripts, git-ignored; --products), to copy into its
@@ -100,10 +102,15 @@ PRODUCTS = Path(__file__).resolve().parent / "e2e-products"    # beside this scr
 E2E = "E2E-"
 E2E_PRODUCTS = Path("src") / "test" / "resources" / "data" / "setup" / "trade-creation"
 # The basic fields a booked file never sends: the seed's entity (scbEntity before), structureId (OREO has none),
-# productId (the seed books its case's, the E2E step its composition's), Contract and Accounting Typology (OREO takes
-# none): an earlier run's go
-NOT_SENT = ("entity_GeneralLedgerBusinessUnitName", "scbEntity", "structureId", "productId", "contractTypology",
+# Contract and Accounting Typology (OREO takes none): an earlier run's go
+NOT_SENT = ("entity_GeneralLedgerBusinessUnitName", "scbEntity", "structureId", "contractTypology",
             "accountingTypology")
+# An E2E product's file sends no productId either (the E2E step sets its composition's); a case file sends the old
+# trade's, which the seed replaces with its case's own (the user)
+NOT_SENT_BY_PRODUCT = NOT_SENT + ("productId",)
+# --book-hold: every case file the run writes is a hold case's, basic.bookHold true; without it, none gives one (an
+# earlier run's goes; the user)
+BOOK_HOLD = "bookHold"
 # The seed's folder in an oreo-e2e checkout (--e2e): catalog.json, and cases/<case ID>.json, each case's real SIT
 # values (git-ignored there; copied from <cases>), which oreo-e2e's SeedData merges over the catalog
 E2E_SEED = Path("src") / "test" / "resources" / "seed"
@@ -497,7 +504,8 @@ RULES = [
     ("effectiveDateTime", "Effective Timestamp", ["dealDate"], instant, "rule",
      "the old trade's dealDate as it is, UTC (the user); none, or no time of day: the booking's time"),
     ("productId", "Product ID", ["productId"], text, "rule",
-     "the old trade's (the user); a case file takes none: the seed books its case's own"),
+     "the old trade's (the user), in a case file too, which the seed replaces with its case's own; an E2E product's"
+     " file takes none"),
     ("buySellIndicator", "Direction", ["quantity"], direction, "rule", "the sign of the package trade's quantity"),
     ("tradeDate", "Deal Date", ["dealDate"], day, "to confirm", "the old trade's (in the past) or the booking's"),
     ("productCommon_PremiumPayerPartyReference", "Premium: Pay / Receive", ["tag:ta_premiumAmount"],
@@ -808,13 +816,14 @@ def comment(case: str, trade_id: str | None) -> str:
 
 
 def write_case(folder: Path, case: str, trade_id: str | None, request: dict | None,
-               event_request: dict | None = None) -> Path:
+               event_request: dict | None = None, book_hold: bool = False) -> Path:
     """Case's own file, <folder>/<case ID>.json: request and event_request merged over the file's own (objects
     merge, anything else replaces), the Sample Trade's ID first; an earlier run's basic field under its old name goes
     under its new one (RENAMED), unless the new one is given; the seed sends no entity
     (entity_GeneralLedgerBusinessUnitName, scbEntity before), nor structureId (OREO has none: an earlier run's goes),
-    nor productId (the seed books its case's own), nor contractTypology and accountingTypology (OREO takes none: an
-    earlier run's go), its traderComments is comment()'s, and a deal after LATEST_DEAL_DATE moves to MOVED_DEAL_DATE
+    nor contractTypology and accountingTypology (OREO takes none: an earlier run's go); its productId is the old
+    trade's (the seed sends its case's own over it), its traderComments is comment()'s, its bookHold true for a hold
+    case (book_hold: --book-hold) and else none, and a deal after LATEST_DEAL_DATE moves to MOVED_DEAL_DATE
     (with_moved_dates)."""
     file = folder / f"{case}.json"
     old = read_json(file) if file.is_file() else None
@@ -840,6 +849,10 @@ def write_case(folder: Path, case: str, trade_id: str | None, request: dict | No
     request = new.setdefault("request", {})
     if isinstance(request, dict) and isinstance(request.setdefault("basic", {}), dict):
         request["basic"]["traderComments"] = comment(case, new.get("sampleTrade"))   # names its case, Sample Trade
+        if book_hold:
+            request["basic"][BOOK_HOLD] = True
+        elif request["basic"].pop(BOOK_HOLD, None) is not None:
+            print(f"note    {case}: its {BOOK_HOLD} removed (a hold case's file is written with --book-hold)")
         request["basic"] = with_moved_dates(request["basic"], case)
     folder.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -850,8 +863,9 @@ def write_product(folder: Path, e2e: Path | None, product: str, request: dict, t
     """An E2E product's file, <folder>/trade-creation/<composition>.json (product: E2E-<composition>), the one
     oreo-e2e's trade-create extends for it: request merged over the file's own (objects merge, anything else
     replaces), the file being, before its first run, the oreo-e2e checkout's (e2e), its _comment and values kept. It
-    sends none of NOT_SENT, its traderComments is "Sample Trade <trade ID>" (the user: the booked trade's Comment
-    names the old trade its values come from), and the old trade's dates as they are (the user)."""
+    sends none of NOT_SENT_BY_PRODUCT (no productId: the step sets it), its traderComments is
+    "Sample Trade <trade ID>" (the user: the booked trade's Comment names the old trade its values come from), and the
+    old trade's dates as they are (the user)."""
     name = product[len(E2E):].lower().replace("_", "-") + ".json"
     file = folder / "trade-creation" / name
     base = file if file.is_file() else e2e / E2E_PRODUCTS / name if e2e else None
@@ -859,7 +873,7 @@ def write_product(folder: Path, e2e: Path | None, product: str, request: dict, t
     old = old if isinstance(old, dict) else {}
     value = merged(old.get("request") or {}, request)
     if isinstance(value.setdefault("basic", {}), dict):
-        for gone in NOT_SENT:
+        for gone in NOT_SENT_BY_PRODUCT:
             value["basic"].pop(gone, None)
         value["basic"]["traderComments"] = f"Sample Trade {trade_id}"   # names the old trade it copies
     new = {**{k: v for k, v in old.items() if k != "request"}, "request": value}
@@ -909,10 +923,10 @@ def unknown_part(value, known: list):
     return value
 
 
-def import_cases(source: Path, folder: Path, catalog: Path | None) -> int:
+def import_cases(source: Path, folder: Path, catalog: Path | None, book_hold: bool = False) -> int:
     """Writes a case file per case of the "cases" of source (a catalog, cases.local.json, an earlier cases.json):
     its request and eventRequest unless a committed catalog had them (placeholders), their portfolios OREO's
-    (with_oreo_portfolios); the number written."""
+    (with_oreo_portfolios), a hold case's with book_hold (write_case); the number written."""
     data = read_json(source)
     cases = data.get("cases") if isinstance(data, dict) else None
     if not isinstance(cases, dict):
@@ -934,7 +948,7 @@ def import_cases(source: Path, folder: Path, catalog: Path | None) -> int:
                                                                                if k in placeholder]), case)
                                   if k in entry else None for k in ("request", "eventRequest"))
         if request or event_request:
-            print(f"wrote   {write_case(folder, case, None, request, event_request).name}")
+            print(f"wrote   {write_case(folder, case, None, request, event_request, book_hold).name}")
             written += 1
     return written
 
@@ -1122,6 +1136,9 @@ def main() -> int:
                                                                    f"<composition>.json goes (default {PRODUCTS})")
     p.add_argument("--from-cases", type=Path, help="write the case files from the \"cases\" of this file (a catalog,"
                                                    " cases.local.json, an earlier cases.json) and stop")
+    p.add_argument("--book-hold", action="store_true", help="the case files written are hold cases': each gets"
+                                                            f" basic.{BOOK_HOLD} true (without it, none: an earlier"
+                                                            " run's goes); an E2E product's file never does")
     p.add_argument("--portfolios", type=Path, help="the seed Excel (.xlsx, or its sheet as CSV): its sheet with an"
                                                    " \"Oreo port\" column maps each old system's portfolio (the column"
                                                    " before) to OREO's")
@@ -1176,8 +1193,8 @@ def main() -> int:
                       " a case file while it does")
     if args.from_cases:
         try:
-            print(f"{args.cases}: {import_cases(args.from_cases, args.cases, catalog)} case file(s) written:"
-                  f" {to_book}")
+            written = import_cases(args.from_cases, args.cases, catalog, args.book_hold)
+            print(f"{args.cases}: {written} case file(s) written: {to_book}")
         except (OSError, ValueError) as e:
             p.error(str(e))
         return 0
@@ -1229,7 +1246,7 @@ def main() -> int:
                     print(f"note    {case}: a step-in case, its udf left out of its case file (it would replace"
                           " its variant's)")
                 request = with_oreo_portfolios(request, case)    # the payload keeps the old system's
-                print(f"wrote   {write_case(args.cases, case, trade_id, request).name}")
+                print(f"wrote   {write_case(args.cases, case, trade_id, request, book_hold=args.book_hold).name}")
                 with_case += 1
             sent = sum(1 for r in rows if r[5] in SENT and r[2] is not None)
             print(f"wrote   {name}  {sent} field(s) sent"

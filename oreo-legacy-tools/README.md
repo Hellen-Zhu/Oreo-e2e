@@ -115,6 +115,7 @@ one its blotter calls).
    ```
    python legacy_trade_payload.py --portfolios <the seed Excel> --file <trades.txt>
    python legacy_trade_payload.py --portfolios <the seed Excel> <trade ID> SEED-TRADE-001=<trade ID>
+   python legacy_trade_payload.py --portfolios <the seed Excel> --file <hold.txt> --book-hold
    ```
 
    Keep it beside `legacy_trade_fetch.py`: it reads the trades file with it, and `<dir>` (`--dir`) is that script's
@@ -130,10 +131,13 @@ one its blotter calls).
    - for each trade with a case, its case file `<case ID>.json` in `seed-cases/` beside the scripts (git-ignored;
      `--cases` names another folder): the payload merged over the file's own `request` (objects merge, anything
      else replaces; the fields in the payload's order, so a new one sits beside its neighbours; a field set by hand
-     and not in the payload stays, after them), with the trade's ID as `sampleTrade` and the `traderComments` the
-     seed requires (below). A field an earlier run wrote under its old name (`portfolioId`, `dealDate`, ...: `RENAMED`,
-     before the API renamed them) goes under its new one, unless the new one is given. A step-in case's payload goes
-     in without its `udf`, which would replace its variant's.
+     and not in the payload stays, after them), with the trade's ID as `sampleTrade`, the old trade's `productId`
+     and the `traderComments` the seed requires (below). With `--book-hold` every case file the run writes is a hold
+     case's, `basic.bookHold` `true` (the user); without it none gives one, and an earlier run's goes (printed as a
+     `note`): keep the hold cases in a trades file of their own (`hold.txt`) and run it with the flag. A field an
+     earlier run wrote under its old name (`portfolioId`, `dealDate`, ...: `RENAMED`, before the API renamed them)
+     goes under its new one, unless the new one is given. A step-in case's payload goes in without its `udf`, which
+     would replace its variant's.
    - for each E2E product (`E2E-<composition>`), the file oreo-e2e's `trade-create` extends for the composition,
      `trade-creation/<composition>.json` (lower case, `_` as `-`: `fx-trf.json`) in `e2e-products/` beside the
      scripts (git-ignored; `--products` names another folder): the payload merged over the file's own `request`
@@ -213,8 +217,8 @@ as a table. The decided ones:
   2 days after it (calendar days or weekdays) the second weekday after that, 2026-09-01; another is kept and printed
   as a warning, to give by hand, as is a time with no date the script can read. Each move is printed (`moved`). The
   payload and the report keep the old trade's dates, and so does an E2E product's file (the user).
-- `productId` is the old trade's `productId` in the payload (the user). A case file takes none: the seed books the
-  product ID of its case (the Outline's), whatever a file gives; nor does an E2E product's file, whose step sets it.
+- `productId` is the old trade's `productId` in the payload and in a case file (the user); the seed books the
+  product ID of its case (the Outline's) over the file's. An E2E product's file takes none: its step sets it.
 - `shellId` is never sent: a booking sends none. `logicalPackageId` (Logical Package ID) is the old trade's
   `STRUCT_ID` tag (the user, as the Excel); its `"0"` is no ID, not sent. OREO has no `structureId`.
 - `entity_CounterpartyLongName` is `customerCode`; `entity_CounterpartySCIFMID` is `customerAccount`, to confirm.

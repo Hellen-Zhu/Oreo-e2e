@@ -827,7 +827,7 @@ public class SeedDataTest {
                 id.equals("SEED-TRADE-001") ? """
                         {"request": {"basic": {"riskPortfolio": "REAL_R", "productId": "FX_OTHER"}}}""" : """
                         {"request": {"basic": {"effectiveDateTime": "2026-08-30",
-                          "executionDateTime": "any text"}}}"""));
+                          "executionDateTime": "any text", "bookHold": true}}}"""));
         JsonNode basic = Json.parse(SeedData.bookingRequest(
                 catalog.forCase("SEED-TRADE-001", "FX_TRF", "FX_TRF_DLYSTTL", null))).path("basic");
         assertEquals("the case's product ID, whatever a file gives", "FX_TRF_DLYSTTL",
@@ -839,6 +839,7 @@ public class SeedDataTest {
         assertEquals("a time the case gives is sent as it is, never checked", "2026-08-30",
                 basic.path("effectiveDateTime").asText());
         assertEquals("any text", basic.path("executionDateTime").asText());
+        assertTrue("a hold case's bookHold is sent as it is", basic.path("bookHold").asBoolean());
     }
 
     @Test
