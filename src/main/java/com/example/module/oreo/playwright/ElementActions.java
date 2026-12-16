@@ -14,8 +14,9 @@ import java.util.function.LongSupplier;
 final class ElementActions {
 
     private static final String INNER_INPUT = "input[part='input'], textarea[part='input']";
-    /** What holds the state of a switch or checkbox component: its input, or an element with the ARIA role. */
-    private static final String CHECKABLE = "input[type='checkbox'], [role='switch'], [role='checkbox']";
+    /** What holds the state of a switch, checkbox or radio component: its input, or an element with the ARIA role. */
+    private static final String CHECKABLE =
+            "input[type='checkbox'], input[type='radio'], [role='switch'], [role='checkbox'], [role='radio']";
 
     private final PlaywrightService service;
     private final LongSupplier timeoutMillis;
@@ -90,10 +91,10 @@ final class ElementActions {
     }
 
     /**
-     * Turns the switch or checkbox {@code elementKey} on ({@code checked}) or off: clicks it when its state is the
-     * other one, then waits until the state is {@code checked}. The state is read from the component's own input or
-     * {@code role} element ({@link #CHECKABLE}), else from the element itself; Playwright fails when that has no
-     * checked state (not a checkbox, a radio or an element with such a role).
+     * Turns the switch, checkbox or radio {@code elementKey} on ({@code checked}) or off (a radio only on): clicks it
+     * when its state is the other one, then waits until the state is {@code checked}. The state is read from the
+     * component's own input or {@code role} element ({@link #CHECKABLE}), else from the element itself; Playwright
+     * fails when that has no checked state (not a checkbox, a radio or an element with such a role).
      */
     void setChecked(String elementKey, boolean checked) {
         Locator element = service.getLocator(elementKey);

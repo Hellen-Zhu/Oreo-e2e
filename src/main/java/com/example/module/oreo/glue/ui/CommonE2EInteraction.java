@@ -157,26 +157,20 @@ public class CommonE2EInteraction {
     }
 
     /**
-     * When stored variable {@code ctxKey} has a value, {@code true} or {@code false}: turns the switch or checkbox
-     * {@code elementKey} on or off, whatever it was; otherwise nothing.
+     * When stored variable {@code ctxKey} has a value, {@code true} or {@code false}: selects the radio
+     * {@code yesElementKey} or {@code noElementKey} of a Y / N pair, then waits until it is selected; otherwise
+     * nothing.
      */
-    @When("^set switch '([^']*)' from stored variable on '([^']*)' if it is set$")
-    public void setSwitchFromStoredVariableIfSet(String ctxKey, String elementKey) {
-        if (!isSet(ctxKey, elementKey)) return;
+    @When("^set yes or no '([^']*)' from stored variable on '([^']*)' or '([^']*)' if it is set$")
+    public void setYesOrNoFromStoredVariableIfSet(String ctxKey, String yesElementKey, String noElementKey) {
+        if (!isSet(ctxKey, yesElementKey)) return;
         String value = ctx.get(ctxKey);
         if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
             throw new IllegalStateException("Stored variable '" + ctxKey + "' is not true or false: '" + value + "'");
         }
-        ctx.write("Switch '" + elementKey + "' from stored variable '" + ctxKey + "': " + value);
-        ctx.setChecked(elementKey, Boolean.parseBoolean(value.toLowerCase()));
-        ctx.addFilled(ctxKey);
-    }
-
-    /** {@link #clickElementWithDynamicValueFromCtx} when stored variable {@code ctxKey} has a value; otherwise nothing. */
-    @When("^click element '([^']*)' with dynamic value from stored variable '([^']*)' if it is set$")
-    public void clickElementWithDynamicValueFromCtxIfSet(String locatorName, String ctxKey) {
-        if (!isSet(ctxKey, locatorName)) return;
-        clickElementWithDynamicValueFromCtx(locatorName, ctxKey);
+        String radio = Boolean.parseBoolean(value) ? yesElementKey : noElementKey;
+        ctx.write("Radio '" + radio + "' from stored variable '" + ctxKey + "': " + value);
+        ctx.setChecked(radio, true);
         ctx.addFilled(ctxKey);
     }
 
