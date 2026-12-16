@@ -354,4 +354,7 @@ seconds; it exits 1 when a trade's read failed.
   tests and examples use made-up IDs.
 - The procedure for an agent is the skill `generating-seed-legacy-payloads` (`.claude/skills/`); the rules live here
   and in `RULES`, never in the skill.
+- `HANDOVER.md`, in Chinese for the team (the user's decision), walks a Sample Trade to a seed case or an E2E
+  product's cases, from these tools to oreo-e2e's run: steps only, linking here for the rules. A command changed here
+  changes there too.
 - The E2E suite's documents (`docs/`, `CLAUDE.md`) do not describe these tools: their documents are this folder's.
