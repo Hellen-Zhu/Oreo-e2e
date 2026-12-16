@@ -24,6 +24,12 @@ These decide *how many* scenarios there are and *what each one proves*.
 
 1. **One scenario, one behavior.** A scenario proves one business rule: action → outcome → resulting state. Never mix
    positive and negative behavior in one Scenario or Outline.
+   The one exception is a **user journey** ([layering standard §3](test-layering-standards.md#3-choosing-the-layer): the
+   risk is in the wiring between screen and backend): one `@playwright` smoke scenario per capability follows the
+   business object through each actor's action, each with its outcome (`When` ... `Then`, the next actor's login
+   starting the next `When`), to the state the business relies on, in 8 steps at most; `trade_creation`'s UI-001: the
+   maker books, the checker approves, the trade is Live. Where a journey covers an action for every product, the
+   action's own UI feature checks it with one representative product.
 2. **Group test points that share a flow.** Two or more TPs with the same `Given`, the same `When` and the same polarity
    become one scenario with several `Then`, unless they need different data, the result would exceed 8 steps, or their
    evidence types cannot be observed together. Every TP lands in exactly one scenario.
@@ -276,7 +282,8 @@ were derived; the TP → scenario grouping with its reason; the AC coverage matr
 ## 9. Review Checklist
 
 - [ ] Every approved TP is in exactly one scenario; no scenario without a TP; every AC of the TPs is covered.
-- [ ] Each scenario proves one behavior; no positive/negative mix; grouping follows §2 rule 2.
+- [ ] Each scenario proves one behavior (a user journey excepted, §2 rule 1); no positive/negative mix; grouping
+  follows §2 rule 2.
 - [ ] Every `Then` passes the business-outcome test and claims no more than is verified.
 - [ ] Product coverage is a `@capability#` Outline; negative/permission cases use one product.
 - [ ] Each scenario provisions its own state; no order dependency.

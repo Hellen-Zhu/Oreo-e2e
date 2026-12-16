@@ -21,7 +21,7 @@ layer. It is test analysis, not automation: no Gherkin, file names or code. Down
 Work through each AC in this order; each step can add test points.
 
 1. **Split compound ACs.** One TP proves one behavior. An AC with two outcomes, two actors or two layers becomes
-   several TPs.
+   several TPs; an end-to-end user journey (§3) is one TP however many actors it has.
 2. **Find the rule and its partitions.** For every input the rule depends on: valid and invalid classes (equivalence
    partitioning), the edges between them (boundary values: 0, minimum, maximum, just outside), and missing / empty /
    wrong type.

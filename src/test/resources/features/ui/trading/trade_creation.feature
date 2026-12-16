@@ -4,10 +4,14 @@ Feature: Trade Creation E2E
   So that trades progress through the correct trade states and are visible in the blotter
 
   @ADO#positive @ADO#smoke @sanity @capability#create
-  Scenario Outline: [TC-TRADE-CREATION-<product_type>-UI-001] Should be able to create a <product_type> Trade
+  Scenario Outline: [TC-TRADE-CREATION-<product_type>-UI-001] <product_type> trade booked in the portal is Live once the checker approves it
     When maker is logged in to the trade portal
     And creates a new '<product_type>' trade
     Then trade is created with pending approval status and info
+    When checker is logged in to the trade portal
+    And approves the pending trade from trade portal
+    Then the trade is approved successfully
+    And the trade is Live and marked as New
 
     Examples:
       | product_type    |
