@@ -61,7 +61,10 @@ python cortex_dat_export.py --dir <folder> --out <another folder>
 
 Only the folder's own `.dat` files are opened, by name, not its subfolders'; a file already in `--out` is kept
 unless `--force`, and the log is `<out>/export-log.csv` as above. The Viewer of a file is found by its title
-(`file_viewer_window`), within 60 s (`WAIT["open"]`: the first file starts Cortex).
+(`file_viewer_window`), within 60 s (`WAIT["open"]`: the first file starts Cortex). Its column list is its own and
+shorter than the TDS Viewer's (ACTION ... ID, INSTRUMENT, LAST_DATE, OUR_ACCOUNT), so its INSTRUMENT has its own
+locator, `file_column_instrument`: point at its checkbox with `--where` while that list is open and put the offset
+there (without one it is clicked by its text).
 
 Copy each `<trade ID>.dat` to its case's dat path in oreo-e2e (`datFile` of its `seed-dats.csv`). A real dat file is
 company data: it stays on the company copy and is never committed.

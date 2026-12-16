@@ -68,6 +68,10 @@ LOCATORS = {
     "object_header_offset": (128, 186),                 # a column header of the Viewer, e.g. ACTION
     "column_all": ("All", (22, 28)),                   # (text, offset) of the list's All
     "column_instrument": ("INSTRUMENT", (22, 876)),          # (text, offset) of the list's INSTRUMENT
+    # --dir: a dat file's Viewer has its own, shorter list (ACTION, ACTOR, AUDITTIMESTAMP, CUSTOMER_ACCOUNT, DEAL_DATE,
+    # EXTERNAL_ID, ID, INSTRUMENT, LAST_DATE, OUR_ACCOUNT), INSTRUMENT far higher than in the TDS Viewer's: measure it
+    # with --where on that list; None clicks it by its text
+    "file_column_instrument": ("INSTRUMENT", None),
     "object_cell": r".*Object ITradeable.*",            # the Viewer's INSTRUMENT cell; or object_cell_offset
     "object_cell_offset": (160, 225),                        # {Object ITradeable} once INSTRUMENT is the only column
     "view_window": r"^View$",                           # Export, Raw view, Trade type: ...
@@ -186,9 +190,10 @@ class Cortex:
         window.set_focus()
         time.sleep(0.3)
 
-    def show_instrument_only(self, objects) -> None:
-        """Right-click a column header of the Viewer, untick All, tick INSTRUMENT, close the list. Each action
-        waits for its effect: the list to open (right-click again if not), then to close."""
+    def show_instrument_only(self, objects, instrument: str) -> None:
+        """Right-click a column header of the Viewer, untick All, tick INSTRUMENT (the locator named instrument: the
+        Viewer's list has its own), close the list. Each action waits for its effect: the list to open (right-click
+        again if not), then to close."""
         import ctypes
 
         from pywinauto.keyboard import send_keys
@@ -207,7 +212,7 @@ class Cortex:
             raise RuntimeError("the column list did not open after 3 right-clicks")
         columns, handle = popup
         self.list_item(columns, LOCATORS["column_all"])
-        self.list_item(columns, LOCATORS["column_instrument"])
+        self.list_item(columns, LOCATORS[instrument])
         for _ in range(3):
             send_keys("{ESC}")
             deadline = time.time() + 2
@@ -270,7 +275,7 @@ class Cortex:
             self.menu(trade, LOCATORS["trade_export_item"])
         with step("6 wait for the Viewer (object_window)"):
             objects = self.window(LOCATORS["object_window"])
-        self.save_instrument(objects, target, trade)
+        self.save_instrument(objects, target, "column_instrument", trade)
 
     def export_file(self, source: Path, target: Path) -> None:
         """--dir: opens source, a whole trade's dat file, in Cortex as a double-click in its folder does, and saves
@@ -281,19 +286,19 @@ class Cortex:
         with step("2 wait for its Viewer (file_viewer_window)"):
             title = LOCATORS["file_viewer_window"].replace("{file}", re.escape(source.name))
             objects = self.window(title, timeout=WAIT["open"])
-        self.save_instrument(objects, target)
+        self.save_instrument(objects, target, "file_column_instrument")
 
-    def save_instrument(self, objects, target: Path, *opened) -> None:
-        """From a Viewer (objects): its {Object ITradeable} saved as target; then closes the View, the Viewer and
-        the windows opened before them (opened)."""
+    def save_instrument(self, objects, target: Path, instrument: str, *opened) -> None:
+        """From a Viewer (objects): its {Object ITradeable} saved as target, its list's INSTRUMENT the locator named
+        instrument; then closes the View, the Viewer and the windows opened before them (opened)."""
         from pywinauto.keyboard import send_keys
 
         with step("6b wait for the Viewer to stop moving, then put it at viewer_rect"):
             self.settle_and_place(objects, LOCATORS["viewer_rect"])
         if LOCATORS["object_header_offset"]:
             # once: All is a toggle, so a second pass would tick every column again
-            with step("7a show the INSTRUMENT column only (object_header_offset, column_all, column_instrument)"):
-                self.show_instrument_only(objects)
+            with step(f"7a show the INSTRUMENT column only (object_header_offset, column_all, {instrument})"):
+                self.show_instrument_only(objects, instrument)
         view = None
         for attempt in range(1, 4):                             # 7 again when no View window opened
             with step(f"7 double-click {{Object ITradeable}}, try {attempt} (object_cell / object_cell_offset)"):
