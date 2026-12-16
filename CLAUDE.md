@@ -118,7 +118,7 @@ a side effect of another change.
 
 ## 7. This repository
 
-- Everything in the repo is written in English. Seven exceptions, on the user's decision, all in Chinese for the team:
+- Everything in the repo is written in English. Eight exceptions, on the user's decision, all in Chinese for the team:
   `docs/demo/oreo-e2e-demo.html` (the demo script), `docs/demo/oreo-ai-workflow.html` (the agent workflow
   explainer; its English counterpart is `docs/ai-workflow.md`), `docs/demo/oreo-sit-seed-demo.html` (the SIT seed
   demo; its English counterpart is `docs/sit-seed.md`), `docs/demo/oreo-kt-deck.html` (the onboarding KT slides
@@ -126,9 +126,10 @@ a side effect of another change.
   counterpart, as Markdown to paste into Confluence one part per page, is `docs/demo/oreo-kt-confluence.md`),
   `docs/demo/oreo-kt-script.md` (the presenter's word-for-word script for those slides, page by page over two days),
   `docs/demo/oreo-ado-test-feature.html` (the ADO testing Feature draft for the test manager: Chinese guidance
-  around the English fields to paste into ADO, the child stories and the coverage) and
+  around the English fields to paste into ADO, the child stories and the coverage),
   `oreo-legacy-tools/HANDOVER.md` (the hand-over of the way from a Sample Trade to a seed case or an E2E product's
-  cases; steps only, linking to the documents that hold the rules).
+  cases; steps only, linking to the documents that hold the rules) and `oreo-legacy-tools/HANDOVER.html` (the same
+  as a page to send; a change to one changes the other).
   The deck is generated: its slides are `docs/demo/kt-deck/` (`deck.json`, `deck.css`, `slides/`, Chinese like the
   deck) and it embeds the script in its notes panel. After changing either, run `python3 docs/demo/kt-deck/build.py`;
   never edit `oreo-kt-deck.html` by hand.

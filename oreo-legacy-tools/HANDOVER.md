@@ -2,7 +2,8 @@
 Hand-over for the team, in Chinese on the user's decision (oreo-e2e's CLAUDE.md, section 7): how a Sample Trade ID
 becomes a SIT seed case or an E2E product's cases, step by step, and the state at the hand-over. Procedure only: the
 rules live in README.md and RULES of legacy_trade_payload.py (this folder), and in oreo-e2e's docs/sit-seed.md,
-docs/test-data.md and skill onboarding-e2e-product. Never a real trade ID, portfolio, address or token here.
+docs/test-data.md and skill onboarding-e2e-product. HANDOVER.html is the same as a page to send: a change to one
+changes the other. Never a real trade ID, portfolio, address or token here.
 -->
 
 # 交接：一个 Sample Trade ID 怎么变成我们的 case

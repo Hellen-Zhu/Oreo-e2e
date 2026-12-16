@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>交接：Sample Trade ID → case</title>
+<style>
+/* The HTML version of HANDOVER.md, to send to the team (Chinese, the user's decision; oreo-e2e's CLAUDE.md,
+   section 7). Same content: a change to one changes the other. Same look as oreo-e2e's docs/demo pages, system fonts
+   only and everything inline: it opens offline, attached to a mail or a chat. Never a real trade ID, portfolio,
+   address or token here. */
+:root {
+  --bg: #f6f7f5;
+  --paper: #ffffff;
+  --ink: #1d2623;
+  --muted: #5b6863;
+  --line: #dde3df;
+  --accent: #0f6b5c;
+  --accent-soft: #e3f0ec;
+  --cue: #8a5a14;
+  --cue-soft: #fbf3e4;
+  --warn: #a3352b;
+  --warn-soft: #fbecea;
+  --code-bg: #eef1ef;
+  --font-display: "Songti SC", "SimSun", "Noto Serif SC", serif;
+  --font-body: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121816; --paper: #18201d; --ink: #e4ebe7; --muted: #9aa8a2; --line: #2b3632;
+    --accent: #5cc3ad; --accent-soft: #1b2e29; --cue: #e3b066; --cue-soft: #2a2317;
+    --warn: #f08a7e; --warn-soft: #2e1c1a; --code-bg: #1f2925;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.8;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1160px; margin: 0 auto; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 48px; padding-block: 40px 80px; }
+nav.rail { position: sticky; top: 24px; align-self: start; font-size: 14px; line-height: 1.5; }
+nav.rail h2 { font-size: 12px; letter-spacing: .12em; color: var(--muted); font-weight: 500; margin: 0 0 12px; }
+nav.rail ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.rail a { display: grid; grid-template-columns: 2.2em 1fr; padding: 6px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+nav.rail a:hover, nav.rail a:focus-visible { background: var(--accent-soft); outline: none; }
+nav.rail .no { color: var(--muted); font-family: var(--font-mono); font-size: 12px; padding-top: 1px; }
+nav.rail .part { font-size: 11px; letter-spacing: .12em; color: var(--muted); padding: 10px 10px 2px; }
+.rail-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+main { min-width: 0; }
+header.cover { padding-bottom: 28px; border-bottom: 1px solid var(--line); }
+.eyebrow { font-size: 13px; letter-spacing: .14em; color: var(--accent); font-weight: 500; }
+h1 { font-family: var(--font-display); font-size: clamp(28px, 4.2vw, 40px); line-height: 1.3; margin: 8px 0 12px; text-wrap: balance; }
+.lede { color: var(--muted); max-width: 42em; margin: 0; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.facts b { color: var(--ink); font-family: var(--font-mono); font-weight: 600; }
+section { padding-block: 34px 8px; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
+section:last-of-type { border-bottom: 0; }
+.sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 8px; }
+.sec-no { font-family: var(--font-mono); color: var(--accent); font-size: 14px; font-weight: 600; }
+h2.sec { font-family: var(--font-display); font-size: 25px; line-height: 1.35; margin: 0; text-wrap: balance; }
+h3.sub { font-size: 17.5px; margin: 26px 0 6px; display: flex; gap: 10px; align-items: baseline; }
+h3.sub .n { font-family: var(--font-mono); color: var(--accent); font-size: 14px; }
+p { margin: 0 0 1em; max-width: 44em; }
+strong { color: var(--accent); }
+ul, ol.steps { max-width: 44em; padding-left: 1.4em; margin: 0 0 1em; }
+li { margin-bottom: .35em; }
+ol.steps > li { margin-bottom: 1em; }
+ol.steps > li::marker { color: var(--accent); font-weight: 700; font-family: var(--font-mono); }
+.pit, .note { padding: 10px 14px; margin: 4px 0 18px; font-size: 15px; line-height: 1.75; border-radius: 0 6px 6px 0; max-width: 46em; }
+.pit { background: var(--warn-soft); border-left: 3px solid var(--warn); }
+.note { background: var(--cue-soft); border-left: 3px solid var(--cue); }
+.pit .tag, .note .tag { font-weight: 700; font-size: 12px; letter-spacing: .1em; margin-right: 8px; }
+.pit .tag { color: var(--warn); }
+.note .tag { color: var(--cue); }
+.codebox { position: relative; margin: 4px 0 20px; max-width: 100%; }
+pre.code { background: var(--code-bg); border-radius: 8px; padding: 14px 16px; padding-right: 64px; overflow-x: auto; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6; margin: 0; }
+pre.code .c { color: var(--muted); }
+.codebox button.copy { position: absolute; top: 8px; right: 8px; font: inherit; font-size: 12px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--muted); cursor: pointer; }
+.codebox button.copy:hover, .codebox button.copy:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre.code code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+.tbl { overflow-x: auto; margin: 4px 0 20px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.6; }
+table.t th, table.t td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-weight: 500; color: var(--muted); font-size: 13px; letter-spacing: .04em; white-space: nowrap; }
+table.t td:first-child { min-width: 7em; color: var(--muted); }
+table.t.ab th:nth-child(2), table.t.ab td:nth-child(2) { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+/* pipeline: one lane per path */
+.pipe { display: grid; gap: 14px; margin: 8px 0 22px; }
+.lane { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.lane .lbl { flex: 0 0 100%; font-size: 12px; letter-spacing: .1em; color: var(--muted); }
+.step { flex: 1 1 140px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font-size: 14px; line-height: 1.5; }
+.step b { display: block; font-size: 14.5px; margin-bottom: 2px; }
+.step small { color: var(--muted); font-size: 12.5px; font-family: var(--font-mono); overflow-wrap: anywhere; }
+.step.key { border-color: var(--accent); background: var(--accent-soft); }
+.arrow { align-self: center; color: var(--muted); font-size: 18px; }
+.status { display: grid; gap: 10px; margin: 4px 0 20px; max-width: 48em; }
+.status .item { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; font-size: 15px; line-height: 1.7; }
+.status .item b { display: block; margin-bottom: 2px; }
+@media (max-width: 1100px) {
+  .lane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .lane .arrow { justify-self: center; transform: rotate(90deg); line-height: 1; }
+}
+@media (max-width: 860px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-block: 24px 60px; }
+  nav.rail { position: static; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+  nav.rail ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media print {
+  nav.rail, .codebox button.copy { display: none; }
+  .wrap { display: block; }
+  section { break-inside: avoid-page; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="rail" aria-label="目录">
+    <h2>目录</h2>
+    <ol>
+      <li><a href="#s0"><span class="no">00</span><span>规则在哪里</span></a></li>
+      <li><a href="#s1"><span class="no">01</span><span>Sample Trade 给的是数据</span></a></li>
+      <li><a href="#s2"><span class="no">02</span><span>准备（一次性）</span></a></li>
+      <li class="part">怎么做</li>
+      <li><a href="#s3"><span class="no">03</span><span>共同步骤：dat + 值</span></a></li>
+      <li><a href="#s4a"><span class="no">04A</span><span>变成 SIT seed case</span></a></li>
+      <li><a href="#s4b"><span class="no">04B</span><span>变成 E2E 产品的 case</span></a></li>
+      <li class="part">之后</li>
+      <li><a href="#s5"><span class="no">05</span><span>让 Claude Code 带着做</span></a></li>
+      <li><a href="#s6"><span class="no">06</span><span>交接时的状态</span></a></li>
+    </ol>
+    <div class="rail-foot">红色框是容易出错的地方。每个命令块右上角可以复制。命令都在公司机器上运行。</div>
+  </nav>
+
+  <main>
+    <header class="cover">
+      <div class="eyebrow">交接 · 2026-12-15</div>
+      <h1>一个 Sample Trade ID 怎么变成我们的 case</h1>
+      <p class="lede">拿到旧系统的一笔 Sample Trade，导出它的 dat、取出它的值，再放进 SIT seed 或者 E2E 的测试数据里。这页只讲步骤和命令；规则（字段怎么映射、文件格式、什么不能提交）在仓库的文档里，见 00。</p>
+      <div class="facts">
+        <span>两条路 <b>seed</b> / <b>E2E</b></span>
+        <span>工具目录 <b>oreo-legacy-tools/</b></span>
+        <span>分支 <b>codex/sit-seed</b></span>
+        <span>同内容 Markdown <b>HANDOVER.md</b></span>
+      </div>
+    </header>
+
+    <section id="s0">
+      <div class="sec-head"><span class="sec-no">00</span><h2 class="sec">规则在哪里</h2></div>
+      <p>这页不重复规则，遇到"为什么这样映射""这个字段从哪来"，去下面这些地方看：</p>
+      <div class="tbl"><table class="t">
+        <thead><tr><th>内容</th><th>在哪里（oreo-e2e 仓库里的路径）</th></tr></thead>
+        <tbody>
+          <tr><td>legacy 工具的用法和映射规则</td><td><code>oreo-legacy-tools/README.md</code>；<code>python legacy_trade_payload.py --rules</code> 打印映射表</td></tr>
+          <tr><td>SIT seed：catalog、case 文件、运行、报告</td><td><code>docs/sit-seed.md</code></td></tr>
+          <tr><td>E2E 测试数据、录制响应、<code>TestDataTool</code> 命令</td><td><code>docs/test-data.md</code></td></tr>
+          <tr><td>E2E 加一个产品的完整流程</td><td><code>.claude/skills/onboarding-e2e-product/SKILL.md</code></td></tr>
+          <tr><td>仓库规则：不能提交什么、怎么选 case 跑</td><td><code>CLAUDE.md</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="s1">
+      <div class="sec-head"><span class="sec-no">01</span><h2 class="sec">先记住：Sample Trade 给的是数据，不是 scenario</h2></div>
+      <p>我们不会为一笔 trade 写一个新的 scenario。Sample Trade 是旧系统里一笔真实的交易，它只提供两样东西：</p>
+      <ul>
+        <li><strong>dat 文件</strong>：从 Cortex 导出的这笔 trade 的 instrument（<code>{Object ITradeable}</code>）；</li>
+        <li><strong>请求的值</strong>：portfolio、方向、premium、marketer、UDF 等，从旧系统的 trade 查询里取出来，映射成 OREO 订单的字段。</li>
+      </ul>
+
+      <div class="pipe" role="img" aria-label="流程：共同步骤之后分成 seed 和 E2E 两条路">
+        <div class="lane">
+          <span class="lbl">共同步骤 · oreo-legacy-tools/</span>
+          <div class="step"><b>写 trades 文件</b><small>&lt;case ID&gt;,&lt;trade ID&gt;</small></div><span class="arrow" aria-hidden="true">→</span>
+          <div class="step"><b>旧系统取数</b><small>legacy_trade_fetch.py</small></div><span class="arrow" aria-hidden="true">→</span>
+          <div class="step"><b>Cortex 导出 dat</b><small>cortex_dat_export.py</small></div><span class="arrow" aria-hidden="true">→</span>
+          <div class="step key"><b>检查 + 生成 payload</b><small>legacy_trade_payload.py</small></div><span class="arrow" aria-hidden="true">→</span>
+          <div class="step"><b>读 report.csv</b><small>有问题先问 MO</small></div>
+        </div>
+        <div class="lane">
+          <span class="lbl">A · SIT seed case · oreo-e2e</span>
+          <div class="step"><b>feature 加一行</b><small>SEED-TRADE-0xx</small></div><span class="arrow" aria-hidden="true">→</span>
+          <div class="step"><b>放 dat</b><small>seed-dats 给出路径</small></div><span class="arrow" aria-hidden="true">→</span>
+          <div class="step"><b>放 case 文件</b><small>seed/cases/</small></div><span class="arrow" aria-hidden="true">→</span>
+          <div class="step key"><b>SeedTest 订单</b><small>SIT 真实交易</small></div><span class="arrow" aria-hidden="true">→</span>
+          <div class="step"><b>seed-report</b><small>给 UAT</small></div>
+        </div>
+        <div class="lane">
+          <span class="lbl">B · E2E 产品 · oreo-e2e</span>
+          <div class="step"><b>放 dat</b><small>data/dat/&lt;C&gt;/&lt;C&gt;.dat</small></div><span class="arrow" aria-hidden="true">→</span>
+          <div class="step"><b>放值</b><small>trade-creation/&lt;c&gt;.json</small></div><span class="arrow" aria-hidden="true">→</span>
+          <div class="step"><b>已注册：重录 / 新产品：onboarding</b><small>ProductDatFiles</small></div><span class="arrow" aria-hidden="true">→</span>
+          <div class="step key"><b>OreoTest 录制</b><small>compact · check</small></div><span class="arrow" aria-hidden="true">→</span>
+          <div class="step"><b>连跑两次通过</b><small>再提交</small></div>
+        </div>
+      </div>
+
+      <p>两样东西放到哪里，取决于这笔 trade 给谁用：</p>
+      <div class="tbl"><table class="t ab">
+        <thead><tr><th></th><th>A. SIT seed case</th><th>B. E2E 产品</th></tr></thead>
+        <tbody>
+          <tr><td>从哪来</td><td>seed Excel 的一行：case ID、composition、product ID、taxonomy、Sample Trade</td><td>为一个产品（composition）选定的一笔 Sample Trade</td></tr>
+          <tr><td>仓库里的 case</td><td><code>seed/features/*.feature</code> 里的一行（<code>SEED-TRADE-0xx</code>）</td><td>不加 scenario：<code>ProductDatFiles</code> 里一个常量，<code>sync-examples</code> 把 <code>&lt;C&gt;</code> 写进它支持的每个 <code>@capability#</code> Outline 的 <code>Examples</code>，<code>TC-...-&lt;C&gt;-API-001</code> 这些 case 就有了</td></tr>
+          <tr><td>trades 文件的一行</td><td><code>&lt;case ID&gt;,&lt;trade ID&gt;</code>（<code>trades.txt</code>）</td><td><code>E2E-&lt;C&gt;,&lt;trade ID&gt;</code>（<code>single.txt</code>）</td></tr>
+          <tr><td>dat 放到</td><td><code>src/test/resources/seed/dat/&lt;C&gt;/</code>（具体文件名看 <code>seed-dats</code>）</td><td><code>src/test/resources/data/dat/&lt;C&gt;/&lt;C&gt;.dat</code></td></tr>
+          <tr><td>值放到</td><td><code>src/test/resources/seed/cases/&lt;case ID&gt;.json</code>（git-ignored）</td><td><code>src/test/resources/data/setup/trade-creation/&lt;c&gt;.json</code>（只在公司副本提交）</td></tr>
+          <tr><td>怎么跑</td><td><code>SeedTest</code>：在 SIT 订真实交易给 UAT 用，不是测试</td><td><code>OreoTest</code>：回归测试；新 case 第一次跑会录制 expected 并失败一次</td></tr>
+        </tbody>
+      </table></div>
+      <p>seed 和 E2E 的数据互不读取：改一边不会影响另一边。</p>
+    </section>
+
+    <section id="s2">
+      <div class="sec-head"><span class="sec-no">02</span><h2 class="sec">准备（公司机器，一次性）</h2></div>
+      <ul>
+        <li>Python 3。导出 dat 要在装了 Cortex 的 Windows 机器上，并且 <code>pip install pywinauto</code>。</li>
+        <li><code>oreo-legacy-tools/</code> 就在 oreo-e2e 的 checkout 里；拷到别处用时，加 <code>--e2e &lt;checkout&gt;</code> 指回去。</li>
+        <li><code>legacy-fetch.local.properties</code>：第一次跑 <code>legacy_trade_fetch.py</code> 会从 <code>.example</code> 复制出来。填旧系统 blotter 一次查询的 URL、<code>accesstoken</code>、<code>x-csrf-token</code>（浏览器 DevTools → Network 里看）。token 过期了只改这个文件。</li>
+        <li><code>tradesQuery.json</code>：同一次查询的 <code>tradesQuery</code> 表单字段的 JSON（DevTools → Network → Payload），放在脚本旁边。</li>
+        <li>seed Excel：要有 <code>Oreo port</code> 列的那个 sheet，用来把旧系统的 portfolio 映射成 OREO 的（<code>--portfolios</code>）。</li>
+      </ul>
+      <div class="pit"><span class="tag">不能提交</span>上面这些文件，以及工具写出来的所有东西（response、payload、report、case 文件、dat），都是真实数据。<code>.gitignore</code> 已经挡住了它们：<strong>永远不要提交</strong>，也不要贴到聊天、文档或 ticket 里。</div>
+    </section>
+
+    <section id="s3">
+      <div class="sec-head"><span class="sec-no">03</span><h2 class="sec">共同步骤：trade ID → dat + 值</h2></div>
+      <p>都在 <code>oreo-legacy-tools/</code> 目录里运行。</p>
+
+      <h3 class="sub"><span class="n">3.1</span>写 trades 文件</h3>
+      <p>一行一笔 trade，前面写 case ID，<code>#</code> 开头是注释：</p>
+      <div class="codebox"><pre class="code"><code>SEED-TRADE-0xx,&lt;trade ID&gt;     <span class="c"># seed case, in trades.txt</span>
+E2E-FX_TRF,&lt;trade ID&gt;         <span class="c"># E2E product, in single.txt (copied from single.txt.example)</span></code></pre></div>
+      <ul>
+        <li>几个 case 共用一笔 Sample Trade：每个 case 写一行。</li>
+        <li>单腿 trade 和 back-to-back trade 分开放：单腿的（E2E 产品基本都是）放 <code>single.txt</code>，取数时加 <code>--single</code>；back-to-back 的放 <code>trades.txt</code> 或 <code>btb.txt</code>。</li>
+        <li>要 book hold 的 seed case 单独放一个 <code>hold.txt</code>（见 3.4）。</li>
+      </ul>
+
+      <h3 class="sub"><span class="n">3.2</span>从旧系统取 trade</h3>
+      <div class="codebox"><pre class="code"><code>python legacy_trade_fetch.py --template tradesQuery.json --file trades.txt
+python legacy_trade_fetch.py --template tradesQuery.json --single --file single.txt</code></pre></div>
+      <p>结果写在 <code>seed-response/</code>。back-to-back 的 trade 会再按 <code>packageId</code> 查一次整个 package，并把 package ID 写回 trades 文件里那一行的后面。</p>
+      <div class="note"><span class="tag">顺序</span>先取数、再导出 dat：取数写回的 package ID，导出时会一起导出 package 的 dat。</div>
+
+      <h3 class="sub"><span class="n">3.3</span>从 Cortex 导出 dat</h3>
+      <div class="codebox"><pre class="code"><code>python cortex_dat_export.py --file trades.txt</code></pre></div>
+      <p>每笔 trade 导出成 <code>~/Downloads/seed-dats/&lt;trade ID&gt;.dat</code>（<code>--out</code> 可以换目录），日志在 <code>export-log.csv</code>。第一次用，或者 Cortex 界面变了：先用 <code>--inspect</code> 和 <code>--where</code> 校准脚本顶部的 <code>LOCATORS</code>（README，"Dat files from Cortex"）。</p>
+      <p>如果手上已经有一个文件夹的<strong>整笔 trade</strong> 的 dat（双击打开显示 "Viewer - xxx.dat"），要转成 instrument 的 dat：</p>
+      <div class="codebox"><pre class="code"><code>python cortex_dat_export.py --dir &lt;that folder&gt; --out &lt;another folder&gt;</code></pre></div>
+
+      <h3 class="sub"><span class="n">3.4</span>先检查，再生成 payload</h3>
+      <div class="codebox"><pre class="code"><code>python legacy_trade_payload.py --check --file trades.txt
+python legacy_trade_payload.py --portfolios &lt;seed Excel&gt; --file trades.txt
+python legacy_trade_payload.py --portfolios &lt;seed Excel&gt; --file single.txt
+python legacy_trade_payload.py --portfolios &lt;seed Excel&gt; --file hold.txt --book-hold</code></pre></div>
+      <ul>
+        <li><code>--check</code> 打印旧系统 trade 里新出现的缺口（<code>legacy_known_gaps.json</code> 以外的）。缺口要问 MO 或业务。</li>
+        <li>生成后会得到三类文件：<code>seed-payloads/</code>（每个 case 的 payload，和给 MO 的 <code>report.csv</code>）；<code>seed-cases/&lt;case ID&gt;.json</code>（seed case 文件）；<code>e2e-products/trade-creation/&lt;c&gt;.json</code>（E2E 产品文件）。</li>
+        <li><code>--book-hold</code> 只给 hold case 用：这次写出的每个 case 文件都带 <code>basic.bookHold: true</code>。同一批 case 不带这个参数再跑一次，会把它去掉。</li>
+      </ul>
+      <div class="pit"><span class="tag">别为了不报错而加</span>只有 MO 或业务说"这是预期的"，才把缺口加进 <code>legacy_known_gaps.json</code>，并写上原因。</div>
+
+      <h3 class="sub"><span class="n">3.5</span>读 <code>seed-payloads/report.csv</code></h3>
+      <p>按这个顺序看（skill <code>generating-seed-legacy-payloads</code>，第 3 节）：</p>
+      <ol class="steps">
+        <li><code>error</code>：整笔 trade 被跳过了，一般是要重新取数。</li>
+        <li><code>invalid</code> 和 <code>missing</code>，特别是 portfolio：Excel 里映射不到的 portfolio，在 case 文件里是 <code>null</code>，seed 会拒绝订这个 case。在 Excel 里补上映射，或者直接改 <code>seed-cases/&lt;case ID&gt;.json</code>，再重跑。</li>
+        <li><code>productId</code> 那一行：旧 trade 的 <code>productId</code> / <code>tradeType</code> 和 case 的 product ID / composition 对不上，说明 Excel 里的 Sample Trade 或者 case 本身有问题。<strong>停下来问，不要继续。</strong></li>
+        <li><code>warning</code>：发的是默认值，但旧 trade 里有一个类似的字段，需要人来判断是不是同一个。</li>
+        <li><code>to confirm</code> 和 <code>open</code>：整理给 MO。不要凭猜测把它们改成规则。</li>
+      </ol>
+      <p>终端里打印的 <code>moved</code>（2026-09-01 之后的交易日期被挪到 2026-08-30）和日期相关的 <code>warning</code> 也要看。手工改的值写在 <code>seed-cases/</code> 的文件里，下次重跑会保留。</p>
+    </section>
+
+    <section id="s4a">
+      <div class="sec-head"><span class="sec-no">04A</span><h2 class="sec">变成 SIT seed case</h2></div>
+      <p>在 oreo-e2e 根目录，公司副本上：</p>
+      <ol class="steps">
+        <li><strong>新 case 先加一行。</strong> Excel 里新的一行，在 <code>seed/features/seed_new_trades.feature</code> 加一行，case ID 接着最后一个编号往下排。composition 是新的，先在 <code>seed/catalog.json</code> 的 <code>itradeableTypes</code> 加上它的 Itradeable Type。dat 文件名不是默认的，或者某个 case 要用自己的 dat，按 <code>docs/sit-seed.md</code> 的 "Bookings and catalog" 加 <code>trades</code> 或 <code>cases</code> 条目。事件 case（<code>SEED-EVENT-0xx</code>）的行在 <code>seed_lifecycle_events.feature</code>，可以没有自己的 case 文件。
+          <div class="pit"><span class="tag">不要重新编号</span>UAT 按 case ID 认 case。</div>
+        </li>
+        <li><strong>放 dat。</strong> 先查每个 case 订哪个 dat 文件：
+          <div class="codebox"><pre class="code"><code>mvn -Ptest-data process-test-classes -DskipTests "-Dexec.args=seed-dats"</code></pre></div>
+          把 <code>&lt;trade ID&gt;.dat</code> 复制到 <code>target/seed/seed-dats.csv</code> 里这个 case 的 <code>datFile</code> 路径，再跑一次，状态应该是 <code>ok</code>。注意：两个 case 的 composition 和 product ID 都一样时，默认共用一个 dat（状态 <code>shared</code>）。</li>
+        <li><strong>放 case 文件。</strong> 把 <code>seed-cases/&lt;case ID&gt;.json</code> 复制到 <code>src/test/resources/seed/cases/</code>（payload 脚本最后一行会打印这个目录）。trade 和 step-in case 没有这个文件，或者文件里没有 portfolio 和 risk portfolio，就不会订。</li>
+        <li><strong>离线看一下会发什么：</strong>
+          <div class="codebox"><pre class="code"><code>mvn -Ptest-data process-test-classes -DskipTests "-Dexec.args=seed-payload SEED-TRADE-0xx"</code></pre></div></li>
+        <li><strong>订单。会订真实交易，范围越小越好：</strong>
+          <div class="codebox"><pre class="code"><code>mvn -B test -Dtest=SeedTest "-Dcucumber.options=--name ^\[SEED-TRADE-0xx\].*$"</code></pre></div></li>
+        <li><strong>出报告：</strong> 生成 <code>target/seed/seed-report-&lt;run&gt;.csv</code> 和 <code>.html</code>，给 UAT；<code>report.csv</code> 给 MO。失败的 case 用 <code>--name</code> 重跑，再用 <code>seed-report &lt;第一次的 run ID&gt;..</code> 合并报告。
+          <div class="codebox"><pre class="code"><code>mvn -Ptest-data process-test-classes "-Dexec.args=seed-report"</code></pre></div></li>
+      </ol>
+    </section>
+
+    <section id="s4b">
+      <div class="sec-head"><span class="sec-no">04B</span><h2 class="sec">变成 E2E 产品的 case</h2></div>
+      <ol class="steps">
+        <li><strong>放 dat：</strong> Sample Trade 的 dat 复制成 <code>src/test/resources/data/dat/&lt;C&gt;/&lt;C&gt;.dat</code>。只在公司副本上放，公开副本里是一行占位符。</li>
+        <li><strong>放值：</strong> 把 <code>e2e-products/trade-creation/&lt;c&gt;.json</code> 复制到 <code>src/test/resources/data/setup/trade-creation/</code>，只在公司副本提交。这个文件的 <code>traderComments</code> 是 <code>Sample Trade &lt;trade ID&gt;</code>，没有 <code>productId</code>（由 step 设置）。</li>
+        <li><strong>产品已经注册</strong>（<code>ProductDatFiles</code> 里已有这个 composition）：值变了，它录制好的响应也会变（响应里回显的 trade 字段在 <code>data/api/expected/_shared/basic/&lt;C&gt;.json</code>）。按 <code>docs/test-data.md</code> 的 "Maintenance" 表里 "A field of one product's trade body" 那一行，用 <code>OREO_EXPECTED=update</code> 重录这个产品的 API case（"Updating a recorded response"，共享部分变了看 "Updating a shared part"），然后 <code>check</code>、看 <code>git diff</code>，最后不带 update 再跑一次，必须通过。重录范围和 compact 的方式容易选错，最好让 agent 用 skill <code>maintaining-e2e-test-data</code> 带着做。</li>
+        <li><strong>新产品：</strong> 按 skill <code>onboarding-e2e-product</code> 做：
+          <ul>
+            <li><code>ProductDatFiles</code> 加一个常量（默认支持所有 capability），<code>setup/trade-create.json</code> 加一行 entry；</li>
+            <li><code>sync-examples</code> 写 <code>Examples</code>；</li>
+            <li><strong>和 QA 逐个 capability 确认支持还是不支持</strong>；</li>
+            <li>第一次跑会录制，每个新 case 失败一次；<code>suggest &lt;event&gt; --write</code> 加动态字段规则；然后 <code>compact</code>、<code>check</code>；</li>
+            <li>连续跑两次都通过，才提交。</li>
+          </ul></li>
+      </ol>
+      <div class="codebox"><pre class="code"><code>mvn -Ptest-data process-test-classes "-Dexec.args=case TC-TRADE-CREATION-&lt;C&gt;-API-001"
+mvn -B test -Dtest=OreoTest "-Dcucumber.options=--name ^\[TC-TRADE-CREATION-&lt;C&gt;-API-\d+\].*$"
+mvn -Ptest-data process-test-classes</code></pre></div>
+      <div class="pit"><span class="tag">跑 0 个不等于通过</span><code>OreoTest</code> 固定带 tag <code>not @wip</code> 和 <code>@ADO#trade_creation</code>，命令行的 <code>--name</code> 会和它们叠加，所以默认只跑得到 trade creation 的 case。要跑别的 feature，需要改 <code>OreoTest</code> 的 tags（<code>docs/standards/bdd-feature-implementation-standards.md</code>）。</div>
+    </section>
+
+    <section id="s5">
+      <div class="sec-head"><span class="sec-no">05</span><h2 class="sec">让 Claude Code 带着做</h2></div>
+      <p>这些流程仓库里都写成了 skill，用自然语言说就行：</p>
+      <div class="tbl"><table class="t">
+        <thead><tr><th>想做的事</th><th>在哪个目录开 Claude Code</th><th>可以这样说</th></tr></thead>
+        <tbody>
+          <tr><td>从 response 生成 payload，读 report</td><td><code>oreo-legacy-tools/</code></td><td>"根据 trades.txt 生成 payload，帮我看 report"</td></tr>
+          <tr><td>加一个 E2E 产品</td><td>oreo-e2e 根目录</td><td>"add product FX_XXX to the E2E project, here is its dat file"</td></tr>
+          <tr><td>重录、compact、检查数据</td><td>oreo-e2e 根目录</td><td>"the trade-creation file of FX_TRF changed, re-record its cases"</td></tr>
+        </tbody>
+      </table></div>
+      <p>agent 在公开副本上跑不了 Maven 和 Cortex，也连不到旧系统：它会给出命令，由你在公司机器上执行。</p>
+    </section>
+
+    <section id="s6">
+      <div class="sec-head"><span class="sec-no">06</span><h2 class="sec">交接时的状态（2026-12-15）</h2></div>
+      <div class="status">
+        <div class="item"><b>分支</b>所有改动在分支 <code>codex/sit-seed</code> 上，已经推送，<strong>还没合进 <code>main</code></strong>。</div>
+        <div class="item"><b>Cortex <code>--dir</code> 还没验证</b>还没在真实 Cortex 上跑过。文件 Viewer 的列清单里，INSTRUMENT 的位置 <code>file_column_instrument = (211, 392)</code> 还要验证。如果没勾上：用 <code>--where</code> 对准勾选框重新量（x 大概和 TDS 的 22 一样），并且用第一行 <code>in '&lt;列清单&gt;'</code> 的数字。</div>
+        <div class="item"><b>还缺 7 个事件的 request</b>公开副本只有 allocation-full、termination 和 amendment 三个事件的 request。下面 7 个要在公司副本上写成 <code>seed/setup/seed-&lt;event&gt;-request.json</code>：withdrawal、remaining-party-full、remaining-party-partial、step-out-full、step-out-partial、partial-termination、portfolio-reassignment。可以像 allocation 和 termination 那样从 E2E 的事件数据复制，也可以在页面上操作一次，从 DevTools 里拿 request。</div>
+        <div class="item"><b>其他未决项</b>都在原文档的 "Open" 里：seed 的（Excel 第 39–41 行、从订单页面订的 <code>TODO</code> test ID、几个待确认的事件对应关系）看 <code>docs/sit-seed.md</code>；要 MO 确认的字段映射看 <code>oreo-legacy-tools/README.md</code>。</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+// a copy button on each command block: its text as typed, without the page's markup
+(function () {
+  document.querySelectorAll('pre.code').forEach(function (pre) {
+    var box = pre.parentElement;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy';
+    btn.textContent = '复制';
+    btn.setAttribute('aria-label', '复制命令');
+    btn.addEventListener('click', function () {
+      var text = pre.innerText.replace(/\s+$/, '');
+      function done(ok) {
+        btn.textContent = ok ? '已复制' : '复制失败';
+        setTimeout(function () { btn.textContent = '复制'; }, 1500);
+      }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        done(ok);
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      } else {
+        fallback();
+      }
+    });
+    box.appendChild(btn);
+  });
+})();
+</script>
+</body>
+</html>
