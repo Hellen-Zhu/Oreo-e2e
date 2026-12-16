@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>年末 1-1 谈话稿</title>
+<style>
+  @page { size: A4; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 9.2pt; line-height: 1.38; color: #1f2328;
+    max-width: 190mm; margin: 0 auto; padding: 0 4px;
+  }
+  header { display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 2px solid #1f2328; padding-bottom: 3px; margin-bottom: 6px; }
+  h1 { font-size: 15pt; margin: 0; }
+  .goal { font-size: 9.6pt; color: #444; }
+  .goal b { color: #b4232a; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  section { margin-bottom: 6px; break-inside: avoid; }
+  h2 { font-size: 10.4pt; margin: 0 0 2px; padding: 1px 5px; background: #eef1f4; border-left: 3px solid #1f2328; }
+  h2 .t { float: right; font-weight: normal; color: #666; font-size: 8.8pt; }
+  p, ul, ol { margin: 2px 0; }
+  ul, ol { padding-left: 15px; }
+  li { margin: 1px 0; }
+  .say { border-left: 2px solid #9aa4ae; padding-left: 6px; color: #333; margin: 3px 0; }
+  .key { color: #b4232a; font-weight: 600; }
+  .blank { display: inline-block; min-width: 34px; border-bottom: 1px solid #555; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.5pt; margin-top: 2px; }
+  td { border-top: 1px solid #d6dbe0; padding: 1px 3px; vertical-align: top; }
+  td:first-child { white-space: nowrap; color: #555; width: 1%; }
+  .box { border: 1px dashed #888; padding: 3px 6px; margin-top: 2px; }
+  .dont li::marker { content: "✕ "; color: #b4232a; }
+  .do li::marker { content: "✓ "; color: #1a7f37; }
+  .small { font-size: 8.8pt; color: #555; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>年末 1-1 谈话稿</h1>
+  <div class="goal">目标：<b>先对齐位置，再明确角色</b>　① Title 纠正 → ② 协调职责 + 公开授权 → ③ Lead 名分（长期）</div>
+</header>
+
+<div class="cols">
+<div>
+
+<section>
+  <h2>谈之前</h2>
+  <ul>
+    <li><b>查 title</b>：何时变的？只变 title 还是 grade 也变了（对比 offer / 合同 / 工资单）？有没有通知？</li>
+    <li><b>问 HR</b>（中性）：“系统里我的 title 显示 SE，offer 是 Senior，想确认是调整还是数据问题？”</li>
+    <li><b>问开发</b>：OREO ↔ Stella 怎么通信（REST / MQ）？ACK 怎么回到 OREO？</li>
+    <li><b>联调</b>：发测试计划和分工给团队，抄送老大。</li>
+    <li>约时间：30 分钟，两个时段，写明议题；年底评估前。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>1 开场 <span class="t">2 分钟</span></h2>
+  <p class="say">谢谢你抽时间。今天想聊几块：今年做了什么、也想听听你对我的建议，然后是我和团队的一些情况、明年我想多承担一些。</p>
+</section>
+
+<section>
+  <h2>2 今年总结 <span class="t">8 分钟</span></h2>
+  <p class="say">今年我主要在<span class="key">为上线做测试准备</span>：回归、性能、测试数据三块基础都已经有了。</p>
+  <ol>
+    <li><b>E2E 自动化框架</b>：17 个生命周期事件 · 19 个产品 · 80+ 用例 · API + UI。产品模板化，新产品快速接入；AI 辅助从需求到执行。上线时回归现成，也是新人上手的基础（KT 材料）。发现缺陷 <span class="blank"></span> 个，例：<span class="blank" style="min-width:70px"></span></li>
+    <li><b>性能测试框架</b>：工具 <span class="blank"></span>，覆盖 <span class="blank" style="min-width:60px"></span>。上线前有性能基线 / 发现 <span class="blank" style="min-width:50px"></span></li>
+    <li><b>SIT seed</b>：UAT 缺真实交易数据。复用 E2E，<span class="blank"></span> 天集成，UAT 直接可用 → <span class="key">证明框架可扩展</span>。</li>
+  </ol>
+</section>
+
+<section>
+  <h2>3 听他的反馈 <span class="t">5–8 分钟</span></h2>
+  <p class="say">这是我自己看到的。我也很想听听你的看法：你觉得我今年哪些做得好，哪些地方你希望我改进？</p>
+  <p><span class="key">→ 多听少说，记下来，不解释、不辩解。</span>说一句“谢谢，这个对我很有用”。</p>
+  <table>
+    <tr><td>说优点</td><td>追问：“哪件事你印象最深？”（可作为后面诉求的依据）</td></tr>
+    <tr><td>说要改进</td><td>问例子和标准：“能举个例子吗？你觉得做到什么样算好？”</td></tr>
+    <tr><td>说都挺好</td><td>换问法：“如果明年只改进一件事，你希望是什么？”</td></tr>
+  </table>
+  <p class="small">他的反馈决定后面怎么谈：提到协调、带人 → 顺着引出职责；提到不足 → 把改进放进明年的计划。</p>
+</section>
+
+<section>
+  <h2>4 Title <span class="t">5–10 分钟</span></h2>
+  <p><b>HR 已确认是数据错误：</b></p>
+  <p class="say">系统里我的 title 变成了 SE，HR 说是数据问题，麻烦你帮忙推一下，年底评估前改回来。</p>
+  <p><b>原因不明 / grade 也变了：</b></p>
+  <p class="say">我最近才注意到 title 从 Senior 变成了 SE，另外两位都是 Senior。我没收到通知，想了解一下原因？</p>
+  <p class="key">→ 问完停下来，让他先说。</p>
+  <table>
+    <tr><td>系统问题</td><td>“麻烦帮我跟 HR 改回来，年底前能处理吗？”</td></tr>
+    <tr><td>体系换算</td><td>“我们三个做的事差不多，我还在做协调，能不能帮我争取对齐？”</td></tr>
+    <tr><td>有意调整</td><td>问：基于什么考虑？为什么没提前沟通？做到什么、什么时候回到 Senior？说影响：协调工作的分量。</td></tr>
+  </table>
+</section>
+
+</div>
+<div>
+
+<section>
+  <h2>5 团队现状 <span class="t">5 分钟</span></h2>
+  <p class="say">QA 三个人背景差别比较大。没人统一协调，容易重复或漏测、自动化标准不统一，你也要一个个去问进度。接下来离上线越来越近，Stella 异步的 mock 方案、上线前回归、UAT 支持，都需要统筹。</p>
+  <p class="say"><span class="key">上线质量标准</span>想和你对齐一下：回归全部通过、几级以上缺陷不能未关闭、性能达到什么基线。定下来后测试按它规划和汇报。</p>
+  <p class="small">Stella mock 只带一句：“我这周先和开发确认方案，再单独约你过一下。”不展开。</p>
+</section>
+
+<section>
+  <h2>6 协调职责 <span class="t">10 分钟</span></h2>
+  <p class="say">这次下游联调，感觉你是希望我牵头分任务。你希望我负责到什么程度？我能不能直接定分工、定优先级、对质量结果负责？</p>
+  <p class="say">明年 QA 这块，我希望承担测试负责人的职责：测试策略和计划、任务分配、自动化标准、带新人、定期向你同步质量。可以先拿联调做试点，<span class="key">三个月后</span>你看效果再定。</p>
+  <p class="say"><span class="key">单点风险</span>：几个框架基本都只有我在维护。明年我想让大家参与：一位接一部分自动化，一位负责业务场景设计和 UAT 支持；我带上手、定统一标准。</p>
+  <p class="small">说同事只说分工，不评价能力。</p>
+  <p class="say"><span class="key">如果你认可，能不能在团队里说一下？</span>这样我分任务时大家都清楚。</p>
+  <table>
+    <tr><td>同意</td><td>落实：什么时候跟团队说 · 职责边界 · 多久汇报一次</td></tr>
+    <tr><td>再看看</td><td>“我需要做到什么、什么时候，你会考虑让我承担？”</td></tr>
+    <tr><td>Title 定不了</td><td>“Title 以后再说，我更需要职责明确，你在团队里说一下就行。”</td></tr>
+    <tr><td>提到同事</td><td>“我很愿意和她一起把团队带起来，只是需要有一个人对整体结果负责。”</td></tr>
+    <tr><td>已经在做了</td><td>“对，所以更希望明确下来，做起来更顺，出了问题也有人负责。”</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>7 期望与发展 <span class="t">5 分钟</span></h2>
+  <p class="say">你对这个角色的期望是什么？明年用什么来衡量我做得好不好？</p>
+  <p class="say"><span class="key">需要你支持</span>：Stella mock 要开发排时间配合；QA 能更早参与需求评审的话，上线前压力会小很多。</p>
+  <p class="small">再聊个人长期方向；最后复述一遍结论。</p>
+</section>
+
+<section>
+  <h2>谈之后（当天发）</h2>
+  <div class="box">谢谢今天的时间，确认一下：① Title 你帮忙跟 HR 确认，预计 <span class="blank"></span> 前有结果；② QA 协调由我负责，先从联调开始，你会在 <span class="blank"></span> 跟团队同步；③ <span class="blank"></span> 月我们回顾一次。有理解不对的随时告诉我。</div>
+</section>
+
+<section>
+  <h2>提醒自己</h2>
+  <div class="cols" style="gap:0 8px">
+    <ul class="do">
+      <li>先讲贡献，再讲诉求</li>
+      <li>诉求都说对团队的好处</li>
+      <li>问完就停，听他说</li>
+      <li>每个议题要一个下一步</li>
+    </ul>
+    <ul class="dont">
+      <li>拿年限当主要理由</li>
+      <li>和同事比较或评价</li>
+      <li>带情绪质问 title</li>
+      <li>过分谦虚、打包要求</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+</div>
+
+</body>
+</html>
