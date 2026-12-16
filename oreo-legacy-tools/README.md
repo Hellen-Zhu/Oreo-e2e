@@ -10,7 +10,7 @@ Cortex export also needs `pywinauto`).
 
 | What | Where |
 |---|---|
-| Export dat files from Cortex by trade ID (Windows, pywinauto) | `cortex_dat_export.py` |
+| Export dat files from Cortex by trade ID, or a folder's dat files as their instruments (Windows, pywinauto) | `cortex_dat_export.py` |
 | Fetch the Sample Trades by trade ID from the old system's trade query, a back-to-back trade's package too (not a single trade's, `--single`) | `legacy_trade_fetch.py` → `seed-response/` |
 | The fetched trades as the cases' request values, a payload per case, a report for MO and each case's own file or E2E product's file; its `RULES` map each request field to the old system's (offline) | `legacy_trade_payload.py` → `seed-payloads/` |
 | The gaps its `--check` expects in the old system's trades, each with its why (committed) | `legacy_known_gaps.json` |
@@ -48,6 +48,20 @@ The Cortex controls in `LOCATORS` (top of the script) were read from a screen re
 writes each window's control tree to `<out>/inspect-<n>.txt`), with a trade's View window open, and adjust them to
 the names it prints. A cell without a name is clicked at an offset: `--where` prints the mouse position in the
 window under it for the `*_offset` locators. A failure names its step and locator.
+
+A folder of whole trades' dat files (each opened in Cortex shows the trade's Viewer, "Viewer - <name>.dat") becomes
+their instruments' dat files with `--dir`: for each `<name>.dat` of the folder, the script opens it as a double-click
+does, double-clicks its `{Object ITradeable}` ("View", the same steps and `LOCATORS` as above from the Viewer on) and
+saves it, Export > Save As..., as `<out>/<name>.dat`, the same name in another folder (`--out`; `<folder>/instrument`
+by default, never the folder itself, whose files it would overwrite). No TDS Browser is needed:
+
+```
+python cortex_dat_export.py --dir <folder> --out <another folder>
+```
+
+Only the folder's own `.dat` files are opened, by name, not its subfolders'; a file already in `--out` is kept
+unless `--force`, and the log is `<out>/export-log.csv` as above. The Viewer of a file is found by its title
+(`file_viewer_window`), within 60 s (`WAIT["open"]`: the first file starts Cortex).
 
 Copy each `<trade ID>.dat` to its case's dat path in oreo-e2e (`datFile` of its `seed-dats.csv`). A real dat file is
 company data: it stays on the company copy and is never committed.

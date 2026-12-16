@@ -1,4 +1,5 @@
-"""Export dat files from Cortex by trade ID (README.md, "Dat files from Cortex").
+"""Export dat files from Cortex by trade ID, or a folder's dat files as their instruments (README.md, "Dat files from
+Cortex").
 
 For each trade ID given, the script does in Cortex what is done by hand:
 
@@ -6,6 +7,11 @@ For each trade ID given, the script does in Cortex what is done by hand:
   2. Double-click the trade's INSTRUMENT: the "Trade <trade ID>_1" window. Its Export > View: "Viewer - {value}".
   3. Double-click the Viewer's {Object ITradeable}: the "View" window.
   4. View's Export > Save As..., "Cortex object file (*.dat)": <out>/<trade ID>.dat.
+
+With --dir <folder> instead, for each <name>.dat of the folder (a whole trade's Cortex file):
+
+  1. Open it, as a double-click in the folder does: the "Viewer - <name>.dat" window.
+  2. Then 3 and 4 above: its {Object ITradeable} saved as <out>/<name>.dat, the same name in another folder.
 
 The files stay outside oreo-e2e (--out); copy each into the seed case's dat path yourself (its seed-dats lists them).
 
@@ -16,6 +22,7 @@ Windows only, on the machine where Cortex runs, with the TDS Browser open:
     python scripts/cortex_dat_export.py <trade ID> <trade ID> ...
     python scripts/cortex_dat_export.py --file trades.txt  # one trade ID per line (or comma-separated), # comments;
                                                            # a seed case ID before a trade ID is skipped
+    python scripts/cortex_dat_export.py --dir <folder> --out <another folder>   # no TDS Browser needed
 
 The controls of Cortex were read from a screen recording, not from the application: run --inspect once and adjust
 LOCATORS below to the names it prints. Keep the mouse and keyboard still while it runs; Ctrl+C stops it between trades.
@@ -25,6 +32,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import csv
+import os
 import re
 import sys
 import time
@@ -49,6 +57,7 @@ LOCATORS = {
     # Down presses select it when the menu is not a UI Automation element.
     "trade_export_item": (r"^View", 5),
     "object_window": r"^Viewer - .*",                   # "Viewer - {value} <build> VS2022 ...": Import / Export / Link
+    "file_viewer_window": r"^Viewer - {file}",          # --dir: the Viewer of a dat file opened, "Viewer - <name>.dat"
     # The Viewer shows many columns; INSTRUMENT is far right. Right-click a column header, untick All, tick
     # INSTRUMENT: the Viewer then shows INSTRUMENT only, {Object ITradeable} in its first cell. Offsets are from the
     # Viewer's top left, but an item of the column list is at its offset from the list (--where's first line), else
@@ -68,17 +77,17 @@ LOCATORS = {
     "save_dialog": r"Save As",
     "confirm_dialog": r"Confirm Save As",
 }
-WAIT = {"load": 30, "window": 15, "viewer_ready": 20, "save": 15, "between": 0.5}
+WAIT = {"load": 30, "window": 15, "open": 60, "viewer_ready": 20, "save": 15, "between": 0.5}
 
 
 # ── Cortex ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 class Cortex:
-    def __init__(self) -> None:
+    def __init__(self, tds: bool = True) -> None:
         from pywinauto import Desktop
 
         self.desktop = Desktop(backend=LOCATORS["backend"])
-        self.tds = self.window(LOCATORS["tds_window"])
+        self.tds = self.window(LOCATORS["tds_window"]) if tds else None     # --dir opens files: no TDS Browser
         self.close_all(*LOCATORS["close_first"])
 
     def window(self, title_re: str, timeout: float = WAIT["window"]):
@@ -261,6 +270,23 @@ class Cortex:
             self.menu(trade, LOCATORS["trade_export_item"])
         with step("6 wait for the Viewer (object_window)"):
             objects = self.window(LOCATORS["object_window"])
+        self.save_instrument(objects, target, trade)
+
+    def export_file(self, source: Path, target: Path) -> None:
+        """--dir: opens source, a whole trade's dat file, in Cortex as a double-click in its folder does, and saves
+        its instrument as target, the steps of export() from its Viewer on."""
+        self.close_all(*LOCATORS["close_first"])
+        with step("1 open the dat file, as a double-click in its folder does (Windows opens it in Cortex)"):
+            os.startfile(str(source))
+        with step("2 wait for its Viewer (file_viewer_window)"):
+            title = LOCATORS["file_viewer_window"].replace("{file}", re.escape(source.name))
+            objects = self.window(title, timeout=WAIT["open"])
+        self.save_instrument(objects, target)
+
+    def save_instrument(self, objects, target: Path, *opened) -> None:
+        """From a Viewer (objects): its {Object ITradeable} saved as target; then closes the View, the Viewer and
+        the windows opened before them (opened)."""
+        from pywinauto.keyboard import send_keys
 
         with step("6b wait for the Viewer to stop moving, then put it at viewer_rect"):
             self.settle_and_place(objects, LOCATORS["viewer_rect"])
@@ -315,7 +341,7 @@ class Cortex:
                     raise RuntimeError(f"{target} was not written")
                 time.sleep(0.3)
 
-        for w in (view, objects, trade):                         # back to the TDS Browser for the next trade
+        for w in (view, objects, *opened):                       # back to where the next one starts
             try:
                 w.close()
             except Exception:
@@ -398,53 +424,69 @@ def main() -> int:
     p.add_argument("--file", type=Path,
                    help="a list of trade IDs: one per line or comma-separated, or <case ID>,<trade ID> lines;"
                         " # starts a comment")
-    p.add_argument("--out", type=Path, default=Path.home() / "Downloads" / "seed-dats",
-                   help="where <trade ID>.dat files are exported (outside oreo-e2e)")
-    p.add_argument("--force", action="store_true", help="export again when <trade ID>.dat already exists")
+    p.add_argument("--dir", type=Path,
+                   help="instead of trade IDs, a folder of dat files: each <name>.dat opened in Cortex, its"
+                        " {Object ITradeable} saved as <out>/<name>.dat")
+    p.add_argument("--out", type=Path,
+                   help="where the dat files are exported (outside oreo-e2e; default ~/Downloads/seed-dats, with"
+                        " --dir <dir>/instrument), never --dir itself")
+    p.add_argument("--force", action="store_true", help="export again when the file already exists in --out")
     p.add_argument("--inspect", action="store_true", help="print the controls of the open Cortex windows")
     p.add_argument("--where", action="store_true", help="print the mouse position in the window under it")
     args = p.parse_args()
+    out = args.out or (args.dir / "instrument" if args.dir else Path.home() / "Downloads" / "seed-dats")
 
     if args.inspect:
-        inspect(args.out)
+        inspect(out)
         return 0
     if args.where:
         where()
         return 0
-    trades = list(args.trades)
-    if args.file:
-        for line in args.file.read_text(encoding="utf-8-sig").splitlines():
-            cells = [t.strip() for t in line.split("#", 1)[0].split(",") if t.strip()]
-            trades += [t for t in cells if not CASE.match(t)]  # <case ID>,<trade ID>: the trade's
+    if args.dir:
+        if args.trades or args.file:
+            p.error("give trade IDs (or --file) or --dir, not both")
+        if out.resolve() == args.dir.resolve():
+            p.error("--out is --dir: a file is saved under its own name, over the file it comes from; give another"
+                    " folder")
+        jobs = [(f.name, f) for f in sorted(args.dir.glob("*.dat"))]     # (what the log names, the file opened)
+        if not jobs:
+            p.error(f"no .dat file in {args.dir}")
+    else:
+        trades = list(args.trades)
+        if args.file:
+            for line in args.file.read_text(encoding="utf-8-sig").splitlines():
+                cells = [t.strip() for t in line.split("#", 1)[0].split(",") if t.strip()]
+                trades += [t for t in cells if not CASE.match(t)]  # <case ID>,<trade ID>: the trade's
+        jobs = [(t, None) for t in dict.fromkeys(trades)]          # each trade once, in the order given
+        if not jobs:
+            p.error("give at least one trade ID, or --file, or --dir")
+    print(f"{len(jobs)} {'file(s) of ' + str(args.dir) if args.dir else 'trade(s)'} to export to {out}")
 
-    trades = list(dict.fromkeys(trades))                         # each trade once, in the order given
-    if not trades:
-        p.error("give at least one trade ID, or --file")
-    args.trades = trades
-    print(f"{len(trades)} trade(s) to export to {args.out}")
-
-    args.out.mkdir(parents=True, exist_ok=True)
-    log_path = args.out / "export-log.csv"
-    cortex = Cortex()
+    out.mkdir(parents=True, exist_ok=True)
+    log_path = out / "export-log.csv"
+    cortex = Cortex(tds=not args.dir)
     failed = 0
     with log_path.open("a", newline="", encoding="utf-8") as log_file:
         log = csv.writer(log_file)
-        for trade in args.trades:
-            exported = args.out / f"{trade}.dat"
+        for name, source in jobs:
+            exported = out / (source.name if source else f"{name}.dat")
             try:
                 if args.force or not exported.is_file():
-                    cortex.export(trade, exported)
-                print(f"ok     {trade}: {exported}")
-                log.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), trade, "ok", ""])
+                    if source:
+                        cortex.export_file(source, exported)
+                    else:
+                        cortex.export(name, exported)
+                print(f"ok     {name}: {exported}")
+                log.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), name, "ok", ""])
             except KeyboardInterrupt:
                 print("stopped")
                 break
-            except Exception as e:                              # one trade's failure does not stop the others
+            except Exception as e:                              # one file's failure does not stop the others
                 failed += 1
-                print(f"FAILED {trade}: {e}")
-                log.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), trade, "failed", str(e)[:300]])
+                print(f"FAILED {name}: {e}")
+                log.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), name, "failed", str(e)[:300]])
             time.sleep(WAIT["between"])
-    print(f"{len(args.trades) - failed} exported, {failed} failed; log {log_path}")
+    print(f"{len(jobs) - failed} exported, {failed} failed; log {log_path}")
     return 1 if failed else 0
 
 
