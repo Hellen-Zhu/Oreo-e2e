@@ -10,7 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
@@ -74,15 +73,41 @@ public class ToastSteps {
     }
 
     /**
-     * Waits until a toast with that type and title was shown in this scenario, for {@code seconds} at most, and leaves
-     * it to the assertion that checks it: for a result the page reports some time after the action, longer than the
-     * Playwright timeout allows (Stella's acknowledgement of an approval). A toast with the title but another type
-     * fails at once.
+     * Waits up to the Playwright timeout until a toast with that type and title was shown in this scenario, and leaves
+     * it to the assertion that checks it: a flow that is done once the page reports its result (Stella's
+     * acknowledgement of an approval). A toast with the title but another type fails at once.
      */
-    @When("^wait up to (\\d+) seconds for a toast with type '([^']*)' and title '([^']*)'$")
-    public void waitForToastWithTypeAndTitle(int seconds, String expectedType, String expectedTitle) {
-        awaitToast(expectedType, expectedTitle, ToastRecorder.Toast::title, "title",
-                TimeUnit.SECONDS.toMillis(seconds), false);
+    @When("^wait for a toast with type '([^']*)' and title '([^']*)'$")
+    public void waitForToastWithTypeAndTitle(String expectedType, String expectedTitle) {
+        awaitToast(expectedType, expectedTitle, ToastRecorder.Toast::title, "title", false);
+    }
+
+    /**
+     * Waits up to the Playwright timeout until a toast with that title, of any type, was shown in this scenario, then
+     * up to the Playwright timeout again until it left the page or turned into another toast: a progress toast the
+     * page shows while it works (an approval's 'Waiting for Stella'), whose end says the page has its answer. How
+     * long the work takes is the page's, not a time of the suite's. The toast is taken ({@link ToastRecorder#take}):
+     * the next action's progress toast is a new one.
+     */
+    @When("^wait for the toast with title '([^']*)' to show and go away$")
+    public void waitForToastToShowAndGoAway(String expectedTitle) {
+        ToastRecorder.Toast toast = awaitToast(null, expectedTitle, ToastRecorder.Toast::title, "title", true);
+        ToastRecorder recorder = ctx.toastRecorder();
+        long start = System.currentTimeMillis();
+        long deadline = start + ctx.timeoutMillis();
+        while (!recorder.isGone(toast)) {
+            if (System.currentTimeMillis() >= deadline) {
+                throw new AssertionError("[ToastSteps] Toast with title '" + expectedTitle + "' still on the page "
+                        + "(waited from " + ToastRecorder.time(start) + " to "
+                        + ToastRecorder.time(System.currentTimeMillis()) + "): " + toast
+                        + ". Toasts recorded in this scenario: " + recorder.describe());
+            }
+            // Not Thread.sleep: Playwright delivers the recorder's reports only while a Playwright call runs
+            ctx.service().getPage().waitForTimeout(POLL_INTERVAL_MILLIS);
+        }
+        ctx.write("[toast] gone: " + toast);
+        log.info("[ToastSteps] toast with title='{}' gone after {} ms: {}", expectedTitle,
+                System.currentTimeMillis() - start, toast);
     }
 
     /**
@@ -92,30 +117,34 @@ public class ToastSteps {
      */
     private void assertToastField(String expectedType, String expectedValue,
                                   Function<ToastRecorder.Toast, String> field, String fieldName) {
-        awaitToast(expectedType, expectedValue, field, fieldName, ctx.timeoutMillis(), true);
+        awaitToast(expectedType, expectedValue, field, fieldName, true);
     }
 
     /**
-     * Waits up to {@code timeoutMillis} for a toast with that type and field that no assertion took yet. {@code take}:
-     * the toast answers this step and no later one ({@link ToastRecorder#take}); otherwise it stays for the assertion
-     * that checks it ({@link ToastRecorder#find}).
+     * Waits up to the Playwright timeout for a toast with that type ({@code null}: any) and field that no assertion
+     * took yet, and returns it. {@code take}: the toast answers this step and no later one
+     * ({@link ToastRecorder#take}); otherwise it stays for the assertion that checks it ({@link ToastRecorder#find}).
      */
-    private void awaitToast(String expectedType, String expectedValue, Function<ToastRecorder.Toast, String> field,
-                            String fieldName, long timeoutMillis, boolean take) {
+    private ToastRecorder.Toast awaitToast(String expectedType, String expectedValue,
+                                           Function<ToastRecorder.Toast, String> field, String fieldName,
+                                           boolean take) {
         ToastRecorder recorder = ctx.toastRecorder();
         Predicate<ToastRecorder.Toast> fieldMatches =
                 toast -> messageMatches(normalizeWhitespace(field.apply(toast)), expectedValue);
-        Predicate<ToastRecorder.Toast> toastMatches = fieldMatches.and(toast -> toast.type().contains(expectedType));
+        Predicate<ToastRecorder.Toast> toastMatches =
+                fieldMatches.and(toast -> expectedType == null || toast.type().contains(expectedType));
+        String expected = (expectedType == null ? "" : "type='" + expectedType + "' and ") + fieldName
+                + " containing '" + expectedValue + "'";
 
         long start = System.currentTimeMillis();
-        long deadline = start + timeoutMillis;
+        long deadline = start + ctx.timeoutMillis();
         while (true) {
             Optional<ToastRecorder.Toast> matched = take ? recorder.take(toastMatches) : recorder.find(toastMatches);
             if (matched.isPresent()) {
                 ctx.write("[toast] " + (take ? "matched" : "shown") + " toast: " + matched.get());
-                log.info("[ToastSteps] {} toast with type='{}' and {}='{}' after {} ms: {}", take ? "matched" : "shown",
-                        expectedType, fieldName, expectedValue, System.currentTimeMillis() - start, matched.get());
-                return;
+                log.info("[ToastSteps] {} toast with {} after {} ms: {}", take ? "matched" : "shown", expected,
+                        System.currentTimeMillis() - start, matched.get());
+                return matched.get();
             }
 
             Optional<ToastRecorder.Toast> otherType = recorder.find(fieldMatches);
@@ -134,10 +163,9 @@ public class ToastSteps {
         }
 
         throw new AssertionError(
-                "[ToastSteps] No toast with type='" + expectedType + "' and " + fieldName + " containing '"
-                        + expectedValue + "' was shown in this scenario (waited from " + ToastRecorder.time(start)
-                        + " to " + ToastRecorder.time(System.currentTimeMillis()) + "). Toasts recorded in this scenario: "
-                        + recorder.describe());
+                "[ToastSteps] No toast with " + expected + " was shown in this scenario (waited from "
+                        + ToastRecorder.time(start) + " to " + ToastRecorder.time(System.currentTimeMillis())
+                        + "). Toasts recorded in this scenario: " + recorder.describe());
     }
 
     private boolean messageMatches(String actualMessage, String expectedMessage) {

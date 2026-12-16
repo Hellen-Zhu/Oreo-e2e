@@ -1,8 +1,12 @@
 # ── STELLA ACKNOWLEDGEMENT COMPONENT ────────────────────────────────
-# An approval is booked downstream: the page answers it at once ('Submitting approval', 'Waiting for Stella'), then
-# shows the success toast 'Stella ACK' once Stella accepted the booking, on the blotter and the trade detail page.
-# 60 seconds at most, as the API's approval waits (TradeApiClient). The wait leaves the toast to the outcome that
-# asserts it ('the trade is approved successfully').
+# An approval is booked downstream, on the blotter and the trade detail page alike. The page shows its progress, then
+# Stella's answer: 'Submitting approval' while it sends the approval, 'Waiting for Stella' until Stella answered, then
+# the success toast 'Stella ACK'. Each progress toast must show and go away, and the answer come, each within the
+# Playwright timeout: the page's progress, not a time of the suite's, says how long Stella takes. The wait leaves
+# 'Stella ACK' to the outcome that asserts it ('the trade is approved successfully'); without it, the error lists the
+# toasts the scenario recorded (the answer the page gave instead).
 
 @When "^component stella acknowledgement toast is shown$"
-    When wait up to 60 seconds for a toast with type 'success' and title 'Stella ACK'
+    When wait for the toast with title 'Submitting approval' to show and go away
+    And wait for the toast with title 'Waiting for Stella' to show and go away
+    And wait for a toast with type 'success' and title 'Stella ACK'
