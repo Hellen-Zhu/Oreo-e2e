@@ -19,6 +19,11 @@
 @Then "^page trade detail container is visible$"
     Then assert that 'trade_detail.container' is eventually visible
 
+# Opens the trade's page again by its URL: what the page shows is read anew from the server.
+@When "^page trade detail reopens trade stored as '([^']*)'$"
+    When navigate to trade details for stored trade '$1'
+    And page trade detail container is visible
+
 @When "^page trade detail clicks approve button$"
     When click 'trade_detail.approve_btn'
     And page trade detail confirm checker dialog is visible

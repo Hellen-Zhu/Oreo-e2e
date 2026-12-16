@@ -1,10 +1,12 @@
 # A trade shows in the blotter of its status: Pending Approval (PARV), Validation (any status but DRFT and PARV); a
 # Draft trade only in the Draft blotter, which the default preferences do not load, so it is checked on its page.
+# Done once Stella acknowledged the booking; the outcome then refreshes the blotter it checks.
 @When "^approves the pending trade from trade portal$"
     When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Pending Approval Blotter
     And page trade portal approve action button is visible
     And page trade portal clicks approve action for current trade
-    And page trade portal confirms approval or reject trade and waits for Pending Approval Blotter to reload
+    And page trade portal confirms approval
+    And component stella acknowledgement toast is shown
 
 @When "^rejects the pending trade from trade portal$"
     When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Pending Approval Blotter

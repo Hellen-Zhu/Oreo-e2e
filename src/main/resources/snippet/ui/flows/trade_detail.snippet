@@ -10,10 +10,14 @@
     And page trade detail container is visible
 
 # Only a pending trade has the checker's actions: it is opened from the Pending Approval blotter.
+# Done once Stella acknowledged the booking. Workaround: after the acknowledgement the page does not show the trade's
+# new status by itself ('Trade refresh failed'), so it is reopened; drop the reopen once the page updates itself.
 @When "^approves the trade from the trade detail page$"
     When opens trade detail for current trade from the Pending Approval Blotter
     And page trade detail clicks approve button
     And page trade detail confirms checker action and waits for page ready
+    And component stella acknowledgement toast is shown
+    And page trade detail reopens trade stored as 'createdTradeId'
 
 @When "^rejects the trade from the trade detail page$"
     When opens trade detail for current trade from the Pending Approval Blotter

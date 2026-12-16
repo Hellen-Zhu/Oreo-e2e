@@ -1,0 +1,8 @@
+# ── STELLA ACKNOWLEDGEMENT COMPONENT ────────────────────────────────
+# An approval is booked downstream: the page answers it at once ('Submitting approval', 'Waiting for Stella'), then
+# shows the success toast 'Stella ACK' once Stella accepted the booking, on the blotter and the trade detail page.
+# 60 seconds at most, as the API's approval waits (TradeApiClient). The wait leaves the toast to the outcome that
+# asserts it ('the trade is approved successfully').
+
+@When "^component stella acknowledgement toast is shown$"
+    When wait up to 60 seconds for a toast with type 'success' and title 'Stella ACK'

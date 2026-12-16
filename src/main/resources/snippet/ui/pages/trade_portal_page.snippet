@@ -66,9 +66,16 @@
     When page trade portal searches and views trade stored as '$1' in the $2 Blotter
     And open action menu of trade stored as '$1' in blotter '$2'
 
-# Approve or reject started from a blotter: the page reloads the blotter by itself once the checker task is answered.
+# Reject (or bulk approve) started from a blotter: the page reloads the blotter by itself once the checker task is
+# answered.
 @When "^page trade portal confirms approval or reject trade and waits for ([A-Za-z ]+) Blotter to reload$"
     When confirm checker action from the blotter and wait for blotter '$1' to reload
+    And assert that 'checker_action.dialog' is eventually hidden
+
+# Approve started from a blotter: the checker task is answered at once; the trade is booked downstream after it, and
+# the blotter reloads only once Stella acknowledged it (component stella acknowledgement).
+@When "^page trade portal confirms approval$"
+    When confirm checker action from the blotter
     And assert that 'checker_action.dialog' is eventually hidden
 
 @When "^page trade portal selects trade stored as '([^']*)' in the ([A-Za-z ]+) Blotter for bulk action$"

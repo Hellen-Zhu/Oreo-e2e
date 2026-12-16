@@ -80,7 +80,7 @@
     And page trade portal row of trade stored as 'createdTradeId' in the Pending Approval Blotter shows status 'PARV' and event status 'Cancelled'
 
 # After the cancellation is approved from the Pending Approval blotter: the Dead trade has left it for the Validation
-# blotter, refreshed to show it.
+# blotter, refreshed to show it (workaround: the blotter does not add it by itself once Stella acknowledged it).
 @Then "^the trade is closed as Cancelled$"
     Then page trade portal refreshes and waits for Validation Blotter
     And page trade portal searches and views trade stored as 'createdTradeId' in the Validation Blotter

@@ -115,6 +115,13 @@ asserts the same wait as its outcome, `the trade is booked downstream and become
 (`api/trade_approval_rejection.snippet`): the approval's 200, then the trade once it has the status, compared with
 the case's recording; never `maker retrieves the trade` right after an approval.
 
+In the UI an approval, from a blotter or the trade detail page, is done once the page shows the success toast
+`Stella ACK` (`component stella acknowledgement toast is shown`, 60 s at most; the wait leaves the toast to `the trade
+is approved successfully`), never once the checker task is answered. The portal does not yet show the new status by
+itself after it (the Validation blotter does not add the trade; the detail page reports `Trade refresh failed`): the
+blotter outcomes refresh the blotter they check, and the detail page approval reopens the page. Both are workarounds,
+dropped once the portal updates itself. A rejection is synchronous and waits for the blotter reload.
+
 ### 3.4 Shape of a snippet file
 
 - Sections: flow `PRECONDITIONS / BUSINESS ACTIONS / BUSINESS ASSERTIONS`; page and component `ACTIONS / ASSERTIONS`.

@@ -221,14 +221,25 @@ public class TradeLifecycleEventSteps {
     }
 
     /**
-     * Clicks Confirm in the checker action dialog opened from the blotter (approve or reject, one trade or bulk) and
+     * Clicks Confirm in the checker action dialog opened from the blotter (a reject, or a bulk approval) and
      * follows what the page does: waits for {@code POST /checker/tasks/...}, then for the blotter reload the page
      * sends after it ({@code POST /api/v1/blotter/trades}), then for blotter {@code blotter} ({@code Pending Approval},
-     * ...) to finish refreshing.
+     * ...) to finish refreshing. A single approval waits for Stella instead ({@link #confirmCheckerActionFromBlotter}).
      */
     @When("^confirm checker action from the blotter and wait for blotter '([^']*)' to reload$")
     public void confirmCheckerActionAndWaitForBlotterReload(String blotter) {
         clickAndWaitForBlotterReload("checker_action.confirm_btn", TradeApiClient.CHECKER_TASKS_PATH, blotter);
+    }
+
+    /**
+     * Clicks Confirm in the checker action dialog of a blotter and waits for the checker task's answer
+     * ({@code POST /checker/tasks/...}) only. An approval is booked downstream after that answer: the blotter reloads
+     * once Stella acknowledged the booking, which the flow waits for instead of the reload.
+     */
+    @When("^confirm checker action from the blotter$")
+    public void confirmCheckerActionFromBlotter() {
+        log.info("[TradeLifecycleEventSteps] Confirming checker action from the blotter; waiting for /checker/tasks/");
+        ctx.clickAndWaitForResponse("checker_action.confirm_btn", TradeApiClient.CHECKER_TASKS_PATH, "POST");
     }
 
     /** Clicks {@code locatorKey}, waits for {@code POST urlFragment} and the blotter reload after it; returns the first body. */

@@ -5,7 +5,8 @@
     And page trade portal row of trade stored as 'createdTradeId' in the $3 Blotter shows status '$1' and event status '$2'
 
 # After approve or reject from the Pending Approval blotter: the Live trade has left it for the Validation blotter,
-# refreshed to show it.
+# refreshed to show it. Workaround after an approval: the Validation blotter does not add the trade by itself once
+# Stella acknowledged it; drop the refresh once it does.
 @Then "^the trade is Live and marked as New$"
     Then page trade portal refreshes and waits for Validation Blotter
     And page trade portal searches and views trade stored as 'createdTradeId' in the Validation Blotter
@@ -24,5 +25,7 @@
 @Then "^the trade is rejected successfully$"
     Then assert toast notification with type 'success' and title as 'Trade rejected successfully'
 
+# An approval is booked downstream: it succeeds when Stella acknowledged the booking (component stella
+# acknowledgement), which the approving flow waited for.
 @Then "^the trade is approved successfully$"
-    Then assert toast notification with type 'success' and title as 'Trade approved successfully'
+    Then assert toast notification with type 'success' and title as 'Stella ACK'
