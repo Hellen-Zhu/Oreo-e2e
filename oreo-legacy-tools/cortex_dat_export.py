@@ -71,7 +71,7 @@ LOCATORS = {
     # --dir: a dat file's Viewer has its own, shorter list (ACTION, ACTOR, AUDITTIMESTAMP, CUSTOMER_ACCOUNT, DEAL_DATE,
     # EXTERNAL_ID, ID, INSTRUMENT, LAST_DATE, OUR_ACCOUNT), INSTRUMENT far higher than in the TDS Viewer's: measure it
     # with --where on that list; None clicks it by its text
-    "file_column_instrument": ("INSTRUMENT", None),
+    "file_column_instrument": ("INSTRUMENT", (211, 392)),     # measured with --where
     "object_cell": r".*Object ITradeable.*",            # the Viewer's INSTRUMENT cell; or object_cell_offset
     "object_cell_offset": (160, 225),                        # {Object ITradeable} once INSTRUMENT is the only column
     "view_window": r"^View$",                           # Export, Raw view, Trade type: ...
