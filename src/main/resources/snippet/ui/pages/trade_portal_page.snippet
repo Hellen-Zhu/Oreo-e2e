@@ -19,14 +19,14 @@
     When click 'trade_portal.filter_pending_btn'
 
 # A blotter is named as the page shows it: Validation, Pending Approval, Draft, New Today (TradePortalSteps).
-@When "^page trade portal refreshes and waits for ([A-Za-z ]+) Blotter$"
+@When "^page trade portal refreshes and waits for ([^']+) Blotter$"
     When refresh trade blotter and wait for blotter '$1' to be ready
 
 # After an event started from a blotter: the page reloads the blotter by itself once trigger-event is answered.
-@When "^page trade portal confirms trade change and waits for ([A-Za-z ]+) Blotter to reload$"
+@When "^page trade portal confirms trade change and waits for ([^']+) Blotter to reload$"
     When confirm lifecycle event trade change and wait for blotter '$1' to reload
 
-@When "^page trade portal confirms trade change, captures response as '([^']*)' and waits for ([A-Za-z ]+) Blotter to reload$"
+@When "^page trade portal confirms trade change, captures response as '([^']*)' and waits for ([^']+) Blotter to reload$"
     When confirm lifecycle event trade change, capture response as '$1' and wait for blotter '$2' to reload
 
 @When "^page trade portal navigates to Trade Portal page$"
@@ -51,24 +51,24 @@
     When click 'trade_portal.event_status_filter_select'
     And click option '$1'
 
-@When "^page trade portal searches and views trade stored as '([^']*)' in the ([A-Za-z ]+) Blotter$"
+@When "^page trade portal searches and views trade stored as '([^']*)' in the ([^']+) Blotter$"
     When search for trade stored as '$1' in blotter '$2'
 
 # The row of the trade by its exact ID (column 'id'), then the text of its cells once the blotter shows it.
-@Then "^page trade portal row of trade stored as '([^']*)' in the ([A-Za-z ]+) Blotter shows status '([^']*)' and event status '([^']*)'$"
+@Then "^page trade portal row of trade stored as '([^']*)' in the ([^']+) Blotter shows status '([^']*)' and event status '([^']*)'$"
     Then trade stored as '$1' in blotter '$2' has column 'trade.basic.status' as '$3'
     And trade stored as '$1' in blotter '$2' has column 'trade.basic.eventStatus' as '$4'
 
-@Then "^page trade portal row of trade stored as '([^']*)' in the ([A-Za-z ]+) Blotter column '([^']*)' matches stored variable '([^']*)'$"
+@Then "^page trade portal row of trade stored as '([^']*)' in the ([^']+) Blotter column '([^']*)' matches stored variable '([^']*)'$"
     Then trade stored as '$1' in blotter '$2' has column '$3' as stored variable '$4'
 
-@When "^page trade portal searches and opens action menu for trade stored as '([^']*)' in the ([A-Za-z ]+) Blotter$"
+@When "^page trade portal searches and opens action menu for trade stored as '([^']*)' in the ([^']+) Blotter$"
     When page trade portal searches and views trade stored as '$1' in the $2 Blotter
     And open action menu of trade stored as '$1' in blotter '$2'
 
 # Reject (or bulk approve) started from a blotter: the page reloads the blotter by itself once the checker task is
 # answered.
-@When "^page trade portal confirms approval or reject trade and waits for ([A-Za-z ]+) Blotter to reload$"
+@When "^page trade portal confirms approval or reject trade and waits for ([^']+) Blotter to reload$"
     When confirm checker action from the blotter and wait for blotter '$1' to reload
     And assert that 'checker_action.dialog' is eventually hidden
 
@@ -78,14 +78,14 @@
     When confirm checker action from the blotter
     And assert that 'checker_action.dialog' is eventually hidden
 
-@When "^page trade portal selects trade stored as '([^']*)' in the ([A-Za-z ]+) Blotter for bulk action$"
+@When "^page trade portal selects trade stored as '([^']*)' in the ([^']+) Blotter for bulk action$"
     When select trade stored as '$1' in blotter '$2' for bulk action
 
-@When "^page trade portal clicks bulk approve for selected trades in the ([A-Za-z ]+) Blotter$"
+@When "^page trade portal clicks bulk approve for selected trades in the ([^']+) Blotter$"
     When open action menu of trade stored as 'lastBulkSelectedTradeId' in blotter '$1'
     And click 'trade_portal.row_bulk_action_approve'
 
-@When "^page trade portal opens action menu for trade stored as '([^']*)' in the ([A-Za-z ]+) Blotter$"
+@When "^page trade portal opens action menu for trade stored as '([^']*)' in the ([^']+) Blotter$"
     When open action menu of trade stored as '$1' in blotter '$2'
 
 @Then "^page trade portal approve action button is visible$"

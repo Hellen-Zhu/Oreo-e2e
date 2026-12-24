@@ -1,5 +1,5 @@
 # The blotter is the one the trade's status shows it in (trade_portal.snippet).
-@Then "^the trade has status '([^']*)' and event status '([^']*)' in the ([A-Za-z ]+) blotter$"
+@Then "^the trade has status '([^']*)' and event status '([^']*)' in the ([^']+) blotter$"
     When page trade portal navigates to Trade Portal page
     And page trade portal searches and views trade stored as 'createdTradeId' in the $3 Blotter
     And page trade portal row of trade stored as 'createdTradeId' in the $3 Blotter shows status '$1' and event status '$2'
@@ -18,7 +18,7 @@
     Then page trade detail header card contains from stored variable 'createdTradeId'
     And page trade detail status badge shows 'DRFT'
 
-@Then "^trade status is updated to '([^']*)' and event status is updated to '([^']*)' in the ([A-Za-z ]+) blotter$"
+@Then "^trade status is updated to '([^']*)' and event status is updated to '([^']*)' in the ([^']+) blotter$"
     When page trade detail navigates back to the $3 Blotter
     Then the trade has status '$1' and event status '$2' in the $3 blotter
 

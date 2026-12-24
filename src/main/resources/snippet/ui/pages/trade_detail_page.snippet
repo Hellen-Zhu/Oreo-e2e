@@ -40,7 +40,7 @@
     And assert that inner 'input' property of 'trade_detail.counterparty_combobox' is eventually disabled
     And assert that inner 'input' property of 'trade_detail.portfolio_combobox' is eventually disabled
 
-@When "^page trade detail navigates back to the ([A-Za-z ]+) Blotter$"
+@When "^page trade detail navigates back to the ([^']+) Blotter$"
     When click 'trade_portal.nav_trades_tab'
     And page trade portal refreshes and waits for $1 Blotter
 

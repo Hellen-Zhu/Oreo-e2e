@@ -132,6 +132,8 @@ portal updates itself. A rejection is synchronous and waits for the blotter relo
 - Three or more `Then` lines on the same business object become one aggregated `@Then` built from built-in assertions.
 - Step names state business intent (`approves the pending trade`), not mechanics; for new UI wording, role names only in
   login steps.
+- A free-text parameter without quotes is `([^']+)` (`in the ([^']+) Blotter`), not `([A-Za-z ]+)`: a snippet that
+  passes it on writes `$2` there, which the IDE compares as written and would mark undefined. A run fills it in first.
 
 ## 4. Java Glue
 

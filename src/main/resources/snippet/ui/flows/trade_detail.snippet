@@ -1,5 +1,5 @@
 # From the blotter the trade's status shows it in (trade_portal.snippet).
-@When "^opens trade detail for current trade from the ([A-Za-z ]+) Blotter$"
+@When "^opens trade detail for current trade from the ([^']+) Blotter$"
     When page trade portal searches and views trade stored as 'createdTradeId' in the $1 Blotter
     And double click to navigate to trade detail and wait for page ready for stored variable 'createdTradeId' in blotter '$1'
     And page trade detail container is visible
