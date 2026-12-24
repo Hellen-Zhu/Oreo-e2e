@@ -12,35 +12,13 @@ Feature: Trade Creation Approval E2E
     Then the trade is approved successfully
     And the trade is Live
 
-  @ADO#positive @ADO#regression @capability#create
-  Scenario Outline: [TC-TRADE-CREATION-APPROVAL-<product_type>-UI-002] <product_type> Trade is Rejected when Checker rejects the submission
-    Given a Draft Pending Approval '<product_type>' trade exists in the blotter
+  @ADO#positive @ADO#regression
+  Scenario: [TC-TRADE-CREATION-APPROVAL-UI-002] Trade is Rejected when Checker rejects the submission
+    Given a Draft Pending Approval 'FX_TRF' trade exists in the blotter
     When checker is logged in to the trade portal
     When rejects the pending trade from trade portal
     Then the trade is rejected successfully
     And the trade is Rejected
-
-    Examples:
-      | product_type    |
-      | FX_TRF          |
-      | FX_CO           |
-      | FX_FSB          |
-      | FX_PSCRIPT_TRF  |
-      | FX_ARO          |
-      | FX_ASO          |
-      | FXBO            |
-      | FX_FF           |
-      | FX_FVA          |
-      | FX_OOS          |
-      | FX_RAO          |
-      | FX_RVO          |
-      | FX_AO           |
-      | FXStructure     |
-      | FX_ACCUMULATOR  |
-      | FX_PSCRIPT_EASO |
-      | FX_PSCRIPT_BOBO |
-      | FX_PSCRIPT_CCK  |
-      | FX_PSCRIPT_VBD  |
 
   @ADO#positive @ADO#regression
   Scenario: [TC-TRADE-CREATION-APPROVAL-UI-003] StepIn Full trade is Live after Maker submits and Checker approves

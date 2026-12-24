@@ -38,7 +38,8 @@ These decide *how many* scenarios there are and *what each one proves*.
    `<product_type>` with one `@capability#<name>` tag; the products come from the registry (`ProductDatFiles`), never
    typed by hand. Product differences in data go into the case data's `byProduct`, not into steps or extra columns.
 4. **Negative and permission cases use one representative product.** A validation or permission rule does not change
-   per product; repeating it per product multiplies run time without adding coverage.
+   per product; repeating it per product multiplies run time without adding coverage. The same holds for a checker's
+   rejection of a new trade: nothing is sent downstream, so every product takes the same path.
 5. **Data variation that changes no step is data.** A field only some products have is case data (`byProduct`), not an
    `Examples` column. An Outline numbered by `<case>` (`| case | dataset |`) is for datasets that are each a distinct
    business case.
