@@ -57,6 +57,12 @@
     And page trade detail status badge shows 'LIVE'
     And the trade show correct info in trade details
 
+# The booked values are those the New Trade form was filled in with
+@Then "^the trade is Live with the booked details in trade details$"
+    Then trade is created with live status and info
+    And page trade detail counterparty field shows value from stored variable 'basic.entity_CounterpartyLongName'
+    And page trade detail risk portfolio field shows value from stored variable 'basic.portfolio_BookingEntityTradePortfolioName'
+
 @Then "^the StepIn Full trade is Live in trade details$"
     Then the trade remains Live in trade details
 

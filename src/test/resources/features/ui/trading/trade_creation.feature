@@ -9,9 +9,9 @@ Feature: Trade Creation E2E
     And creates a new '<product_type>' trade
     Then trade is created with pending approval status and info
     When maker logs out and checker logs in to the trade portal
-    And approves the pending trade from trade portal
+    And approves the trade from the trade detail page
     Then the trade is approved successfully
-    And the trade is Live
+    And the trade is Live with the booked details in trade details
 
     Examples:
       | product_type    |
