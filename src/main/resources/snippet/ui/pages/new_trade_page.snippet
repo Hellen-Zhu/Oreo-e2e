@@ -73,17 +73,17 @@
     And select option 'basic.iaCcy' from stored variable in 'new_trade.ia_ccy_input' if it is set
     And type inner value 'basic.logicalPackageId' from stored variable into 'new_trade.logical_package_id_input' if it is set
 
-# The Advanced UDF card's fields the UI cases cover for now: Comment (StepIn has steps of its own, above). A product's
-# data gives the card's other values too: the API sends them all, the page keeps its own.
+# The Advanced UDF card's fields the UI cases cover for now: CVA, FVA and Comment (StepIn has steps of its own, above). A
+# product's data gives the card's other values too: the API sends them all, the page keeps its own.
 @When "^page new trade fills in the stored Advanced UDF fields$"
-    When type inner value 'basic.traderComments' from stored variable into 'new_trade.comment_input' if it is set
+    When type inner value 'basic.creditValuationAdjustment' from stored variable into 'new_trade.cva_input' if it is set
+    And type inner value 'basic.fundingValuationAdjustment' from stored variable into 'new_trade.fva_input' if it is set
+    And type inner value 'basic.traderComments' from stored variable into 'new_trade.comment_input' if it is set
 
 # The card's other fields, which only the SIT seed fills in. To cover one in the UI cases, move its line to the step
 # above. Execution Date Time is text, as Effective Timestamp.
 @When "^page new trade fills in the other stored Advanced UDF fields$"
-    When type inner value 'basic.creditValuationAdjustment' from stored variable into 'new_trade.cva_input' if it is set
-    And type inner value 'basic.fundingValuationAdjustment' from stored variable into 'new_trade.fva_input' if it is set
-    And set yes or no 'basic.breakClause' from stored variable on 'new_trade.break_clause_bc_y_radio' or 'new_trade.break_clause_bc_n_radio' if it is set
+    When set yes or no 'basic.breakClause' from stored variable on 'new_trade.break_clause_bc_y_radio' or 'new_trade.break_clause_bc_n_radio' if it is set
     And select option 'basic.bcExerciseParty' from stored variable in 'new_trade.bc_exercise_party_input' if it is set
     And fill date 'basic.bcFirstDate' from stored variable into 'new_trade.bc_first_date_input' if it is set
     And type inner value 'basic.breakClauseFrequency' from stored variable into 'new_trade.bc_frequency_input' if it is set

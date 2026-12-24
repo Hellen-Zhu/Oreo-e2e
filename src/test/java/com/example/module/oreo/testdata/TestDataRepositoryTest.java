@@ -113,6 +113,16 @@ public class TestDataRepositoryTest {
                 }""");
         write("api/bad_product_id.json", """
                 { "defaults": { "productId": "" } }""");
+        // The setup that goes over the trade the case's preconditions book, or null for the product's trade as it is
+        write("api/trade_setup_event.json", """
+                {
+                  "defaults": { "tradeSetup": "udf-only-setup" },
+                  "cases": [ { "id": "TC-TRADE-SETUP-EVENT-<product_type>-API-002", "tradeSetup": null } ]
+                }""");
+        write("api/missing_trade_setup.json", """
+                { "defaults": { "tradeSetup": "nope" } }""");
+        write("api/bad_trade_setup.json", """
+                { "defaults": { "tradeSetup": "response-only-setup" } }""");
         write("dat/FX_TRF/variant.dat", "# a variant dat file of FX_TRF");
         write("dat/FX_CO/variant.dat", "# a variant dat file of FX_CO");
         // Broken event files, one mistake each
@@ -188,9 +198,11 @@ public class TestDataRepositoryTest {
         write("setup/child-setup.json", """
                 { "extends": "base-setup", "request": { "basic": { "b": "2" } } }""");
         write("setup/list-setup.json", """
-                { "request": { "udf": [ { "key": "a", "value": "1" } ], "valueDate": "${date:T-1}" } }""");
+                { "request": { "udf": [ { "key": "a", "value": "1" } ], "data": [ { "key": "a", "value": "1" } ],
+                               "valueDate": "${date:T-1}" } }""");
         write("setup/list-child-setup.json", """
-                { "extends": "list-setup", "request": { "udf": [ { "key": "b", "value": "2" } ] } }""");
+                { "extends": "list-setup", "request": { "udf": [ { "key": "b", "value": "2" } ],
+                                                        "data": [ { "key": "b", "value": "2" } ] } }""");
         write("setup/response-only-setup.json", """
                 { "response": { "code": 200 } }""");
         write("setup/udf-only-setup.json", """
@@ -561,8 +573,9 @@ public class TestDataRepositoryTest {
     }
 
     @Test
-    public void setupListReplacesTheListOfTheSetupItExtends() {
-        assertJson("{\"udf\":[{\"key\":\"b\",\"value\":\"2\"}],"
+    public void setupListReplacesTheListOfTheSetupItExtendsAndItsTagsMerge() {
+        assertJson("{\"udf\":[{\"key\":\"a\",\"value\":\"1\"},{\"key\":\"b\",\"value\":\"2\"}],"
+                + "\"data\":[{\"key\":\"b\",\"value\":\"2\"}],"
                 + "\"valueDate\":\"" + day(-1) + "\"}", repo.setup("list-child-setup").request());
     }
 
@@ -592,6 +605,29 @@ public class TestDataRepositoryTest {
         assertEquals("FX_PSCRIPT_OTHER", repo.forCase("TC-PRODUCT-ID-EVENT-FX_CO-API-001").productId());
         assertNull(repo.forCase("TC-PRODUCT-ID-EVENT-FX_CO-API-002").productId());
         assertEquals("FX_TRF_OTHER", repo.forCase("TC-PRODUCT-ID-EVENT-API-004").productId());
+    }
+
+    @Test
+    public void tradeSetupIsNoneUnlessALayerNamesOne() {
+        assertNull(repo.forCase("TC-PRODUCT-ID-EVENT-FX_TRF-API-001").tradeSetup());
+        assertEquals("udf-only-setup", repo.forCase("TC-TRADE-SETUP-EVENT-FX_TRF-API-001").tradeSetup());
+        assertNull(repo.forCase("TC-TRADE-SETUP-EVENT-FX_TRF-API-002").tradeSetup());
+    }
+
+    @Test
+    public void tradeSetupWithoutAFileOrARequestIsALoadError() {
+        assertFailsWith(() -> repo.forCase("TC-MISSING-TRADE-SETUP-FX_TRF-API-001"),
+                "[defaults.tradeSetup]", "data/setup/nope.json");
+        assertFailsWith(() -> repo.forCase("TC-BAD-TRADE-SETUP-FX_TRF-API-001"),
+                "[defaults.tradeSetup]", "a setup file with a request");
+    }
+
+    @Test
+    public void aTradeSetupGoesOverTheProductsTrade() {
+        SetupData trade = repo.setup("product-setup").forProduct("FX_TRF").with(repo.setup("udf-only-setup"));
+        assertJson("{\"basic\":{\"portfolioId\":\"P-TRF\",\"a\":\"from-udf\","
+                + "\"udf\":[{\"key\":\"u\",\"value\":\"1\"}]}}", trade.request());
+        assertEquals("named after both, for the log", "product-setup + udf-only-setup", trade.name());
     }
 
     @Test
@@ -675,7 +711,8 @@ public class TestDataRepositoryTest {
     public void aSetupFileIsABlockOfUse() {
         CaseData data = repo.forCase("TC-SETUP-USE-EVENT-API-001");
         // the setup's request with its extends chain, its date resolved by the case, then the next block and layer
-        assertEquals("{\"udf\":[{\"key\":\"b\",\"value\":\"2\"}],\"valueDate\":\"" + day(-1) + "\","
+        assertEquals("{\"udf\":[{\"key\":\"a\",\"value\":\"1\"},{\"key\":\"b\",\"value\":\"2\"}],"
+                + "\"data\":[{\"key\":\"b\",\"value\":\"2\"}],\"valueDate\":\"" + day(-1) + "\","
                 + "\"basic\":{\"udf\":[\"x\"],\"c\":\"3\"}}", data.request());
         assertEquals(List.of("setup_use_event.json defaults (use setup/list-child-setup, extra)"), data.layers());
         assertEquals("fixed", Json.parse(repo.forCase("TC-SETUP-USE-EVENT-API-002").request()).path("valueDate").asText());

@@ -2,8 +2,8 @@
   "_comment": "features/api/trading/trade_creation.feature. Layers: defaults, byProduct, the case's row, the row's byProduct. API-001 has no row: it runs on the defaults. A variant's expected file may be a patch on the API-001 of its product (expectedBase; made by TestDataTool compact); cases without a product have no base.",
   "shared": {
     "stepin-novation-date": {
-      "_comment": "StepIn Partial / Full: the request's udf entries are setup/stepin-partial or setup/stepin-full; the novation date is today's, so its echo in the response (udf[3]) is masked",
-      "dynamicFields": { "data.trade.basic.udf[3].value": "type" }
+      "_comment": "StepIn Partial / Full: the request's udf entries are setup/stepin-partial or setup/stepin-full; the novation date is today's, so its echo in the response (the tag novationDate) is masked",
+      "dynamicFields": { "data.trade.basic.udf[key=novationDate].value": "type" }
     }
   },
   "defaults": {

@@ -113,6 +113,11 @@ public class ScenarioLifecycleHooks {
             genieScenario.setAttribute("_tc.productId", data.productId());
             genieScenario.write("[test-data:productId] " + data.productId());
         }
+        if (data.tradeSetup() != null) {
+            // Read by the trade preconditions (TestData.trade)
+            genieScenario.setAttribute("_tc.tradeSetup", data.tradeSetup());
+            genieScenario.write("[test-data:tradeSetup] " + data.tradeSetup());
+        }
 
         if (!data.hasRequest()) {
             log.debug("[ScenarioLifecycleHooks] No request data for '{}'", tcId);

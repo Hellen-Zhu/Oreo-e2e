@@ -322,7 +322,7 @@ Given seed case 'SEED-TRADE-024' books a live trade of composition 'FX_PSCRIPT_T
    `portfolio_BookingEntityTradePortfolioName`: `riskPortfolio` has no field of its own. The fields of the back-to-back
    legs show once BTB Type is chosen, each type its own (the snippet's comment lists them): BTB Portfolio is filled in
    from `btbPortfolio`; Hub, Wash and Destination Portfolio and BTB Counterparty are not yet. The E2E trade creation
-   flows take the first two steps, from their product's data: the Trade Basic card and Comment.
+   flows take the first two steps, from their product's data: the Trade Basic card, CVA, FVA and Comment.
 3. The dat file is uploaded, then Book (the properties file's risk engine mode) and the confirmation; the answer of
    the create call is kept.
 4. `SeedSteps` approves the trade as the checker through the API until it is Live, as the API booking does.

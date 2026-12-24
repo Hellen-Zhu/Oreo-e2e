@@ -4,6 +4,8 @@ import com.example.genie.module.rest.service.RequestResponseHelper;
 import com.example.module.oreo.config.TestUser;
 import com.example.module.oreo.playwright.PlaywrightServiceResolver;
 import com.example.module.oreo.testdata.ProductDatFiles;
+import com.example.module.oreo.testdata.SetupData;
+import com.example.module.oreo.testdata.TestData;
 import com.example.module.oreo.utils.RestApiUtil;
 import com.example.module.oreo.utils.TradeApiClient;
 import com.example.module.oreo.utils.TradeApiClient.CreatedTrade;
@@ -32,7 +34,7 @@ public class PlaywrightTradeProvisioningSteps {
     public void provisionDraftTrade(String product) throws Exception {
         ProductDatFiles p = composition(product);
         store("createdTradeId", "createdTaskId",
-                TradeApiClient.provisionDraftTrade(helper, "trade-create", p.name(), productId(p), datPath(p)));
+                TradeApiClient.provisionDraftTrade(helper, trade("trade-create", p), productId(p), datPath(p)));
     }
 
     /** Submitted by the maker: a trade pending the checker's approval. */
@@ -98,13 +100,13 @@ public class PlaywrightTradeProvisioningSteps {
     private void provisionPending(String product, String setupName) throws Exception {
         ProductDatFiles p = composition(product);
         store("createdTradeId", "createdTaskId",
-                TradeApiClient.provisionPendingTrade(helper, setupName, p.name(), productId(p), datPath(p)));
+                TradeApiClient.provisionPendingTrade(helper, trade(setupName, p), productId(p), datPath(p)));
     }
 
     private CreatedTrade provisionLive(String product, String tradeKey, String taskKey) throws Exception {
         ProductDatFiles p = composition(product);
         return store(tradeKey, taskKey,
-                TradeApiClient.provisionLiveTrade(helper, "trade-create", p.name(), productId(p), datPath(p)));
+                TradeApiClient.provisionLiveTrade(helper, trade("trade-create", p), productId(p), datPath(p)));
     }
 
     private CreatedTrade provisionPendingCancellation(String product, String tradeKey, String taskKey)
@@ -136,5 +138,10 @@ public class PlaywrightTradeProvisioningSteps {
     /** The case's dat file (datFile of its test data), else the composition's default one. */
     private String datPath(ProductDatFiles composition) {
         return composition.path(ctx.find("_tc.datFile"));
+    }
+
+    /** The setup {@code setupName} of the composition, with the case's {@code tradeSetup} over it when it gives one. */
+    private SetupData trade(String setupName, ProductDatFiles composition) {
+        return TestData.trade(setupName, composition.name(), ctx.find("_tc.tradeSetup"));
     }
 }

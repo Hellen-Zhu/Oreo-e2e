@@ -47,6 +47,9 @@ final class Lookup {
                 ? ProductDatFiles.valueOf(id.product()).productId(data.productId())
                 : data.productId() != null ? data.productId()
                 : "(the default of the step's product)").append('\n');
+        if (data.tradeSetup() != null) {
+            out.append("Trade setup (over the trade the preconditions book): ").append(data.tradeSetup()).append('\n');
+        }
         out.append("Request:\n").append(Json.pretty(Json.parse(data.request())));
         if (id.channelDir().equals("api") && noExpected) {
             out.append("Expected file: none (the case is tagged ").append(ExpectedResponses.NONE_TAG)

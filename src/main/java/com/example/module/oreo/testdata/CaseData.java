@@ -18,10 +18,11 @@ public final class CaseData {
     private final String expectedBase;
     private final String datFile;
     private final String productId;
+    private final String tradeSetup;
     private final List<String> layers;
 
     CaseData(CaseId id, ObjectNode request, Map<String, String> dynamicFields, Map<String, String> sharedFragments,
-             String expectedBase, String datFile, String productId, List<String> layers) {
+             String expectedBase, String datFile, String productId, String tradeSetup, List<String> layers) {
         this.id = id;
         this.request = request.deepCopy();
         this.dynamicFields = Collections.unmodifiableMap(new LinkedHashMap<>(dynamicFields));
@@ -29,6 +30,7 @@ public final class CaseData {
         this.expectedBase = expectedBase;
         this.datFile = datFile;
         this.productId = productId;
+        this.tradeSetup = tradeSetup;
         this.layers = List.copyOf(layers);
     }
 
@@ -69,6 +71,12 @@ public final class CaseData {
      * See {@link ProductDatFiles#productId(String)}.
      */
     public String productId() { return productId; }
+
+    /**
+     * The setup data whose request goes over the trade the case's preconditions book ({@code btb-3}: a back-to-back
+     * trade); {@code null} for the product's trade as it is. See {@link TestData#trade}.
+     */
+    public String tradeSetup() { return tradeSetup; }
 
     /** The layers applied, in order, e.g. {@code trade_creation.json defaults (use trade-basic)}. */
     public List<String> layers() { return layers; }

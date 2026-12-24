@@ -4,14 +4,19 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Merging of data layers: objects merge deeply, arrays and scalars replace, {@code null} deletes the key.
+ * Merging of data layers: objects merge deeply, arrays and scalars replace, {@code null} deletes the key. One array
+ * merges: {@code udf}, a trade's tags ({@code {"key", "value", "type"}}), tag by tag. A tag replaces the one of the
+ * same {@code key} and is added after the others when there is none: a StepIn's tags and its product's are both sent.
  */
 public final class JsonLayers {
 
     public static final String COMMENT = "_comment";
+    private static final String TAGS = "udf";
+    private static final String TAG_KEY = "key";
 
     private JsonLayers() {}
 
@@ -25,8 +30,8 @@ public final class JsonLayers {
     /**
      * One patch doing {@code first} then {@code then}, both patches as {@link #merge} applies them: their objects
      * merge deeply, any other value of {@code then} ({@code null} included) replaces. A {@code null} of {@code first}
-     * followed by an object of {@code then} becomes that object, merged into the base rather than replacing it.
-     * Neither input is changed.
+     * followed by an object of {@code then} becomes that object, merged into the base rather than replacing it; tags
+     * likewise. Neither input is changed.
      */
     public static ObjectNode compose(ObjectNode first, ObjectNode then) {
         ObjectNode result = first.deepCopy();
@@ -35,7 +40,7 @@ public final class JsonLayers {
             if (field.getValue().isObject() && existing instanceof ObjectNode object) {
                 result.set(field.getKey(), compose(object, (ObjectNode) field.getValue()));
             } else {
-                result.set(field.getKey(), field.getValue().deepCopy());
+                result.set(field.getKey(), over(field.getKey(), existing, field.getValue()));
             }
         }
         return result;
@@ -71,8 +76,28 @@ public final class JsonLayers {
                 ObjectNode child = existing instanceof ObjectNode object ? object : target.putObject(key);
                 mergeInto(child, (ObjectNode) value);
             } else {
-                target.set(key, value.deepCopy());
+                target.set(key, over(key, target.get(key), value));
             }
         }
+    }
+
+    /** What field {@code name} becomes when {@code value}, no object, goes over {@code base} ({@code null}: none). */
+    private static JsonNode over(String name, JsonNode base, JsonNode value) {
+        if (!name.equals(TAGS) || !isTags(base) || !isTags(value)) return value.deepCopy();
+        Map<String, JsonNode> tags = new LinkedHashMap<>();
+        base.forEach(tag -> tags.put(tag.get(TAG_KEY).asText(), tag));
+        value.forEach(tag -> tags.put(tag.get(TAG_KEY).asText(), tag));
+        ArrayNode merged = Json.MAPPER.createArrayNode();
+        tags.values().forEach(tag -> merged.add(tag.deepCopy()));
+        return merged;
+    }
+
+    /** A list of tags, at least one: an empty {@code udf} replaces, as any other array does. */
+    private static boolean isTags(JsonNode node) {
+        if (node == null || !node.isArray() || node.isEmpty()) return false;
+        for (JsonNode tag : node) {
+            if (!tag.path(TAG_KEY).isTextual()) return false;
+        }
+        return true;
     }
 }

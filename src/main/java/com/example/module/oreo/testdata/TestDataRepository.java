@@ -36,9 +36,9 @@ public final class TestDataRepository {
     private static final Set<String> BLOCK_KEYS = Set.of("request", "dynamicFields", "sharedFragments");
     private static final Set<String> EVENT_KEYS = Set.of("shared", "defaults", "byProduct", "cases");
     private static final Set<String> LAYER_KEYS = Set.of("use", "request", "dynamicFields", "sharedFragments",
-            "expectedBase", "datFile", "productId");
+            "expectedBase", "datFile", "productId", "tradeSetup");
     private static final Set<String> ROW_KEYS = Set.of("id", "use", "request", "dynamicFields", "sharedFragments",
-            "expectedBase", "datFile", "productId", "byProduct");
+            "expectedBase", "datFile", "productId", "tradeSetup", "byProduct");
     private static final Pattern RESPONSE_PATH = Pattern.compile("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*");
     /** A rule path that starts at a shared part: {@code {basic}.dealDate}, {@code {instrument}} (the whole part). */
     private static final Pattern PART_NAME = Pattern.compile("[A-Za-z0-9_-]+");
@@ -168,6 +168,9 @@ public final class TestDataRepository {
         if (layer.has("productId")) {
             merged.productId = layer.get("productId").isNull() ? null : layer.get("productId").asText();
         }
+        if (layer.has("tradeSetup")) {
+            merged.tradeSetup = layer.get("tradeSetup").isNull() ? null : layer.get("tradeSetup").asText();
+        }
         merged.layers.add(uses.isEmpty() ? label : label + " (use " + String.join(", ", uses) + ")");
     }
 
@@ -190,7 +193,7 @@ public final class TestDataRepository {
         return block;
     }
 
-    /** The request, dynamic fields, shared fragments, expected base, dat file and product ID merged so far. */
+    /** The request, dynamic fields, shared fragments, expected base, dat file, product ID and trade setup so far. */
     private static final class Merged {
         ObjectNode request = Json.MAPPER.createObjectNode();
         final Map<String, String> dynamicFields = new LinkedHashMap<>();
@@ -202,6 +205,7 @@ public final class TestDataRepository {
         String datFile;
         String datFileFrom;
         String productId;
+        String tradeSetup;
         final List<String> layers = new ArrayList<>();
 
         void add(JsonNode part) {
@@ -272,7 +276,7 @@ public final class TestDataRepository {
                 }
             }
             return new CaseData(id, request, resolveRules(), resolveFragments(id), resolveBase(id), datFile,
-                    productId, layers);
+                    productId, tradeSetup, layers);
         }
 
         /**
@@ -483,6 +487,20 @@ public final class TestDataRepository {
         checkExpectedBase(layer, path, where, id);
         checkDatFile(layer, path, where);
         checkProductId(layer, path, where);
+        checkTradeSetup(layer, path, where);
+    }
+
+    /** {@code tradeSetup}, when given: a setup file with a request, for the trade the case's preconditions book. */
+    private void checkTradeSetup(JsonNode layer, String path, String where) {
+        JsonNode name = layer.get("tradeSetup");
+        if (name == null || name.isNull()) return;
+        try {
+            if (name.isTextual() && setup(name.asText()).hasRequest()) return;
+        } catch (IllegalStateException e) {
+            throw error(path, where + ".tradeSetup", e.getMessage());
+        }
+        throw error(path, where + ".tradeSetup", "must be the name of a setup file with a request (btb-3), or null for"
+                + " the product's trade as it is");
     }
 
     private static void checkProductId(JsonNode layer, String path, String where) {

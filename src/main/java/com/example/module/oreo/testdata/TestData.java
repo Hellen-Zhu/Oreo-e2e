@@ -37,6 +37,15 @@ public final class TestData {
     }
 
     /**
+     * The trade a precondition books: setup {@code name} for composition {@code product}, the request of
+     * {@code tradeSetup} for that product over it ({@link CaseData#tradeSetup()}; {@code null}: none).
+     */
+    public static SetupData trade(String name, String product, String tradeSetup) {
+        SetupData trade = setup(name).forProduct(product);
+        return tradeSetup == null ? trade : trade.with(setup(tradeSetup).forProduct(product));
+    }
+
+    /**
      * The text a request gives where the ID of the trade it is sent on goes ({@code "tradeId": "${tradeId}"}), alone
      * or in a longer text: the data cannot know the trade, so what sends the request fills it in
      * ({@link #withTradeId}).
