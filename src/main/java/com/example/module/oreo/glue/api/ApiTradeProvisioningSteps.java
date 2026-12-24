@@ -53,8 +53,8 @@ public class ApiTradeProvisioningSteps {
     }
 
     /** A live trade whose cancellation the checker rejected. */
-    @Given("^a rejected '([^']*)' trade is created via api$")
-    public void rejectedTrade(String product) throws Exception {
+    @Given("^a draft '([^']*)' trade is created via api$")
+    public void draftTrade(String product) throws Exception {
         CreatedTrade trade = pendingCancellation(product, "createdTradeId", "createdTaskId");
         TradeApiClient.rejectTask(ctx.helper(), trade.taskId(), TestUser.CHECKER);
     }

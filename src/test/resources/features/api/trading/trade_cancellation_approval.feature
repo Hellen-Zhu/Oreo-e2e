@@ -2,7 +2,7 @@
 Feature: Trade Cancellation Approval API
   As a Checker
   I want to approve or reject trade cancellations via API
-  So that the 4-eyes control is enforced and a cancelled trade becomes Dead or Rejected
+  So that the 4-eyes control is enforced and a cancelled trade becomes Dead or stays Live
 
   @ADO#positive @ADO#smoke @capability#cancellation
   Scenario Outline: [TC-TRADE-CANCELLATION-APPROVAL-<product_type>-API-001] Checker approves <product_type> cancellation and trade transitions to Dead
@@ -35,12 +35,12 @@ Feature: Trade Cancellation Approval API
       | FX_PSCRIPT_VBD  |
 
   @ADO#positive @ADO#regression @capability#cancellation
-  Scenario Outline: [TC-TRADE-CANCELLATION-APPROVAL-<product_type>-API-002] Checker rejects <product_type> cancellation and trade transitions to Rejected
+  Scenario Outline: [TC-TRADE-CANCELLATION-APPROVAL-<product_type>-API-002] Checker rejects <product_type> cancellation and trade reverts to Live
     Given a live '<product_type>' trade with a pending Cancellation exists
     When checker has valid data for cancellation rejection
     And performs the rejection for the request
     When maker retrieves the trade
-    Then the trade basic status is 'Rejected'
+    Then the trade basic status is 'Live'
 
     Examples:
       | product_type    |

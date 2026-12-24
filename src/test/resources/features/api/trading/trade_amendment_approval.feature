@@ -20,7 +20,7 @@ Feature: Trade Amendment Approval API
     Then the amended fields are persisted on the trade
 
   @ADO#positive @ADO#regression
-  Scenario: [TC-TRADE-AMENDMENT-APPROVAL-API-003] Checker rejection of amendment transitions trade to Rejected with original fields intact
+  Scenario: [TC-TRADE-AMENDMENT-APPROVAL-API-003] Checker rejection of amendment returns trade to Live with original fields intact
     Given a live 'FX_TRF' trade with a pending Amendment exists
     When checker has valid data for amendment rejection
     And performs the rejection for the request

@@ -228,16 +228,16 @@ Feature files are business specifications: a reviewer who does not read Java mus
   one scenario: `maker logs out and checker logs in to the trade portal` (a logout and the login page, never a second
   `is logged in`).
 - Preconditions: `a Live '<product_type>' trade exists in the blotter` (also `Draft Pending Approval`, `Dead`,
-  `Rejected`, `saved Draft`: a Rejected trade is a live trade whose cancellation was rejected, a saved Draft was saved
-  and never submitted), `a '<product_type>' trade in Pending Approval status with an Amendment task exists in the
-  blotter` (also `a Cancellation task`; `multiple '<product_type>' trades in Pending Approval status with Cancellation tasks exist in
+  `Draft`, `saved Draft`: a Draft is a live trade whose cancellation was rejected, a saved Draft was saved and never
+  submitted), `a '<product_type>' trade in Pending Approval status with an Amendment task exists in the blotter` (also
+  `a Cancellation task`; `multiple '<product_type>' trades in Pending Approval status with Cancellation tasks exist in
   the blotter`). They provision through the API and neither log in nor navigate; they are Java steps the scenario calls
   directly, listed in the `ui` step index with the flows.
 - One step = one user intent or one business-visible assertion: `creates a new '<product_type>' trade`,
   `the trade is Live`.
 - Outcome wording: `completed successfully` (lifecycle event), `approved successfully` / `rejected successfully`
-  (checker decision; every rejection leaves the trade `Rejected`: a new trade, an amendment, a cancellation),
-  `submitted successfully` (into pending approval only), `request is rejected with an error` (negative execution).
+  (checker decision; a new trade the checker rejects becomes `Rejected`), `submitted successfully` (into pending
+  approval only), `request is rejected with an error` (negative execution).
 
 ### 6.3 Where the detail goes
 

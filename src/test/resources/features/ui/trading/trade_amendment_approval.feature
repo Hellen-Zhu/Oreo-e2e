@@ -14,10 +14,10 @@ Feature: Trade Amendment Approval E2E
     And the trade details show the amended Counterparty value
 
   @ADO#negative @ADO#regression
-  Scenario: [TC-TRADE-AMENDMENT-APPROVAL-UI-002] Trade is Rejected after checker rejects amendment
+  Scenario: [TC-TRADE-AMENDMENT-APPROVAL-UI-002] Trade reverts to Live after checker rejects amendment
     Given a 'FX_TRF' trade in Pending Approval status with an Amendment task exists in the blotter
     When checker is logged in to the trade portal
     And rejects the trade from the trade detail page
     Then the trade is rejected successfully
-    And the trade is Rejected in trade details
+    And the trade remains Live in trade details
     And the trade details show the original Counterparty value

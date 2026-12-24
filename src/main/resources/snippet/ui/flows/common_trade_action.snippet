@@ -9,7 +9,7 @@
 @Then "^the trade is closed as Dead$"
     Then the trade has status 'DEAD'
 
-# A checker's rejection leaves the trade Rejected, whatever was submitted: a new trade, an amendment or a cancellation.
+# A new trade the checker rejected. A rejected amendment or cancellation leaves its trade Live.
 @Then "^the trade is Rejected$"
     Then the trade has status 'Rejected'
 
