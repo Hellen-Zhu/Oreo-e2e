@@ -1,9 +1,0 @@
-{
-  "_comment": "A back-to-back trade of BTB Type BTB-3: its BTB fields alone, without the trade body. One file per BTB Type, named as it is (BTB-3-WM: btb-3-wm). A trade creation case, API or UI, uses it (use: setup/btb-3); a case on an existing trade names it for the trade its preconditions book (tradeSetup: btb-3). A product whose portfolio differs gives it in byProduct. A placeholder here, the environment's portfolio on the company copy.",
-  "request": {
-    "basic": {
-      "btbType": "BTB-3",
-      "btbPortfolio": "EXAMPLE_PORTFOLIO_BTB"
-    }
-  }
-}

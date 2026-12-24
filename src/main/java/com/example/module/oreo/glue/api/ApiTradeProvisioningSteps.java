@@ -2,8 +2,6 @@ package com.example.module.oreo.glue.api;
 
 import com.example.module.oreo.config.TestUser;
 import com.example.module.oreo.testdata.ProductDatFiles;
-import com.example.module.oreo.testdata.SetupData;
-import com.example.module.oreo.testdata.TestData;
 import com.example.module.oreo.utils.TradeApiClient;
 import com.example.module.oreo.utils.TradeApiClient.CreatedTrade;
 import cucumber.api.Scenario;
@@ -35,7 +33,7 @@ public class ApiTradeProvisioningSteps {
     public void pendingTradeStoredAs(String product, String tradeKey, String taskKey) throws Exception {
         ProductDatFiles p = product(product);
         store(tradeKey, taskKey,
-                TradeApiClient.provisionPendingTrade(ctx.helper(), trade("trade-create", p), productId(p), datPath(p)));
+                TradeApiClient.provisionPendingTrade(ctx.helper(), "trade-create", p.name(), productId(p), datPath(p)));
     }
 
     @Given("^a live '([^']*)' trade is created via api$")
@@ -93,7 +91,7 @@ public class ApiTradeProvisioningSteps {
     private CreatedTrade live(String product, String tradeKey, String taskKey) throws Exception {
         ProductDatFiles p = product(product);
         return store(tradeKey, taskKey,
-                TradeApiClient.provisionLiveTrade(ctx.helper(), trade("trade-create", p), productId(p), datPath(p)));
+                TradeApiClient.provisionLiveTrade(ctx.helper(), "trade-create", p.name(), productId(p), datPath(p)));
     }
 
     private CreatedTrade pendingCancellation(String product, String tradeKey, String taskKey) throws Exception {
@@ -117,11 +115,6 @@ public class ApiTradeProvisioningSteps {
     /** The case's dat file (datFile of its test data), else the composition's default one. */
     private String datPath(ProductDatFiles product) {
         return product.path(ctx.find("_tc.datFile"));
-    }
-
-    /** The setup {@code setupName} of the composition, with the case's {@code tradeSetup} over it when it gives one. */
-    private SetupData trade(String setupName, ProductDatFiles product) {
-        return TestData.trade(setupName, product.name(), ctx.find("_tc.tradeSetup"));
     }
 
     private CreatedTrade store(String tradeKey, String taskKey, CreatedTrade trade) {

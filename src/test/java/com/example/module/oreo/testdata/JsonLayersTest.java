@@ -28,36 +28,8 @@ public class JsonLayersTest {
 
     @Test
     public void arraysReplaceWhole() {
-        ObjectNode merged = JsonLayers.merge(object("{\"ids\":[1,2]}"), object("{\"ids\":[3]}"));
-        assertEquals(Json.parse("{\"ids\":[3]}"), merged);
-        // keyed elements too: only a trade's tags, udf, merge
-        merged = JsonLayers.merge(object("{\"data\":[{\"key\":\"a\"}]}"), object("{\"data\":[{\"key\":\"b\"}]}"));
-        assertEquals(Json.parse("{\"data\":[{\"key\":\"b\"}]}"), merged);
-    }
-
-    @Test
-    public void udfMergesTagByTag() {
-        ObjectNode product = object("""
-                {"basic": {"udf": [{"key": "UTI", "value": "u"}, {"key": "MIC", "value": "m"}]}}""");
-        ObjectNode stepIn = object("""
-                {"basic": {"udf": [{"key": "stepInType", "value": "StepInFull"}, {"key": "MIC", "value": "n"}]}}""");
-        // the product's stay, in their place; a tag of the same key is the later layer's
-        assertEquals(Json.parse("""
-                {"basic": {"udf": [{"key": "UTI", "value": "u"}, {"key": "MIC", "value": "n"},
-                                   {"key": "stepInType", "value": "StepInFull"}]}}"""),
-                JsonLayers.merge(product, stepIn));
-        // whichever goes over the other: no StepIn tag is lost under the product's
-        assertEquals(Json.parse("""
-                {"basic": {"udf": [{"key": "stepInType", "value": "StepInFull"}, {"key": "MIC", "value": "m"},
-                                   {"key": "UTI", "value": "u"}]}}"""),
-                JsonLayers.merge(stepIn, product));
-        assertEquals("null removes them all", Json.parse("{\"basic\":{}}"),
-                JsonLayers.merge(product, object("{\"basic\":{\"udf\":null}}")));
-        assertEquals("an empty list replaces", Json.parse("{\"basic\":{\"udf\":[]}}"),
-                JsonLayers.merge(product, object("{\"basic\":{\"udf\":[]}}")));
-        ObjectNode base = object("{\"basic\":{\"udf\":[{\"key\":\"MIC\",\"value\":\"0\"}]}}");
-        assertEquals("composed or in turn", JsonLayers.merge(JsonLayers.merge(base, product), stepIn),
-                JsonLayers.merge(base, JsonLayers.compose(product, stepIn)));
+        ObjectNode merged = JsonLayers.merge(object("{\"udf\":[1,2]}"), object("{\"udf\":[3]}"));
+        assertEquals(Json.parse("{\"udf\":[3]}"), merged);
     }
 
     @Test

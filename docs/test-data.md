@@ -116,15 +116,12 @@ with the columns `| case | dataset |` (`001`, `002` ...); each case is its own r
   `request` (with its `extends` chain) is the block, so a body the provisioning steps send and the cases send is kept
   once, in `data/setup/`. Its `${date:...}` are resolved as the case's. API trade
   creation takes the trade body so: `"use": ["setup/trade-create", "trade-response-parts"]`, the body the trade
-  preconditions submit; a StepIn case adds `setup/stepin-partial` or `setup/stepin-full` (the StepIn's udf tags only,
-  sent with the product's own) and the block with its mask. A setup file without a
+  preconditions submit; a StepIn case adds `setup/stepin-partial` or `setup/stepin-full` (the udf entries only, so
+the product's `byProduct` values of the trade body stay) and the block with its mask. A setup file without a
 `request` is an error. Setup data never `use`s case data: it is the
   layer both channels and the provisioning steps share.
 - Objects merge key by key; arrays and values replace whole; `null` removes a key. `_comment` is a comment at any
-  depth. To change one element of a list, give the whole list. One list merges: `udf`, a trade's tags, tag by tag, in
-  case data and setup data alike. A tag replaces the one of the same `key`, any other is added after them, so a
-  product's tags are sent as its file gives them, with the StepIn's. A rule finds a tag by its key
-  (`data.trade.basic.udf[key=novationDate].value`), never by its place, which depends on the product.
+  depth. To change one element of a list, give the whole list.
 - Dates and times, in a text value, alone or in a longer text, are filled in each time a step reads the data
   (`request()`, `flattenRequest()`, a setup's `request()` / `response()`), in UTC whatever this machine's time zone.
   `T` is the start of the scenario (the hook fixes it, so every read in a scenario gives the same values; the offline
@@ -182,12 +179,6 @@ with the columns `| case | dataset |` (`001`, `002` ...); each case is its own r
   list to check it against: a wrong product ID fails on the system). The hook stores it as `_tc.productId`; the
   trade creation and provisioning steps, `set path parameter '<name>' to the product ID of '<C>'` and `store the
   product ID of '<C>' as '<key>'` read it, and the report shows `[test-data:productId]`.
-- `tradeSetup`: a setup file whose request goes over the trade the case's preconditions book (`a live '<product_type>'
-  trade is created via api`, the UI provisioning steps, every variant of them): `"tradeSetup": "btb-3"`. It wins over
-  the product's own values; without it (or `null`) the trade is the product's as it is. It works as `datFile`, needs no
-  step of its own and is checked at load. It does not touch the case's own request: a trade creation case takes the
-  same file with `use`. The report shows `[test-data:tradeSetup]` and the log names both bodies (`trade-create +
-  btb-3`).
 - The hook puts the request into ctx as before (`_tc.key`, `_tc.request`, `_tc.request.<field>`, flat leaves such as
   `basic.entity_CounterpartyLongName`) and writes the applied layers to the report (`[test-data:layers]`). A UI flow reads a
   value by its path: `defaults.request.earlyTermination.amount` of `ui/trade_early_termination.json` is
@@ -196,7 +187,7 @@ with the columns `| case | dataset |` (`001`, `002` ...); each case is its own r
 ## Setup data
 
 `data/setup/<name>.json`: `request` and / or `response`, `_comment`, and `extends` (another setup file, or a list of
-them merged in order, each over the one before, all merged under this one, their lists replaced whole, `udf` merged:
+them merged in order, each over the one before, all merged under this one, their lists replaced whole:
 `trade-create-stepin-full` is `"extends": ["trade-create", "stepin-full"]`; `${date:...}` as in case data). Read by the steps `... from test data '<name>'` and by `TestData.setup("<name>")`; its `request()` /
 `response()` fail when the file (with its `extends` chain) has no such part, so a caller never checks for null and
 asks `hasRequest()` / `hasResponse()` only when the part is optional. `byProduct` gives a product (a composition of
@@ -233,26 +224,6 @@ module, named as the module's event file with `-` (`trade-creation/fx-trf`, of `
 lists the bodies a step names. `{currentSysSeconds}` in `product-create` and in a schema file becomes a second of the
 run (`ProductApiClient`), so that each run creates a product of its own; `{compositionId}` in
 `product-event-configure` becomes the product's composition ID, every `_` a `-`.
-
-### Back-to-back trades
-
-One file per BTB Type, `data/setup/btb-<type>.json`, named as the type is (`btb-3`, `btb-3-wm`): `btbType` and the
-fields that type has, nothing else. Which fields those are: the comment of `page new trade fills in the stored trade
-basic` (`new_trade_page.snippet`). A product whose portfolio differs gives it in the file's `byProduct`. Every case on
-a back-to-back trade takes that file, API or UI; no step and no Java is written for one:
-
-| Case | Its scenario | Its row |
-|---|---|---|
-| Trade creation, API | `maker has valid data for 'FX_TRF' BTB-3 trade submission` | `"use": ["setup/btb-3"]` |
-| Trade creation, UI | `creates a new 'FX_TRF' trade`: the form fills in what the data gives | `"use": ["setup/btb-3"]` |
-| An event, an approval, a blotter check, API or UI | the scenario and preconditions of the ordinary trade | `"tradeSetup": "btb-3"` |
-
-Not there yet:
-
-- The files of `BTB-2`, `BTB-5`, `BTB-7` and the `CPC` / `CPPC` types: the request's names of Hub, Wash and Destination
-  Portfolio and of BTB Counterparty are not known. Each also needs its line in the page's step.
-- An API event on a back-to-back trade that must link it to its `ReferenceLeg` (`tradeLinkIdsBySourceTradeId`): only
-  the SIT seed sends the link (`docs/sit-seed.md`), the E2E event steps do not.
 
 ## Recorded responses
 

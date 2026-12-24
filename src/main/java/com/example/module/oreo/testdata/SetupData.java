@@ -56,12 +56,6 @@ public final class SetupData {
         return new SetupData(name, path, merged, response, Map.of(), productDat != null ? productDat : dat, Map.of());
     }
 
-    /** This setup data with the request of {@code over} merged over its own, named after both. */
-    SetupData with(SetupData over) {
-        ObjectNode merged = JsonLayers.merge(required(request, "request"), over.required(over.request, "request"));
-        return new SetupData(name + " + " + over.name, path, merged, response, Map.of(), dat, Map.of());
-    }
-
     /**
      * The dat file a trade of this setup is booked with, a file name of the SIT seed's {@code seed/dat/<C>/}
      * ({@code FX_TRF.dat}), or {@code null}: only the seed's setups give one, and only the seed reads it.

@@ -1,5 +1,0 @@
-{
-  "_comment": "A back-to-back trade of BTB Type BTB-3-WM: the fields of BTB-3 (btb-3).",
-  "extends": "btb-3",
-  "request": { "basic": { "btbType": "BTB-3-WM" } }
-}

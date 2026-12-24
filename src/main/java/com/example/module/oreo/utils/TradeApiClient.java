@@ -9,7 +9,6 @@ import com.example.genie.module.rest.service.RequestResponseHelper;
 import com.example.module.oreo.config.TestUser;
 import com.example.module.oreo.testdata.TestData;
 import com.example.module.oreo.testdata.Json;
-import com.example.module.oreo.testdata.SetupData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -172,21 +171,27 @@ public final class TradeApiClient {
     }
 
     /**
-     * Submits {@code body}, a composition's trade ({@link TestData#trade}), as a trade of product ID
-     * {@code productId} ({@link com.example.module.oreo.testdata.ProductDatFiles#productId(String)}) with the dat file
-     * at classpath {@code datPath}.
+     * Submits the setup body {@code testDataKey} of composition {@code composition} (its {@code byProduct} values
+     * included) as a trade of product ID {@code productId}
+     * ({@link com.example.module.oreo.testdata.ProductDatFiles#productId(String)}) with the dat file at classpath
+     * {@code datPath}.
      */
-    public static CreatedTrade submitTrade(RequestResponseHelper helper, TestUser user, SetupData body,
-                                           String productId, String datPath) throws URISyntaxException {
-        return submittedTrade(createTradeWithBody(helper, SUBMIT_TRADE_PATH, user, body.request(), productId, datPath,
-                body.name()), body.name());
+    public static CreatedTrade submitTrade(RequestResponseHelper helper, TestUser user, String testDataKey,
+                                           String composition, String productId, String datPath)
+            throws URISyntaxException {
+        return submittedTrade(createTrade(helper, SUBMIT_TRADE_PATH, user, testDataKey, composition, productId,
+                datPath), testDataKey);
     }
 
-    /** Saves {@code body}, a composition's trade, as a draft of product ID {@code productId}. */
-    public static CreatedTrade saveTrade(RequestResponseHelper helper, TestUser user, SetupData body,
-                                         String productId, String datPath) throws URISyntaxException {
-        return createdTrade(createTradeWithBody(helper, SAVE_TRADE_PATH, user, body.request(), productId, datPath,
-                body.name()), body.name());
+    /**
+     * Saves the setup body {@code testDataKey} of composition {@code composition} as a draft of product ID
+     * {@code productId}.
+     */
+    public static CreatedTrade saveTrade(RequestResponseHelper helper, TestUser user, String testDataKey,
+                                         String composition, String productId, String datPath)
+            throws URISyntaxException {
+        return createdTrade(createTrade(helper, SAVE_TRADE_PATH, user, testDataKey, composition, productId,
+                datPath), testDataKey);
     }
 
     /** @throws AssertionError when the response names no trade */
@@ -219,6 +224,13 @@ public final class TradeApiClient {
                     + " with a checker task (status '" + status + "', taskId '" + trade.taskId() + "'): " + response);
         }
         return trade;
+    }
+
+    private static JsonNode createTrade(RequestResponseHelper helper, String path, TestUser user, String testDataKey,
+                                        String composition, String productId, String datPath)
+            throws URISyntaxException {
+        return createTradeWithBody(helper, path, user, TestData.setup(testDataKey).forProduct(composition).request(),
+                productId, datPath, testDataKey);
     }
 
     private static JsonNode createTradeWithBody(RequestResponseHelper helper, String path, TestUser user,
@@ -340,25 +352,31 @@ public final class TradeApiClient {
     // ── Provisioning: maker submits, checker decides ─────────────────────
 
     /**
-     * {@code body}, a composition's trade ({@link TestData#trade}), of product ID {@code productId} submitted by the
-     * maker: pending approval.
+     * The setup body {@code testDataKey} of composition {@code composition} and product ID {@code productId}
+     * submitted by the maker: pending approval.
      */
-    public static CreatedTrade provisionPendingTrade(RequestResponseHelper helper, SetupData body, String productId,
-                                                     String datPath) throws URISyntaxException {
-        return submitTrade(helper, TestUser.MAKER, body, productId, datPath);
+    public static CreatedTrade provisionPendingTrade(RequestResponseHelper helper, String testDataKey,
+                                                     String composition, String productId, String datPath)
+            throws URISyntaxException {
+        return submitTrade(helper, TestUser.MAKER, testDataKey, composition, productId, datPath);
     }
 
-    /** {@code body}, a composition's trade, of product ID {@code productId} saved by the maker: a draft. */
-    public static CreatedTrade provisionDraftTrade(RequestResponseHelper helper, SetupData body, String productId,
-                                                   String datPath) throws URISyntaxException {
-        return saveTrade(helper, TestUser.MAKER, body, productId, datPath);
+    /**
+     * The setup body {@code testDataKey} of composition {@code composition} and product ID {@code productId} saved
+     * by the maker: a draft.
+     */
+    public static CreatedTrade provisionDraftTrade(RequestResponseHelper helper, String testDataKey,
+                                                   String composition, String productId, String datPath)
+            throws URISyntaxException {
+        return saveTrade(helper, TestUser.MAKER, testDataKey, composition, productId, datPath);
     }
 
     /** {@link #provisionPendingTrade} approved by the checker: a live trade; its task is the approved one. */
-    public static CreatedTrade provisionLiveTrade(RequestResponseHelper helper, SetupData body, String productId,
-                                                  String datPath) throws URISyntaxException {
-        CreatedTrade trade = provisionPendingTrade(helper, body, productId, datPath);
-        approveUntilStatus(helper, trade, LIVE, body.name());
+    public static CreatedTrade provisionLiveTrade(RequestResponseHelper helper, String testDataKey,
+                                                  String composition, String productId, String datPath)
+            throws URISyntaxException {
+        CreatedTrade trade = provisionPendingTrade(helper, testDataKey, composition, productId, datPath);
+        approveUntilStatus(helper, trade, LIVE, testDataKey);
         log.info("[TradeApiClient] live trade provisioned: tradeId='{}'", trade.tradeId());
         return trade;
     }

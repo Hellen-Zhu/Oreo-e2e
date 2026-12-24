@@ -1,13 +1,13 @@
 # ── Build request ───────────────────────────────────────────────────
 
 # Product param is a composition registered in ProductDatFiles (FX_TRF, FX_CO, ...): its dat folder and product ID
-@Given "^maker has valid data for '([^']*)' (?:New|StepIn Partial|StepIn Full|BTB-[A-Z0-9-]+) trade submission$"
+@Given "^maker has valid data for '([^']*)' (?:New|StepIn Partial|StepIn Full) trade submission$"
     Given build multipart request with parameter 'trade' from current scenario for product '$1' as user 'maker'
 
-@Given "^checker has valid data for '([^']*)' (?:New|StepIn Partial|StepIn Full|BTB-[A-Z0-9-]+) trade submission$"
+@Given "^checker has valid data for '([^']*)' (?:New|StepIn Partial|StepIn Full) trade submission$"
     Given build multipart request with parameter 'trade' from current scenario for product '$1' as user 'checker'
 
-@Given "^maker has invalid '([^']*)' data for '([^']*)' (?:New|StepIn Partial|StepIn Full|BTB-[A-Z0-9-]+) trade submission$"
+@Given "^maker has invalid '([^']*)' data for '([^']*)' (?:New|StepIn Partial|StepIn Full) trade submission$"
     Given build multipart request with parameter 'trade' from current scenario for product '$2' as user 'maker'
 
 
