@@ -134,6 +134,7 @@ public final class PlaywrightServiceResolver {
         public void fillDateInput(String elementKey, String value) { actions.fillDateInput(elementKey, value); }
         public void fillDateInput(Locator input, String value) { actions.fillDateInput(input, value); }
         public void clickOption(String name) { actions.clickOption(name); }
+        public void clickOptionContaining(String text) { actions.clickOptionContaining(text); }
         public void setChecked(String elementKey, boolean checked) { actions.setChecked(elementKey, checked); }
 
         // ── Table rows and cells (ElementLookup, ElementActions) ───────

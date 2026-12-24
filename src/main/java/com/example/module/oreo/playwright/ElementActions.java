@@ -70,13 +70,13 @@ final class ElementActions {
         );
     }
 
-    /**
-     * Clicks the option whose visible text matches {@code name},
-     * with configurable exact-match behaviour.
-     *
-     * @param name the visible label of the option to click
-     */
-    void clickOption(String name) {
+    /** Clicks the option whose visible text is exactly {@code name}. */
+    void clickOption(String name) { clickOption(name, true); }
+
+    /** Clicks the option whose visible text contains {@code text}, e.g. a marketer's ID after the name. */
+    void clickOptionContaining(String text) { clickOption(text, false); }
+
+    private void clickOption(String name, boolean exact) {
         // UI WebKit: ui-dropdown-input renders sl-menu-item elements inside its shadow DOM.
         // ui-dropdown-option elements exist in light DOM but have zero bounding rect and
         // cannot be clicked directly. We must traverse the shadow DOM to find sl-menu-item.
@@ -84,7 +84,7 @@ final class ElementActions {
                 AriaRole.MENUITEM,
                 new Page.GetByRoleOptions()
                         .setName(name)
-                        .setExact(true)
+                        .setExact(exact)
         );
 
         waitForVisible(option);

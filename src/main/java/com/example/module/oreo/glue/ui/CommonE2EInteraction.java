@@ -144,6 +144,18 @@ public class CommonE2EInteraction {
     }
 
     /**
+     * The step above for a dropdown whose options show more than the value: clicks the option that contains it, e.g. a
+     * marketer's {@code <name> <ID>} by the ID.
+     */
+    @When("^select the option containing '([^']*)' from stored variable in '([^']*)' if it is set$")
+    public void selectOptionContainingStoredVariableIfSet(String ctxKey, String elementKey) {
+        if (!isSet(ctxKey, elementKey)) return;
+        typeInnerValueFromStoredVariable(ctxKey, elementKey);
+        ctx.clickOptionContaining(ctx.get(ctxKey));
+        ctx.addFilled(ctxKey);
+    }
+
+    /**
      * When stored variable {@code ctxKey} has a value: sets it, as it is, on the date or date-time field
      * {@code elementKey} ({@code ui-change}); otherwise nothing.
      */
