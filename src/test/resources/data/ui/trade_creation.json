@@ -1,5 +1,5 @@
 {
-  "_comment": "features/ui/trading/trade_creation.feature. UI-001 has no row: it runs on the defaults. The New Trade form takes every value of the trade basic it has a field for (counterparty, portfolio, trader PSID, effective timestamp, direction, premium) from setup/trade-create, the body the trade preconditions submit, with that product's byProduct: one place for both.",
+  "_comment": "features/ui/trading/trade_creation.feature. UI-001 has no row: it runs on the defaults. The New Trade form takes every value its Trade Basic card has a field for (counterparty, portfolio, trader PSID, effective timestamp, direction, premium), and of the Advanced UDF card CVA, FVA and Comment only, from setup/trade-create, the body the trade preconditions submit, with that product's byProduct: one place for both.",
   "shared": {
     "stepin": {
       "_comment": "StepIn section of the New Trade form",

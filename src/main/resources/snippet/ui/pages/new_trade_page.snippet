@@ -34,14 +34,14 @@
     When type inner value '$1' from stored variable into 'new_trade.stepin_old_counterparty_select'
     And click option from stored variable '$1'
 
-# Every field of the trade basic the scenario stores, by its dot path (basic.entity_CounterpartyLongName: an E2E
-# product's data or a seed case's file), in the page's order: a field that is not stored is left as the page has it.
-# The page requires Counterparty, Risk Portfolio, Trader PSID, Effective Timestamp, FO Product Type and Direction: the
-# data gives them. Effective Timestamp and Execution Date Time are text (2026-08-01T09:00:00Z), not date fields.
-# Counterparty FM ID, the entity, Booking Marketer, CI, XVA Suppression and the notional currency are the page's own,
-# never filled in; Risk Portfolio is the page's one portfolio field. The page has one Coverage Marketer: the first
-# marketer goes there (the seed's are coverage ones), any other is left. The Advanced UDF card is open with the page
-# (its StepIn container is what 'page new trade container is visible' waits for).
+# Every field of the Trade Basic card the scenario stores, by its dot path (basic.entity_CounterpartyLongName: an E2E
+# product's data or a seed case's file), in the page's order, and of the Advanced UDF card CVA, FVA and Comment: a field
+# that is not stored is left as the page has it. The page requires Counterparty, Risk Portfolio, Trader PSID, Effective
+# Timestamp, FO Product Type and Direction: the data gives them. Effective Timestamp is text (2026-08-01T09:00:00Z), not
+# a date field. Counterparty FM ID, the entity, Booking Marketer, CI, XVA Suppression and the notional currency are the
+# page's own, never filled in; Risk Portfolio is the page's one portfolio field. The page has one Coverage Marketer: the
+# first marketer goes there (the seed's are coverage ones), any other is left. The Advanced UDF card is open with the
+# page (its StepIn container is what 'page new trade container is visible' waits for).
 @When "^page new trade fills in the stored trade basic$"
     When select option 'basic.entity_CounterpartyLongName' from stored variable in 'new_trade.counterparty_select' if it is set
     And select option 'basic.portfolio_BookingEntityTradePortfolioName' from stored variable in 'new_trade.portfolio_select' if it is set
@@ -64,14 +64,18 @@
     And type inner value 'basic.logicalPackageId' from stored variable into 'new_trade.logical_package_id_input' if it is set
     And type inner value 'basic.creditValuationAdjustment' from stored variable into 'new_trade.cva_input' if it is set
     And type inner value 'basic.fundingValuationAdjustment' from stored variable into 'new_trade.fva_input' if it is set
-    And set yes or no 'basic.breakClause' from stored variable on 'new_trade.break_clause_bc_y_radio' or 'new_trade.break_clause_bc_n_radio' if it is set
+    And type inner value 'basic.traderComments' from stored variable into 'new_trade.comment_input' if it is set
+
+# The Advanced UDF card's other fields, the SIT seed's only: the E2E cases leave them as the page has them, whatever
+# their product's data gives (StepIn has steps of its own, above). Execution Date Time is text, as Effective Timestamp.
+@When "^page new trade fills in the other stored Advanced UDF fields$"
+    When set yes or no 'basic.breakClause' from stored variable on 'new_trade.break_clause_bc_y_radio' or 'new_trade.break_clause_bc_n_radio' if it is set
     And select option 'basic.bcExerciseParty' from stored variable in 'new_trade.bc_exercise_party_input' if it is set
     And fill date 'basic.bcFirstDate' from stored variable into 'new_trade.bc_first_date_input' if it is set
     And type inner value 'basic.breakClauseFrequency' from stored variable into 'new_trade.bc_frequency_input' if it is set
     And set yes or no 'basic.isStructurerInvolved' from stored variable on 'new_trade.structuring_involved_y_radio' or 'new_trade.structuring_involved_n_radio' if it is set
     And select option 'basic.pricingCapability' from stored variable in 'new_trade.pricing_capability_input' if it is set
     And set yes or no 'basic.esgLinked' from stored variable on 'new_trade.esg_linked_y_radio' or 'new_trade.esg_linked_n_radio' if it is set
-    And type inner value 'basic.traderComments' from stored variable into 'new_trade.comment_input' if it is set
     And type inner value 'basic.executionDateTime' from stored variable into 'new_trade.execution_date_time_input' if it is set
     And set yes or no 'basic.isTradeExcludedFromCSA' from stored variable on 'new_trade.exclude_from_csa_y_radio' or 'new_trade.exclude_from_csa_n_radio' if it is set
     And select option 'basic.settlementMethod' from stored variable in 'new_trade.settlement_method_input' if it is set
