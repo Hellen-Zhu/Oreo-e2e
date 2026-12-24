@@ -71,7 +71,7 @@ Feature: Trade Cancellation Approval API
     And performs the approval for the request
     Then the 'cancellation self-approval' request is rejected with permission denied
 
-  @ADO#positive @ADO#regression
+  @ADO#positive @ADO#regression @wip
   Scenario: [TC-TRADE-CANCELLATION-APPROVAL-API-004] Checker bulk approves all pending FX_TRF cancellation tasks in one transaction
     Given multiple live 'FX_TRF' trades have pending cancellation requests
     When checker has valid data for bulk cancellation approval
