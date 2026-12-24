@@ -312,14 +312,15 @@ Given seed case 'SEED-TRADE-024' books a live trade of composition 'FX_PSCRIPT_T
    `basic.marketers[0].marketerId`, `basic.udf[0].key`), the product ID as `productId`, the dat file's classpath
    path as `seed.dat`. The setup body is not used: a field the case's file does not give stays as the page has it.
 2. The maker signs in and opens New Trade. `page new trade fills in the stored trade basic` has one line per field of
-   the page, in its order, each `... if it is set`: nothing happens when the case has no value. A dropdown is typed
-   into and its option of the same text clicked (Premium Pay / Receive among them); a date or date-time is set as the
-   file has it; a Y / N field's radio is chosen by `true` / `false`; the first marketer goes into Coverage Marketer and
-   its % (the page has one); the Advanced UDF tags go into the input of their key, on the Advanced UDF card, open with
-   the page. Counterparty FM ID, the entity, Booking Marketer, CI, XVA Suppression and the notional currency are the
-   page's own: never filled in. Risk Portfolio is the page's one portfolio field, filled in from
-   `portfolio_BookingEntityTradePortfolioName`: `riskPortfolio` and `btbPortfolio` have no field of their own. The
-   E2E trade creation flows fill in the same step from their product's data.
+   the page, in its order, each `... if it is set`: nothing happens when the case has no value. A dropdown is typed into
+   and its option of the same text clicked (Premium Pay / Receive among them); a date is set and a date-time (Effective
+   Timestamp, Execution Date Time: text fields, `2026-08-01T09:00:00Z`) typed as the file has it; a Y / N field's radio
+   is chosen by `true` / `false`; the first marketer goes into Coverage Marketer and its % (the page has one); the
+   Advanced UDF tags go into the input of their key, on the Advanced UDF card, open with the page. Counterparty FM ID,
+   the entity, Booking Marketer, CI, XVA Suppression and the notional currency are the page's own: never filled in. Risk
+   Portfolio is the page's one portfolio field, filled in from `portfolio_BookingEntityTradePortfolioName`:
+   `riskPortfolio` and `btbPortfolio` have no field of their own. The E2E trade creation flows fill in the same step
+   from their product's data.
 3. The dat file is uploaded, then Book (the properties file's risk engine mode) and the confirmation; the answer of
    the create call is kept.
 4. `SeedSteps` approves the trade as the checker through the API until it is Live, as the API booking does.
@@ -394,11 +395,10 @@ double-click its `{Object ITradeable}` ("View"), Export > Save As..., "Cortex ob
   `...Ctrl.VolBarrierDigi` (FX_PSCRIPT_VBD).
 - The public copy has only some events' requests (allocation, early termination, the amendment). The other events,
   cancellation among them, resolve on the company copy.
-- Booking from the booking page, to check on the page with one case: the Advanced UDF tags' keys (the page has an
-  input of its own per tag; the step still finds a tag's input by its key, a `TODO`); whether Trade Date and Premium
-  Date take a date on their container (the page gives them no input's test ID); whether Trader PSID and BC Frequency
-  are plain inputs, as they look; whether an option shows the value as the case gives it (a counterparty's or
-  marketer's may read `<code> - <name>`, Premium Pay / Receive `PAY` / `REC`); the format the date and date-time
-  fields take (the file's `yyyy-MM-dd` and ISO instants are set as they are); whether a value filled in before the
-  dat upload survives it (the case's fields go in first, as in the E2E flow); and the risk engine mode
-  `sit.properties` gives Book (a mock mode would book with a mocked risk call).
+- Booking from the booking page, to check on the page with one case: the Advanced UDF tags' keys (the page has an input
+  of its own per tag; the step still finds a tag's input by its key, a `TODO`); whether Trade Date and Premium Date take
+  a date on their container (the page gives them no input's test ID); whether BC Frequency is a plain input, as it
+  looks; whether an option shows the value as the case gives it (a counterparty's or marketer's may read `<code> -
+  <name>`, Premium Pay / Receive `PAY` / `REC`); the format the date fields take (the file's `yyyy-MM-dd` is set as it
+  is); whether a value filled in before the dat upload survives it (the case's fields go in first, as in the E2E flow);
+  and the risk engine mode `sit.properties` gives Book (a mock mode would book with a mocked risk call).
