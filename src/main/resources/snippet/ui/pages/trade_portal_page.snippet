@@ -49,15 +49,12 @@
 
 # A trade is found by the portal's search, by its exact ID, in the Search Results blotter: whatever its status and
 # whichever blotters are open.
-@When "^page trade portal searches trade stored as '([^']*)'$"
-    When search for trade stored as '$1'
-
 @When "^page trade portal searches and opens action menu for trade stored as '([^']*)'$"
-    When page trade portal searches trade stored as '$1'
+    When search for trade stored as '$1'
     And open action menu of trade stored as '$1' in blotter 'Search Results'
 
 @Then "^page trade portal search shows trade stored as '([^']*)' with status '([^']*)'$"
-    Then page trade portal searches trade stored as '$1'
+    Then search for trade stored as '$1'
     And trade stored as '$1' in blotter 'Search Results' has column 'trade.basic.physicalStatus' as '$2'
 
 # A blotter itself, named as the page shows it (Validation, Pending Approval, Draft, New Today: TradePortalSteps): the

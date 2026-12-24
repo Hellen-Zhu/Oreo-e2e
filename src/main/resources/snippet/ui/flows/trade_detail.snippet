@@ -1,5 +1,5 @@
 @When "^opens trade detail for current trade$"
-    When page trade portal searches trade stored as 'createdTradeId'
+    When search for trade stored as 'createdTradeId'
     And double click to navigate to trade detail and wait for page ready for stored variable 'createdTradeId' in blotter 'Search Results'
     And page trade detail container is visible
 
