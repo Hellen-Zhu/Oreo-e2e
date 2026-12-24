@@ -60,6 +60,24 @@ public class NewTradeSteps {
         ctx.addFilled(ctxKey);
     }
 
+    /**
+     * When stored variable {@code ctxKey} has a value: selects it in the currency dropdown {@code elementKey};
+     * otherwise nothing. Typed key by key, as a person does: filled in at once, the list stays unfiltered and shows
+     * its first currencies only.
+     */
+    @When("^select currency '([^']*)' from stored variable in '([^']*)' if it is set$")
+    public void selectCurrencyIfSet(String ctxKey, String elementKey) {
+        if (!isSet(ctxKey)) return;
+        String currency = ctx.get(ctxKey);
+        ctx.write("Selecting currency '" + currency + "' of stored variable '" + ctxKey + "' in '" + elementKey + "'");
+        Locator input = ctx.innerInput(elementKey);
+        input.click();
+        input.clear();
+        input.pressSequentially(currency, new Locator.PressSequentiallyOptions().setDelay(100));
+        ctx.clickOption(currency);
+        ctx.addFilled(ctxKey);
+    }
+
     @When("^click save using configured risk engine mode for new trade creation$")
     public void clickSaveUsingConfiguredRiskEngineModeForNewTrade() {
         ctx.clickUsingRiskEngineMode("new_trade.save_btn", TradeApiClient.CALCULATE_RISK_FOR_NEW_PATH,

@@ -50,14 +50,14 @@
     And select option 'basic.buySellIndicator' from stored variable in 'new_trade.direction_select' if it is set
     And select premium direction from stored variable 'basic.productCommon_PremiumPayerPartyReference' if it is set
     And type inner value 'basic.productCommon_Premium' from stored variable into 'new_trade.premium_amount_input' if it is set
-    And select option 'basic.productCommon_PremiumCurrency' from stored variable in 'new_trade.premium_currency_input' if it is set
+    And select currency 'basic.productCommon_PremiumCurrency' from stored variable in 'new_trade.premium_currency_input' if it is set
     And fill date 'basic.productCommon_PremiumPaymentDate' from stored variable into 'new_trade.premium_date_container' if it is set
     And select option 'basic.marketers[0].marketerId' from stored variable in 'new_trade.coverage_marketer_select' if it is set
     And type inner value 'basic.marketers[0].revenueShare' from stored variable into 'new_trade.coverage_allocation_input' if it is set
     And type inner value 'basic.vmc' from stored variable into 'new_trade.ar_ci_input' if it is set
     And type inner value 'basic.hardMargin' from stored variable into 'new_trade.nr_ci_input' if it is set
     And type inner value 'basic.ia' from stored variable into 'new_trade.ia_input' if it is set
-    And select option 'basic.iaCcy' from stored variable in 'new_trade.ia_ccy_input' if it is set
+    And select currency 'basic.iaCcy' from stored variable in 'new_trade.ia_ccy_input' if it is set
     And type inner value 'basic.logicalPackageId' from stored variable into 'new_trade.logical_package_id_input' if it is set
 
 # The Advanced UDF card, part 1, every trade: the fields the UI cases cover for now, CVA, FVA and Comment. A product's
