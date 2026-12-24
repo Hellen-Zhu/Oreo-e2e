@@ -10,7 +10,7 @@ Feature: Trade Novation Remaining E2E
     And maker is logged in to the trade portal
     When perform the Novation Remaining event on the '<product_type>' trade
     Then the novation remaining is completed successfully
-    And the original trade is closed as Novated and new novated trade is live
+    And the original trade is closed as Dead and the new trade is Live
 
     Examples:
       | product_type    |

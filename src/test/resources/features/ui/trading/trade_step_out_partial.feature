@@ -10,7 +10,7 @@ Feature: Trade Step Out Partial E2E
     And maker is logged in to the trade portal
     When perform the Step Out Partial event on the '<product_type>' trade
     Then the step out partial is completed successfully
-    And the trade remains Live and is marked as Novated
+    And the trade remains Live
 
     Examples:
       | product_type    |

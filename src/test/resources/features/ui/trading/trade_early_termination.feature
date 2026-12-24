@@ -10,7 +10,7 @@ Feature: Trade Early Termination E2E
     And maker is logged in to the trade portal
     When perform the Early Termination event on the '<product_type>' trade
     Then the early termination is completed successfully
-    And the trade is closed as Terminated
+    And the trade is closed as Dead
 
     Examples:
       | product_type    |

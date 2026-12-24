@@ -11,7 +11,7 @@ Feature: Trade Creation E2E
     When maker logs out and checker logs in to the trade portal
     And approves the pending trade from trade portal
     Then the trade is approved successfully
-    And the trade is Live and marked as New
+    And the trade is Live
 
     Examples:
       | product_type    |

@@ -8,7 +8,7 @@ with OREO's roles, states, surfaces and products; it never overrides it. Facts a
 | Layer | Observes | Cannot observe |
 |---|---|---|
 | `@api` | Status and the full response (compared with a recording), a read-back of the trade (`the trade basic status is ...`), audit records and database rows when glue for them exists | What the user sees; whether an action is offered on a screen |
-| `@playwright` | The blotter (status, event status columns), trade detail page, dialogs, the New Trade form, notifications, which actions are offered to the logged-in role | Response contracts; exact backend values not shown on screen |
+| `@playwright` | The trade's status in the search results, the blotters themselves, trade detail page, dialogs, the New Trade form, notifications, which actions are offered to the logged-in role | Response contracts; exact backend values not shown on screen |
 
 API-based setup (`a live '<P>' trade is created via api`, `a Live '<P>' trade exists in the blotter`) never decides
 the layer: it is how the state is reached, not what is proven.

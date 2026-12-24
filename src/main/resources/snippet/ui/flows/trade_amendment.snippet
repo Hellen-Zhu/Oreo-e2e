@@ -9,7 +9,7 @@
     When trade detail page save trade
 
 @When "^perform amendment for Deal Date on the trade$"
-    When opens trade detail for current trade from the Validation Blotter
+    When opens trade detail for current trade
     And store today plus 1 business day as 'dealDate' with format 'yyyy-MM-dd'
     And store today plus 1 business day as 'actualDate' with format 'dd MMM yyyy'
     And page trade detail fills deal date from stored variable 'dealDate'
@@ -21,7 +21,7 @@
     And save amendment and waits for trade update
 
 @When "^perform amendment for Counterparty on the trade$"
-    When opens trade detail for current trade from the Validation Blotter
+    When opens trade detail for current trade
     And page trade detail selects counterparty from stored variable 'newCounterpartyName'
     And submits amendment change and waits for trade update
 
@@ -53,10 +53,10 @@
     Then page trade detail fields are disabled for amendment
 
 @Then "^the amendment request is pending checker approval$"
-    Then trade status is updated to 'PARV' and event status is updated to 'Amended' in the Pending Approval blotter
+    Then the trade portal shows the trade with status 'PARV'
 
 @Then "^the rejected amendment is reverted to Live$"
-    Then trade status is updated to 'LIVE' and event status is updated to 'New' in the Validation blotter
+    Then the trade portal shows the trade with status 'LIVE'
 
 @Then "^the amendment is submitted successfully$"
     Then assert toast notification with type 'success' and title as 'Trade updated successfully'

@@ -1,18 +1,16 @@
-# A trade shows in the blotter of its status: Pending Approval (PARV), Validation (any status but DRFT and PARV); a
-# Draft trade only in the Draft blotter, which the default preferences do not load, so it is checked on its page.
-# Done once Stella acknowledged the booking; the outcome then refreshes the blotter it checks.
+# Done once Stella acknowledged the booking.
 @When "^approves the pending trade from trade portal$"
-    When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Pending Approval Blotter
+    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
     And page trade portal approve action button is visible
     And page trade portal clicks approve action for current trade
-    And page trade portal confirms approval
+    And page trade portal confirms approval or rejection
     And component stella acknowledgement toast is shown
 
 @When "^rejects the pending trade from trade portal$"
-    When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Pending Approval Blotter
+    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
     And page trade portal reject action button is visible
     And page trade portal clicks reject action for current trade
-    And page trade portal confirms approval or reject trade and waits for Pending Approval Blotter to reload
+    And page trade portal confirms approval or rejection
 
 @When "^selects all pending cancellation trades and submits a bulk approval$"
     When page trade portal filters trade by product type as 'FX_TRF'
@@ -24,7 +22,7 @@
     And page trade portal confirms approval or reject trade and waits for Pending Approval Blotter to reload
 
 @Then "^cannot approve or reject the Pending Approval trade$"
-    When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Pending Approval Blotter
+    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
     Then page trade portal approve action is not available for current trade
     And page trade portal reject action is not available for current trade
     And page trade portal view details action is available for current trade
@@ -32,6 +30,6 @@
     And page trade portal lifecycle event actions are not available for current trade
 
 @Then "^can perform lifecycle actions on the Live trade$"
-    When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Validation Blotter
+    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
     Then page trade portal view details action is available for current trade
     And page trade portal lifecycle event actions are available for current trade

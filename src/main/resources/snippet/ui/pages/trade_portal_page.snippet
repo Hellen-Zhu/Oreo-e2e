@@ -18,16 +18,12 @@
 @When "^page trade portal clicks Pending Approval Blotter button$"
     When click 'trade_portal.filter_pending_btn'
 
-# A blotter is named as the page shows it: Validation, Pending Approval, Draft, New Today (TradePortalSteps).
-@When "^page trade portal refreshes and waits for ([^']+) Blotter$"
-    When refresh trade blotter and wait for blotter '$1' to be ready
+# An event started from the trade's row: done once trigger-event is answered; the outcome searches the trade again.
+@When "^page trade portal confirms trade change$"
+    When confirm lifecycle event trade change and wait for page ready
 
-# After an event started from a blotter: the page reloads the blotter by itself once trigger-event is answered.
-@When "^page trade portal confirms trade change and waits for ([^']+) Blotter to reload$"
-    When confirm lifecycle event trade change and wait for blotter '$1' to reload
-
-@When "^page trade portal confirms trade change, captures response as '([^']*)' and waits for ([^']+) Blotter to reload$"
-    When confirm lifecycle event trade change, capture response as '$1' and wait for blotter '$2' to reload
+@When "^page trade portal confirms trade change and captures response as '([^']*)'$"
+    When confirm lifecycle event trade change and capture response as '$1'
 
 @When "^page trade portal navigates to Trade Portal page$"
     When click 'trade_portal.nav_trades_tab'
@@ -51,31 +47,32 @@
     When click 'trade_portal.event_status_filter_select'
     And click option '$1'
 
-# By the blotter's own Trade ID column filter; the portal's search box shows its match in a blotter of its own.
-@When "^page trade portal searches and views trade stored as '([^']*)' in the ([^']+) Blotter$"
-    When search for trade stored as '$1' in blotter '$2'
+# A trade is found by the portal's search, by its exact ID, in the Search Results blotter: whatever its status and
+# whichever blotters are open.
+@When "^page trade portal searches trade stored as '([^']*)'$"
+    When search for trade stored as '$1'
 
-# The row of the trade by its exact ID (column 'id'), then the text of its cells once the blotter shows it.
-@Then "^page trade portal row of trade stored as '([^']*)' in the ([^']+) Blotter shows status '([^']*)' and event status '([^']*)'$"
-    Then trade stored as '$1' in blotter '$2' has column 'trade.basic.status' as '$3'
-    And trade stored as '$1' in blotter '$2' has column 'trade.basic.eventStatus' as '$4'
+@When "^page trade portal searches and opens action menu for trade stored as '([^']*)'$"
+    When page trade portal searches trade stored as '$1'
+    And open action menu of trade stored as '$1' in blotter 'Search Results'
 
+@Then "^page trade portal search shows trade stored as '([^']*)' with status '([^']*)'$"
+    Then page trade portal searches trade stored as '$1'
+    And trade stored as '$1' in blotter 'Search Results' has column 'trade.basic.status' as '$2'
+
+# A blotter itself, named as the page shows it (Validation, Pending Approval, Draft, New Today: TradePortalSteps): the
+# trade's row by its exact ID, then the text of its cell once the blotter shows it.
 @Then "^page trade portal row of trade stored as '([^']*)' in the ([^']+) Blotter column '([^']*)' matches stored variable '([^']*)'$"
     Then trade stored as '$1' in blotter '$2' has column '$3' as stored variable '$4'
 
-@When "^page trade portal searches and opens action menu for trade stored as '([^']*)' in the ([^']+) Blotter$"
-    When page trade portal searches and views trade stored as '$1' in the $2 Blotter
-    And open action menu of trade stored as '$1' in blotter '$2'
-
-# Reject (or bulk approve) started from a blotter: the page reloads the blotter by itself once the checker task is
-# answered.
+# A bulk approval, started from a blotter: the page reloads the blotter by itself once the checker task is answered.
 @When "^page trade portal confirms approval or reject trade and waits for ([^']+) Blotter to reload$"
     When confirm checker action from the blotter and wait for blotter '$1' to reload
     And assert that 'checker_action.dialog' is eventually hidden
 
-# Approve started from a blotter: the checker task is answered at once; the trade is booked downstream after it, and
-# the blotter reloads only once Stella acknowledged it (component stella acknowledgement).
-@When "^page trade portal confirms approval$"
+# Done once the checker task is answered. An approved trade is booked downstream after it (component stella
+# acknowledgement).
+@When "^page trade portal confirms approval or rejection$"
     When confirm checker action from the blotter
     And assert that 'checker_action.dialog' is eventually hidden
 
@@ -217,9 +214,8 @@
 @Then "^page trade portal reject action is not available for current trade$"
     Then assert that 'checker_action.reject_btn' is not visible
 
-# Only a pending trade has the checker's actions: its row is in the Pending Approval blotter.
 @Then "^page trade portal approve action is available for current trade$"
-    Then open action menu of trade stored as 'createdTradeId' in blotter 'Pending Approval'
+    Then open action menu of trade stored as 'createdTradeId' in blotter 'Search Results'
     And assert that 'checker_action.approve_btn' is eventually visible
 
 @Then "^page trade portal reject action is available for current trade$"

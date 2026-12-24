@@ -199,56 +199,28 @@ public class TradeLifecycleEventSteps {
     }
 
     /**
-     * Clicks Confirm & Save in the TradeChangeConfirmation dialog and follows what the page does: waits for
-     * {@code POST /trades/trigger-event}, then for the blotter reload the page sends after it
-     * ({@code POST /api/v1/blotter/trades}), then for blotter {@code blotter} ({@code Validation}, ...) to finish
-     * refreshing.
-     */
-    @When("^confirm lifecycle event trade change and wait for blotter '([^']*)' to reload$")
-    public void confirmLifecycleEventTradeChangeAndWaitForBlotterReload(String blotter) {
-        confirmTradeChangeAndWaitForBlotterReload(blotter);
-    }
-
-    /** As above, and stores the trigger-event response body under {@code responseCtxKey}. */
-    @When("^confirm lifecycle event trade change, capture response as '([^']*)' and wait for blotter '([^']*)' to reload$")
-    public void confirmLifecycleEventTradeChangeCaptureAndWaitForBlotterReload(String responseCtxKey, String blotter) {
-        ctx.set(responseCtxKey, confirmTradeChangeAndWaitForBlotterReload(blotter));
-    }
-
-    private String confirmTradeChangeAndWaitForBlotterReload(String blotter) {
-        return clickAndWaitForBlotterReload("trade_change_confirmation.confirm_btn", TradeApiClient.TRIGGER_EVENT_PATH,
-                blotter);
-    }
-
-    /**
-     * Clicks Confirm in the checker action dialog opened from the blotter (a reject, or a bulk approval) and
-     * follows what the page does: waits for {@code POST /checker/tasks/...}, then for the blotter reload the page
-     * sends after it ({@code POST /api/v1/blotter/trades}), then for blotter {@code blotter} ({@code Pending Approval},
-     * ...) to finish refreshing. A single approval waits for Stella instead ({@link #confirmCheckerActionFromBlotter}).
+     * Clicks Confirm in the checker action dialog of a bulk approval and follows what the page does: waits for
+     * {@code POST /checker/tasks/...}, then for the blotter reload the page sends after it
+     * ({@code POST /api/v1/blotter/trades}), then for blotter {@code blotter} ({@code Pending Approval}, ...) to
+     * finish refreshing. A single trade is searched again instead ({@link #confirmCheckerActionFromBlotter}).
      */
     @When("^confirm checker action from the blotter and wait for blotter '([^']*)' to reload$")
     public void confirmCheckerActionAndWaitForBlotterReload(String blotter) {
-        clickAndWaitForBlotterReload("checker_action.confirm_btn", TradeApiClient.CHECKER_TASKS_PATH, blotter);
+        ctx.clickAndWaitForResponses("checker_action.confirm_btn", TradeApiClient.CHECKER_TASKS_PATH, "POST",
+                TradeApiClient.BLOTTER_TRADES_PATH, "POST");
+        ctx.assertEventuallyHidden(ctx.getLocatorWithParam("trade_portal.blotter_view_refreshing_state",
+                TradePortalSteps.blotterId(blotter)));
     }
 
     /**
-     * Clicks Confirm in the checker action dialog of a blotter and waits for the checker task's answer
-     * ({@code POST /checker/tasks/...}) only. An approval is booked downstream after that answer: the blotter reloads
-     * once Stella acknowledged the booking, which the flow waits for instead of the reload.
+     * Clicks Confirm in the checker action dialog and waits for the checker task's answer
+     * ({@code POST /checker/tasks/...}). A reject is done with it; an approval is booked downstream after it, which
+     * the flow waits for (Stella's acknowledgement).
      */
     @When("^confirm checker action from the blotter$")
     public void confirmCheckerActionFromBlotter() {
         log.info("[TradeLifecycleEventSteps] Confirming checker action from the blotter; waiting for /checker/tasks/");
         ctx.clickAndWaitForResponse("checker_action.confirm_btn", TradeApiClient.CHECKER_TASKS_PATH, "POST");
-    }
-
-    /** Clicks {@code locatorKey}, waits for {@code POST urlFragment} and the blotter reload after it; returns the first body. */
-    private String clickAndWaitForBlotterReload(String locatorKey, String urlFragment, String blotter) {
-        String response = ctx.clickAndWaitForResponses(locatorKey, urlFragment, "POST",
-                TradeApiClient.BLOTTER_TRADES_PATH, "POST");
-        ctx.assertEventuallyHidden(ctx.getLocatorWithParam("trade_portal.blotter_view_refreshing_state",
-                TradePortalSteps.blotterId(blotter)));
-        return response;
     }
 
     /**

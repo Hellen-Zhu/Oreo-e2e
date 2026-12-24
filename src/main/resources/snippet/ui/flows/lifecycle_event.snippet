@@ -1,7 +1,7 @@
 # ── FLOW: LIFECYCLE EVENT (COMMON) ──────────────────────────────────
 
 @When "^opens lifecycle action '(allocation|novation remaining|partial novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' for current trade$"
-    When page trade portal searches and opens action menu for trade stored as 'createdTradeId' in the Validation Blotter
+    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
     And page trade portal $1 action button is visible
     And page trade portal clicks $1 action for current trade
     And component dynamic action dialog is visible
@@ -9,28 +9,20 @@
 @When "^submits '(novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' lifecycle event and waits for page ready$"
     When confirm '$1' event form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
-    And page trade portal confirms trade change and waits for Validation Blotter to reload
+    And page trade portal confirms trade change
 
 @When "^submits '(novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' lifecycle event and stores the new trade id$"
     When confirm '$1' event form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
-    And page trade portal confirms trade change, captures response as 'lifecycleEventResponse' and waits for Validation Blotter to reload
+    And page trade portal confirms trade change and captures response as 'lifecycleEventResponse'
     And store e2e response field 'data.results[0].childTradeIds[0]' from stored variable 'lifecycleEventResponse' as 'newTradeId'
 
-# The event was started from the Validation blotter, which the page reloaded after it: the rows are checked where they
-# are (a Live or Dead trade stays in that blotter). The blotter still shows the event's trade alone, so another trade is
-# searched first.
-@Then "^the trade remains Live and is marked as Amended$"
-    Then page trade portal row of trade stored as 'createdTradeId' in the Validation Blotter shows status 'LIVE' and event status 'Amended'
+@Then "^the trade remains Live$"
+    Then the trade has status 'LIVE'
 
-@Then "^the original trade is closed as Novated$"
-    Then page trade portal row of trade stored as 'createdTradeId' in the Validation Blotter shows status 'DEAD' and event status 'Novated'
+@Then "^the original trade is closed as Dead$"
+    Then the trade has status 'DEAD'
 
-@Then "^the original trade is closed as Novated and new novated trade is live$"
-    Then page trade portal searches and views trade stored as 'newTradeId' in the Validation Blotter
-    And page trade portal row of trade stored as 'newTradeId' in the Validation Blotter shows status 'LIVE' and event status 'Novated'
-    And page trade portal searches and views trade stored as 'createdTradeId' in the Validation Blotter
-    And page trade portal row of trade stored as 'createdTradeId' in the Validation Blotter shows status 'DEAD' and event status 'Novated'
-
-@Then "^the trade remains Live and is marked as Novated$"
-    Then page trade portal row of trade stored as 'createdTradeId' in the Validation Blotter shows status 'LIVE' and event status 'Novated'
+@Then "^the original trade is closed as Dead and the new trade is Live$"
+    Then page trade portal search shows trade stored as 'newTradeId' with status 'LIVE'
+    And the original trade is closed as Dead

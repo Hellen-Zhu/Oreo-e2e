@@ -64,16 +64,14 @@ UI primitive and HTTP detail.
 - Flows orchestrate business actions and never contain element keys or UI primitives (`click`, `type`, `fill`,
   `select`, visible/hidden checks).
 - Page and component snippets own element keys and UI mechanics; they never call a flow.
-- A trade is looked for in the blotter of its status, which the flow names: Pending Approval for `PARV` (also a live
-  trade with a pending Cancellation or Amendment), Validation for every status but `DRFT` and `PARV`. A `DRFT` trade
-  shows only in the Draft blotter, which the default preferences do not load: its trade detail page is opened by its
-  URL. The default preferences of maker and checker (setup `user-preference-defaults`, the same for every scenario, so
-  parallel features never race on them) load Pending Approval and Validation; a scenario never shows or hides a blotter
-  to find a trade. When an action moves the trade to another blotter (an approval, a cancellation), the flow refreshes
-  and looks in the blotter of the new status. It is found there by that blotter's own Trade ID column filter, one trade
-  at a time: the portal's search box filters no blotter, it shows the trade of exactly that ID in a Search Results
-  blotter. Blotter names, IDs and row elements (each blotter has its own row test ID: `new-today-row`,
-  `validation-blotter-row`, `pending-approval-row`, `draft-row`): `TradePortalSteps`.
+- A trade is looked for with the portal's search, by its exact ID, and read and acted on in the Search Results blotter it
+  opens (`page trade portal searches ...`), whatever the trade's status: which blotter lists the trade is not part of an
+  event's or an approval's outcome. The outcome after an action searches again, so no blotter is refreshed or awaited.
+  Search Results shows the status and no event status: the UI cases check the status, the API cases the event status.
+- A step about a blotter itself (its columns, a bulk action) names it: Pending Approval lists `PARV`, Draft lists `DRFT`,
+  Validation every other status. Names, IDs and row elements (each blotter has its own row test ID): `TradePortalSteps`.
+  The default preferences of maker and checker (setup `user-preference-defaults`, the same for every scenario, so
+  parallel features never race on them) load Pending Approval and Validation.
 
 ### 3.2 API snippets
 
@@ -121,10 +119,9 @@ In the UI an approval, from a blotter or the trade detail page, is done once the
 ACK`, never once the checker task is answered. The wait (`component stella acknowledgement toast is shown`) follows the
 page, never a time of its own: the progress toasts `Submitting approval` and `Waiting for Stella` show and go away, then
 `Stella ACK` comes, each within the Playwright timeout; it leaves the toast to `the trade is approved successfully`. The
-API has no such progress, so its waits keep their own limit. The portal does not yet show the new status by itself after
-it (the Validation blotter does not add the trade; the detail page reports `Trade refresh failed`): the blotter outcomes
-refresh the blotter they check, and the detail page approval reopens the page. Both are workarounds, dropped once the
-portal updates itself. A rejection is synchronous and waits for the blotter reload.
+API has no such progress, so its waits keep their own limit. The detail page does not yet show the new status by itself
+after it (`Trade refresh failed`), so its approval reopens the page: a workaround, dropped once the page updates itself.
+A rejection is synchronous: done once the checker task is answered.
 
 ### 3.4 Shape of a snippet file
 
@@ -176,11 +173,10 @@ Every element is registered in JSON and reached through it:
   one of the requests it sends. The response helpers wait for the first matching request the action sends and that
   request's whole response (a request already in flight is not taken for it), so a retried or reordered request
   fails the wait on a page that loaded; keep them for a response that is the result of the action (a save, a
-  refresh). When the page answers the action with another request of its own (the blotter reload after
-  trigger-event), wait for both in order (`ctx.clickAndWaitForResponses(...)`) and assert where the user is, instead
-  of reloading or searching again. A response is not a redrawn page: after a refresh, also wait for the view's
-  loading state to go. The
-  login waits for the trade portal (maker and checker also for their default blotters), not for `blotter/trades`.
+  refresh). When the page answers the action with another request of its own that the next step needs (the blotter
+  reload after a bulk approval), wait for both in order (`ctx.clickAndWaitForResponses(...)`) and assert where the
+  user is, instead of reloading or searching again. A response is not a redrawn page: after a refresh, also wait for
+  the view's loading state to go. The login waits for the trade portal, not for `blotter/trades`.
 - An action that makes the page call the risk engine (save, book, an event's confirm, opening the trade detail page,
   which loads `/trades/{id}/risk-metrics`) goes through `ctx.clickUsingRiskEngineMode`,
   `ctx.doubleClickUsingRiskEngineMode` or `ctx.navigateUsingRiskEngineMode` with a `List<RiskCall>`: in `MOCK` mode

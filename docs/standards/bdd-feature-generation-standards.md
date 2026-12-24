@@ -234,7 +234,7 @@ Feature files are business specifications: a reviewer who does not read Java mus
   the blotter`). They provision through the API and neither log in nor navigate; they are Java steps the scenario calls
   directly, listed in the `ui` step index with the flows.
 - One step = one user intent or one business-visible assertion: `creates a new '<product_type>' trade`,
-  `the trade has status 'LIVE' and event status 'New' in the Validation blotter`.
+  `the trade is Live`.
 - Outcome wording: `completed successfully` (lifecycle event), `approved successfully` / `rejected successfully`
   (checker decision), `submitted successfully` (into pending approval only), `request is rejected with an error`
   (negative execution).
@@ -261,7 +261,7 @@ one feature-level block below the description. They are for reviewers, never rea
 ```gherkin
   # tp: TP-003 | ac: AC-2
   # validationTarget: a live trade is closed by early termination
-  # observableEvidence: trade status Terminated in the blotter
+  # observableEvidence: trade status Dead in the trade portal
   # testDataIntent: a live trade with a positive termination amount
   @ADO#positive @ADO#regression @capability#earlyTermination
   Scenario Outline: ...

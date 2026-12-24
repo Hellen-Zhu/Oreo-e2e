@@ -9,7 +9,6 @@ import cucumber.api.java.en.Then;
 import cucumber.api.java.en.When;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.example.module.oreo.utils.TradeApiClient;
 import com.example.module.oreo.playwright.PlaywrightServiceResolver;
 
 import java.util.List;
@@ -17,17 +16,17 @@ import java.util.Map;
 import java.util.TreeSet;
 
 /**
- * The trade portal's blotters. A step names its blotter ({@code 'Validation'}, {@code 'Pending Approval'}, ...); the
- * trade is the row of that blotter's row element whose {@code id} cell shows exactly its ID.
+ * The trade portal's search and blotters. A step names its blotter ({@code 'Search Results'}, {@code 'Validation'}, ...);
+ * the trade is the row of that blotter's row element whose {@code id} cell shows exactly its ID.
  */
 public class TradePortalSteps {
 
     private static final Logger log = LoggerFactory.getLogger(TradePortalSteps.class);
 
     /**
-     * The blotters a trade is looked for in, by the name the steps give them, and their blotter IDs. A trade shows in
-     * the blotters of its status (docs/standards/bdd-feature-implementation-standards.md, 3.1); a new blotter is one
-     * entry here and one in {@link #ROW_ELEMENTS}.
+     * The blotters a step names and their blotter IDs. A trade is looked for in the {@link #SEARCH_RESULTS}, whatever
+     * blotter shows it (docs/standards/bdd-feature-implementation-standards.md, 3.1); these are for a step about a
+     * blotter itself. A new one is one entry here and one in {@link #ROW_ELEMENTS}.
      */
     private static final Map<String, String> BLOTTER_IDS = Map.of(
             "New Today", "BLT-DEFAULT-NEW-TODAY",
@@ -35,11 +34,15 @@ public class TradePortalSteps {
             "Pending Approval", "OREO-SYSTEM-PENDING-APPROVAL",
             "Draft", "OREO-SYSTEM-DRAFT");
 
+    /** The blotter in which the portal's search shows the trade it found; it has no fixed blotter ID. */
+    private static final String SEARCH_RESULTS = "Search Results";
+
     /**
      * The element of each blotter's trade rows ({@code elements/pages/trade_portal_page.json}): every blotter has its
      * own row test ID.
      */
     private static final Map<String, String> ROW_ELEMENTS = Map.of(
+            SEARCH_RESULTS, "trade_portal.search_results_row",
             "New Today", "trade_portal.all_trades_blotter_row",
             "Validation", "trade_portal.live_trades_blotter_row",
             "Pending Approval", "trade_portal.pending_approval_blotter_row",
@@ -85,18 +88,6 @@ public class TradePortalSteps {
         ctx.doubleClickUsingRiskEngineMode(tradeRow(blotter, tradeId), TradeDetailSteps.openingCalls(tradeId));
     }
 
-    /**
-     * Refreshes and waits until blotter {@code blotter} ({@code Validation}, ...) shows the refreshed trades: the
-     * request the click sent, its whole body, then its "Refreshing..." gone. The indicator alone could be checked
-     * before it appears, the response alone ends before the blotter redraws.
-     */
-    @When("^refresh trade blotter and wait for blotter '([^']*)' to be ready$")
-    public void refreshTradeBlotterAndWaitFor(String blotter) {
-        ctx.clickAndWaitForResponse("trade_portal.refresh_btn", TradeApiClient.BLOTTER_TRADES_PATH, "POST");
-        ctx.assertEventuallyHidden(ctx.getLocatorWithParam("trade_portal.blotter_view_refreshing_state",
-                blotterId(blotter)));
-    }
-
     /** Right-clicks the trade's row in blotter {@code blotter}: its action menu opens. */
     @When("^open action menu of trade stored as '([^']*)' in blotter '([^']*)'$")
     public void openActionMenu(String ctxKey, String blotter) {
@@ -121,18 +112,18 @@ public class TradePortalSteps {
     }
 
     /**
-     * Filters blotter {@code blotter} by the trade's ID, in its own Trade ID column, and waits until it shows the row:
-     * the steps after it find the row by that ID. Not the portal's search box, which filters no blotter: it shows the
-     * trade of exactly that ID in a blotter of its own.
+     * Searches the trade by its exact ID in the portal's search box and waits for its row in the Search Results blotter.
+     * Emptied first: the same ID searched again, after an action, is a new search.
      */
-    @When("^search for trade stored as '([^']*)' in blotter '([^']*)'$")
-    public void searchForTradeInBlotter(String ctxKey, String blotter) {
+    @When("^search for trade stored as '([^']*)'$")
+    public void searchForTrade(String ctxKey) {
         String tradeId = ctx.get(ctxKey);
-        ctx.write("Searching for trade ctx['" + ctxKey + "'] = '" + tradeId + "' in the " + blotter + " blotter.");
-        ctx.getLocatorWithParam("trade_portal.custom_blotter_container", blotterId(blotter))
-                .locator(ctx.service().getLocator("trade_portal.id_filter_btn")).click();
-        ctx.innerInput("trade_portal.id_filter_input").fill(tradeId);
-        ctx.waitForVisible(tradeRow(blotter, tradeId));
+        ctx.write("Searching for trade ctx['" + ctxKey + "'] = '" + tradeId + "'.");
+        Locator input = ctx.innerInput("trade_portal.search_input");
+        input.clear();
+        input.fill(tradeId);
+        input.press("Enter");
+        ctx.waitForVisible(tradeRow(SEARCH_RESULTS, tradeId));
     }
 
     /**
@@ -175,7 +166,6 @@ public class TradePortalSteps {
     }
 
     private static String rowElement(String blotter) {
-        blotterId(blotter);
         String element = ROW_ELEMENTS.get(blotter);
         if (element == null) {
             throw new IllegalArgumentException("The rows of blotter '" + blotter + "' have no element yet: add its row"

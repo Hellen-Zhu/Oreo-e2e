@@ -10,7 +10,7 @@ Feature: Trade Step Out Full E2E
     And maker is logged in to the trade portal
     When perform the Step Out Full event on the '<product_type>' trade
     Then the step out full is completed successfully
-    And the original trade is closed as Novated
+    And the original trade is closed as Dead
 
     Examples:
       | product_type    |

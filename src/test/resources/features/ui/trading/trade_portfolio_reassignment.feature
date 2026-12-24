@@ -10,7 +10,7 @@ Feature: Trade Portfolio Reassignment E2E
     And maker is logged in to the trade portal
     When perform Portfolio Reassignment event on the '<product_type>' trade
     Then the portfolio reassignment is completed successfully
-    And the trade remains Live and is marked as Amended
+    And the trade remains Live
     And the trade details show the updated portfolio assignment
 
     Examples:

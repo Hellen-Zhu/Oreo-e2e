@@ -1,26 +1,23 @@
-# The blotter is the one the trade's status shows it in (trade_portal.snippet).
-@Then "^the trade has status '([^']*)' and event status '([^']*)' in the ([^']+) blotter$"
-    When page trade portal navigates to Trade Portal page
-    And page trade portal searches and views trade stored as 'createdTradeId' in the $3 Blotter
-    And page trade portal row of trade stored as 'createdTradeId' in the $3 Blotter shows status '$1' and event status '$2'
+# The trade's status, as the portal's search shows it in whatever blotter the trade is. The search shows no event status:
+# the API cases check it.
+@Then "^the trade has status '([^']*)'$"
+    Then page trade portal search shows trade stored as 'createdTradeId' with status '$1'
 
-# After approve or reject from the Pending Approval blotter: the Live trade has left it for the Validation blotter,
-# refreshed to show it. Workaround after an approval: the Validation blotter does not add the trade by itself once
-# Stella acknowledged it; drop the refresh once it does.
-@Then "^the trade is Live and marked as New$"
-    Then page trade portal refreshes and waits for Validation Blotter
-    And page trade portal searches and views trade stored as 'createdTradeId' in the Validation Blotter
-    And page trade portal row of trade stored as 'createdTradeId' in the Validation Blotter shows status 'LIVE' and event status 'New'
+@Then "^the trade is Live$"
+    Then the trade has status 'LIVE'
 
-# A Draft trade shows only in the Draft blotter, which the default preferences do not load: it is checked on its page.
+@Then "^the trade is closed as Dead$"
+    Then the trade has status 'DEAD'
+
+# From the trade detail page
+@Then "^the trade portal shows the trade with status '([^']*)'$"
+    When page trade detail navigates back to the trade portal
+    Then the trade has status '$1'
+
 @Then "^the trade is Draft in its trade details$"
     When navigate to trade details for stored trade 'createdTradeId'
     Then page trade detail header card contains from stored variable 'createdTradeId'
     And page trade detail status badge shows 'DRFT'
-
-@Then "^trade status is updated to '([^']*)' and event status is updated to '([^']*)' in the ([^']+) blotter$"
-    When page trade detail navigates back to the $3 Blotter
-    Then the trade has status '$1' and event status '$2' in the $3 blotter
 
 @Then "^the trade is rejected successfully$"
     Then assert toast notification with type 'success' and title as 'Trade rejected successfully'

@@ -64,13 +64,13 @@
     Then the trade is reverted to Draft in trade details
 
 @Then "^the newly created trade is pending checker approval$"
-    Then the trade has status 'PARV' and event status 'New' in the Pending Approval blotter
+    Then the trade portal shows the trade with status 'PARV'
 
 @Then "^the StepIn Full trade is pending checker approval$"
-    Then the trade has status 'PARV' and event status 'StepInFull' in the Pending Approval blotter
+    Then the trade portal shows the trade with status 'PARV'
 
 @Then "^the StepIn Partial trade is pending checker approval$"
-    Then the trade has status 'PARV' and event status 'StepInPartial' in the Pending Approval blotter
+    Then the trade portal shows the trade with status 'PARV'
 
 @Then "^the StepIn Partial trade is reverted to Draft$"
     Then the trade is Draft in its trade details
@@ -79,4 +79,4 @@
     Then the trade is Draft in its trade details
 
 @Then "^the StepIn Full trade is Live after checker approval$"
-    Then trade status is updated to 'LIVE' and event status is updated to 'StepInFull' in the Validation blotter
+    Then the trade portal shows the trade with status 'LIVE'

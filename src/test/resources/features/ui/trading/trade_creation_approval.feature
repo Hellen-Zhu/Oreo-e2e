@@ -10,7 +10,7 @@ Feature: Trade Creation Approval E2E
     When checker is logged in to the trade portal
     And approves the pending trade from trade portal
     Then the trade is approved successfully
-    And the trade is Live and marked as New
+    And the trade is Live
 
   @ADO#positive @ADO#regression @capability#create
   Scenario Outline: [TC-TRADE-CREATION-APPROVAL-<product_type>-UI-002] <product_type> Trade reverts to Draft when Checker rejects the submission
