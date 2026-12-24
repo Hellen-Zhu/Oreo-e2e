@@ -101,7 +101,7 @@ with the columns `| case | dataset |` (`001`, `002` ...); each case is its own r
   "defaults":  { "use": ["setup/trade-create"], "dynamicFields": { "data.trade.id": "type" } },
   "byProduct": { "FX_PSCRIPT_TRF": { "request": { "basic": { "buySellIndicator": "Sell", "productCommon_Premium": null } } } },
   "cases": [
-    { "id": "TC-TRADE-CREATION-<product_type>-API-002", "_comment": "StepIn Partial", "use": ["stepin-partial"] },
+    { "id": "TC-TRADE-CREATION-<product_type>-API-002", "_comment": "StepIn Partial", "use": ["setup/trade-create-stepin-partial"] },
     { "id": "TC-TRADE-CREATION-API-004", "request": { "basic": { "entity_CounterpartyLongName": "" } }, "dynamicFields": null }
   ]
 }
@@ -109,17 +109,19 @@ with the columns `| case | dataset |` (`001`, `002` ...); each case is its own r
 
 - Layers, each optional, later wins: `defaults` -> `byProduct[P]` -> the case's row -> the row's `byProduct[P]`.
   A layer applies its `use` blocks in order, then its own `request` and `dynamicFields`. A case without a product
-  gets `defaults` and its row only.
+  gets `defaults` and its row only, and no product's values of a setup either: a UI case that needs them names the
+  product's file in its row (`"use": ["setup/trade-creation/fx-trf"]`, `ui/trade_creation.json`).
 - `use` names a block of `common.json` or of the event file's own `shared` (same shape: `request`, `dynamicFields`,
   `sharedFragments`),
   for data of this event only. A name in both files is an error. `setup/<name>` names a setup file instead: its
   `request` (with its `extends` chain) is the block, so a body the provisioning steps send and the cases send is kept
   once, in `data/setup/`. Its `${date:...}` are resolved as the case's. API trade
   creation takes the trade body so: `"use": ["setup/trade-create", "trade-response-parts"]`, the body the trade
-  preconditions submit; a StepIn case adds `setup/stepin-partial` or `setup/stepin-full` (the udf entries only, so
-the product's `byProduct` values of the trade body stay) and the block with its mask. A setup file without a
-`request` is an error. Setup data never `use`s case data: it is the
-  layer both channels and the provisioning steps share.
+  preconditions submit; a StepIn case adds `setup/trade-create-stepin-partial` or `setup/trade-create-stepin-full` (the
+  same body with the StepIn udf entries) and the block with its mask. A product's own values of the trade body belong in
+  its `data/setup/trade-creation/<composition>.json`, never in the event file's `byProduct`, which such a row's body
+  replaces. A setup file without a `request` is an error. Setup data never `use`s case data: it is the layer both
+  channels and the provisioning steps share.
 - Objects merge key by key; arrays and values replace whole; `null` removes a key. `_comment` is a comment at any
   depth. To change one element of a list, give the whole list.
 - Dates and times, in a text value, alone or in a longer text, are filled in each time a step reads the data
@@ -188,7 +190,7 @@ the product's `byProduct` values of the trade body stay) and the block with its 
 
 `data/setup/<name>.json`: `request` and / or `response`, `_comment`, and `extends` (another setup file, or a list of
 them merged in order, each over the one before, all merged under this one, their lists replaced whole:
-`trade-create-stepin-full` is `"extends": ["trade-create", "stepin-full"]`; `${date:...}` as in case data). Read by the steps `... from test data '<name>'` and by `TestData.setup("<name>")`; its `request()` /
+`trade-create-stepin-full` is `"extends": "trade-create"` with the StepIn udf entries; `${date:...}` as in case data). Read by the steps `... from test data '<name>'` and by `TestData.setup("<name>")`; its `request()` /
 `response()` fail when the file (with its `extends` chain) has no such part, so a caller never checks for null and
 asks `hasRequest()` / `hasResponse()` only when the part is optional. `byProduct` gives a product (a composition of
 `ProductDatFiles`; in a setup of the SIT seed, one of `seed/catalog.json` `itradeableTypes`) its own values: `"byProduct": { "FX_TRF": { "request": { "basic": { "portfolio_BookingEntityTradePortfolioName": "..." } } } }`,

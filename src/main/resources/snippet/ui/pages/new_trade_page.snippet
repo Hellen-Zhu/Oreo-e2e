@@ -68,7 +68,7 @@
     And type inner value 'basic.traderComments' from stored variable into 'new_trade.comment_input' if it is set
 
 # The Advanced UDF card, part 2, a StepIn only: the toggle, its type and the old counterparty, the second udf entry
-# (oldCptyName) of the setups stepin-full and stepin-partial, which the API sends as well.
+# (oldCptyName) of the setups trade-create-stepin-full and trade-create-stepin-partial, which the API sends as well.
 @When "^page new trade fills in the StepIn partial UDF fields$"
     When click 'new_trade.stepin_toggle'
     And click 'new_trade.stepin_partial_radio'
