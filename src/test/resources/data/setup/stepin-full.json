@@ -1,5 +1,5 @@
 {
-  "_comment": "StepIn Full: the old counterparty and the novation date as udf entries, without the trade body. Used by trade-create-stepin-full (with trade-create) and by the API trade creation cases (use setup/stepin-full)",
+  "_comment": "StepIn Full: the old counterparty and the novation date as udf entries, without the trade body. Used by trade-create-stepin-full (with trade-create) and by the API and UI trade creation cases (use setup/stepin-full). The New Trade form reads the old counterparty from the second entry: keep the order.",
   "request": {
     "basic": {
       "udf": [

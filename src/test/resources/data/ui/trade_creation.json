@@ -1,18 +1,10 @@
 {
   "_comment": "features/ui/trading/trade_creation.feature. UI-001 has no row: it runs on the defaults. The New Trade form takes every value its Trade Basic card has a field for (counterparty, portfolio, trader PSID, effective timestamp, direction, premium), and of the Advanced UDF card CVA, FVA and Comment only for now, from setup/trade-create, the body the trade preconditions submit, with that product's byProduct: one place for both.",
-  "shared": {
-    "stepin": {
-      "_comment": "StepIn section of the New Trade form",
-      "request": {
-        "stepIn": { "oldCounterpartyName": "EXAMPLE COUNTERPARTY B" }
-      }
-    }
-  },
   "defaults": {
     "use": ["setup/trade-create"]
   },
   "cases": [
-    { "id": "TC-TRADE-CREATION-<product_type>-UI-002", "_comment": "StepIn Full", "use": ["stepin"] },
-    { "id": "TC-TRADE-CREATION-<product_type>-UI-003", "_comment": "StepIn Partial", "use": ["stepin"] }
+    { "id": "TC-TRADE-CREATION-<product_type>-UI-002", "_comment": "StepIn Full", "use": ["setup/stepin-full"] },
+    { "id": "TC-TRADE-CREATION-<product_type>-UI-003", "_comment": "StepIn Partial", "use": ["setup/stepin-partial"] }
   ]
 }

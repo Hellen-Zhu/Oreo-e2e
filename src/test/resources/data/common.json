@@ -10,13 +10,6 @@
           "buySellIndicator": "Buy"
         }
       }
-    },
-    "step-in": {
-      "request": {
-        "stepIn": {
-          "oldCounterpartyName": "EXAMPLE COUNTERPARTY C"
-        }
-      }
     }
   },
   "setup": {
