@@ -55,8 +55,5 @@
 @Then "^the amendment request is pending checker approval$"
     Then the trade portal shows the trade with status 'PARV'
 
-@Then "^the rejected amendment is reverted to Live$"
-    Then the trade portal shows the trade with status 'LIVE'
-
 @Then "^the amendment is submitted successfully$"
     Then assert toast notification with type 'success' and title as 'Trade updated successfully'

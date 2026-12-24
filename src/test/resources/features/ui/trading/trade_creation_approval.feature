@@ -2,7 +2,7 @@
 Feature: Trade Creation Approval E2E
   As a Checker
   I want to approve and reject submitted trades in the portal
-  So that new trades become Live or return to Draft and are visible in the blotter
+  So that new trades become Live or Rejected and are visible in the blotter
 
   @ADO#positive @ADO#smoke
   Scenario: [TC-TRADE-CREATION-APPROVAL-UI-001] Trade is Live after Maker submits and Checker approves
@@ -13,12 +13,12 @@ Feature: Trade Creation Approval E2E
     And the trade is Live
 
   @ADO#positive @ADO#regression @capability#create
-  Scenario Outline: [TC-TRADE-CREATION-APPROVAL-<product_type>-UI-002] <product_type> Trade reverts to Draft when Checker rejects the submission
+  Scenario Outline: [TC-TRADE-CREATION-APPROVAL-<product_type>-UI-002] <product_type> Trade is Rejected when Checker rejects the submission
     Given a Draft Pending Approval '<product_type>' trade exists in the blotter
     When checker is logged in to the trade portal
     When rejects the pending trade from trade portal
     Then the trade is rejected successfully
-    And the rejected trade submission is reverted to Draft
+    And the trade is Rejected
 
     Examples:
       | product_type    |
@@ -52,13 +52,13 @@ Feature: Trade Creation Approval E2E
     And the StepIn Full trade is Live in trade details
 
   @ADO#positive @ADO#regression
-  Scenario: [TC-TRADE-CREATION-APPROVAL-UI-004] StepIn Partial trade reverts to Draft after Maker submits and Checker rejects
+  Scenario: [TC-TRADE-CREATION-APPROVAL-UI-004] StepIn Partial trade is Rejected after Maker submits and Checker rejects
     Given a Draft Pending Approval 'FX_TRF' StepIn Partial trade exists in the blotter
 
     When checker is logged in to the trade portal
     And rejects the trade from the trade detail page
     Then the trade is rejected successfully
-    And the StepIn Partial trade is Draft in trade details
+    And the trade is Rejected in trade details
 
   @ADO#negative @ADO#smoke
   Scenario: [TC-TRADE-CREATION-APPROVAL-UI-005] Approve and Reject actions are absent for the Maker who submitted the trade

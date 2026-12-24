@@ -127,8 +127,8 @@ public class TradePortalSteps {
     }
 
     /**
-     * Asserts that cell {@code column} ({@code data-col}: {@code trade.basic.status}, ...) of the trade's row in
-     * blotter {@code blotter} eventually shows exactly {@code expected}: a blotter still reloading after an action
+     * Asserts that cell {@code column} ({@code data-col}: {@code trade.basic.physicalStatus}, ...) of the trade's row
+     * in blotter {@code blotter} eventually shows exactly {@code expected}: a blotter still reloading after an action
      * shows the new value once it has redrawn.
      */
     @Then("^trade stored as '([^']*)' in blotter '([^']*)' has column '([^']*)' as '([^']*)'$")

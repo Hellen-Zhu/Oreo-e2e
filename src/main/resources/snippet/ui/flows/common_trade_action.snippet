@@ -9,15 +9,14 @@
 @Then "^the trade is closed as Dead$"
     Then the trade has status 'DEAD'
 
+# A checker's rejection leaves the trade Rejected, whatever was submitted: a new trade, an amendment or a cancellation.
+@Then "^the trade is Rejected$"
+    Then the trade has status 'Rejected'
+
 # From the trade detail page
 @Then "^the trade portal shows the trade with status '([^']*)'$"
     When page trade detail navigates back to the trade portal
     Then the trade has status '$1'
-
-@Then "^the trade is Draft in its trade details$"
-    When navigate to trade details for stored trade 'createdTradeId'
-    Then page trade detail header card contains from stored variable 'createdTradeId'
-    And page trade detail status badge shows 'DRFT'
 
 @Then "^the trade is rejected successfully$"
     Then assert toast notification with type 'success' and title as 'Trade rejected successfully'

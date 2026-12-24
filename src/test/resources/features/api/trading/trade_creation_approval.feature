@@ -2,7 +2,7 @@
 Feature: Trade Creation Approval API
   As a Checker
   I want to approve or reject submitted trades via API
-  So that the 4-eyes control is enforced and a new trade becomes Live or returns to Draft
+  So that the 4-eyes control is enforced and a new trade becomes Live or Rejected
 
   @ADO#positive @ADO#regression @capability#create
   Scenario Outline: [TC-TRADE-CREATION-APPROVAL-<product_type>-API-001] Checker approval of <product_type> trade creation transitions trade to Live
@@ -34,12 +34,12 @@ Feature: Trade Creation Approval API
       | FX_PSCRIPT_VBD  |
 
   @ADO#positive @ADO#regression @capability#create
-  Scenario Outline: [TC-TRADE-CREATION-APPROVAL-<product_type>-API-002] Checker rejection of <product_type> trade creation returns trade to Draft
+  Scenario Outline: [TC-TRADE-CREATION-APPROVAL-<product_type>-API-002] Checker rejection of <product_type> trade creation transitions trade to Rejected
     Given a '<product_type>' trade is submitted to pending approval via api
     When checker has valid data for trade creation rejection
     And performs the rejection for the request
     When maker retrieves the trade
-    Then the trade basic status is 'Draft'
+    Then the trade basic status is 'Rejected'
 
     Examples:
       | product_type    |

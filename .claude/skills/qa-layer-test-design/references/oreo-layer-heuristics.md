@@ -22,7 +22,7 @@ maker, the checker's approval appears in the blotter. One real-role UI journey i
 
 ## Trade states
 
-`Draft`, `Draft Pending Approval`, `Live`, `Dead`, and the end states lifecycle events lead to (`Terminated`,
+`Draft`, `Draft Pending Approval`, `Live`, `Rejected`, `Dead`, and the end states lifecycle events lead to (`Terminated`,
 `Novated`, `Cancelled`, ...; take the exact names from the story or an existing feature, never guess). For each event:
 the allowed transition from `Live` (positive), and the likely forbidden ones (on a `Dead` or `Draft Pending Approval`
 trade, twice, after cancellation) as negative `@api` TPs.

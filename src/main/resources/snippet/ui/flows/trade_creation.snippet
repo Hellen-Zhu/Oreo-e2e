@@ -66,9 +66,6 @@
 @Then "^the StepIn Full trade is Live in trade details$"
     Then the trade remains Live in trade details
 
-@Then "^the StepIn Partial trade is Draft in trade details$"
-    Then the trade is reverted to Draft in trade details
-
 @Then "^the newly created trade is pending checker approval$"
     Then the trade portal shows the trade with status 'PARV'
 
@@ -77,12 +74,6 @@
 
 @Then "^the StepIn Partial trade is pending checker approval$"
     Then the trade portal shows the trade with status 'PARV'
-
-@Then "^the StepIn Partial trade is reverted to Draft$"
-    Then the trade is Draft in its trade details
-
-@Then "^the rejected trade submission is reverted to Draft$"
-    Then the trade is Draft in its trade details
 
 @Then "^the StepIn Full trade is Live after checker approval$"
     Then the trade portal shows the trade with status 'LIVE'

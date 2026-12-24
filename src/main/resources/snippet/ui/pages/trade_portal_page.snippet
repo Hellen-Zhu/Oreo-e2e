@@ -58,7 +58,7 @@
 
 @Then "^page trade portal search shows trade stored as '([^']*)' with status '([^']*)'$"
     Then page trade portal searches trade stored as '$1'
-    And trade stored as '$1' in blotter 'Search Results' has column 'trade.basic.status' as '$2'
+    And trade stored as '$1' in blotter 'Search Results' has column 'trade.basic.physicalStatus' as '$2'
 
 # A blotter itself, named as the page shows it (Validation, Pending Approval, Draft, New Today: TradePortalSteps): the
 # trade's row by its exact ID, then the text of its cell once the blotter shows it.
