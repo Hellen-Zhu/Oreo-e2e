@@ -1,9 +1,11 @@
 {
-  "_comment": "The FX_FSB trade's request in trade-create: its byProduct.FX_FSB extends this file, merged over trade-create's body. Every value of the product goes here, never into the entry: its portfolio and risk portfolio (placeholders here, the environment's on the company copy) and any field of its own. No product ID (the step sets it) and no real value.",
+  "_comment": "The FX_FSB trade's request in trade-create: its byProduct.FX_FSB extends this file, merged over trade-create's body. Every value of the product goes here, never into the entry: its portfolio, risk portfolio and trader's PSID (placeholders here, the environment's on the company copy), its effectiveDateTime (the New Trade form requires it and the PSID) and any field of its own. No product ID (the step sets it) and no real value.",
   "request": {
     "basic": {
       "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_E",
-      "riskPortfolio": "EXAMPLE_PORTFOLIO_E"
+      "riskPortfolio": "EXAMPLE_PORTFOLIO_E",
+      "entity_Person_TraderPSID": "EXAMPLE_PSID",
+      "effectiveDateTime": "2026-08-01T09:00:00Z"
     }
   }
 }

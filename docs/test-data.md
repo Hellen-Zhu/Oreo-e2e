@@ -205,10 +205,11 @@ The trade preconditions (`a live '<product_type>' trade is created via api`, the
 no product sends the request as it is. `trade-create` does so for every composition: its entry only extends the
 product's own file in the module's folder, `trade-creation/<composition>.json` (lower case, `_` as `-`:
 `trade-creation/fx-trf`), and gives nothing else. That file holds every value of the product, merged over the common
-body: its portfolio and risk portfolio (placeholders here, the environment's on the company copy) and any field of its
-own (its dates), `"request": {}` while it has none. A new product gets both, its file and its entry. The SIT seed has
-setups of its own, `seed/setup/` (`seed-trade`, `docs/sit-seed.md`): it never reads these, and the E2E cases never
-read the seed's.
+body: its portfolio, risk portfolio and trader's PSID (placeholders here, the environment's on the company copy), its
+`effectiveDateTime` and any field of its own (its dates). The New Trade form requires `entity_Person_TraderPSID` and
+`effectiveDateTime`: every product's file gives both, and the API sends them too. A new product gets both, its file and
+its entry. The SIT seed has setups of its own, `seed/setup/` (`seed-trade`, `docs/sit-seed.md`): it never reads these,
+and the E2E cases never read the seed's.
 A changed `byProduct` value that the response echoes (`_shared/basic/<C>`) is recorded again.
 The setup trade
 and the API case blocks hold the same values but are kept apart on purpose: what an API case sends must not change
@@ -646,7 +647,7 @@ every variant differ from it.
 | The API changed a response on purpose; a case fails its comparison | "Updating a recorded response", below |
 | A shared part (`basic`, `instrument`) has to change | "Updating a shared part", below |
 | A new field in every product's request | its value in the block the event's rows `use` (trade creation, API and UI: `setup/trade-create`) or in `defaults.request`; a product whose value differs overrides it in its row; then record its responses as for a new response field |
-| A field of one product's trade body (its dates, a field of its own) | `data/setup/trade-creation/<composition>.json` (`trade-creation/fx-trf`), which its entry in `setup/trade-create.json` only extends: never in the entry itself; the trade preconditions, the API trade creation cases and the UI New Trade form take it with `trade-create`; record the product's API cases again |
+| A field of one product's trade body (its trader's PSID, its dates, a field of its own) | `data/setup/trade-creation/<composition>.json` (`trade-creation/fx-trf`), which its entry in `setup/trade-create.json` only extends: never in the entry itself; the trade preconditions, the API trade creation cases and the UI New Trade form take it with `trade-create`; record the product's API cases again |
 | Change the default counterparty or portfolio | `setup/trade-create.json` (a product's portfolio: its file, `setup/trade-creation/<composition>.json`): the trade preconditions, the API trade creation cases and the UI New Trade form all take it from there; record the API cases again |
 | New setup payload | `data/setup/<what-it-prepares>.json`, referenced by that name |
 

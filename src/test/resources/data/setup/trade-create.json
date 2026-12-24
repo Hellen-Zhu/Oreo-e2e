@@ -1,12 +1,10 @@
 {
-  "_comment": "The E2E cases' one trade body: submitted before a case by the provisioning steps (API, UI), the request of the API trade creation cases and the values of the UI New Trade form (api/ and ui/trade_creation.json: use setup/trade-create). The step sets basic.productId. byProduct: each composition of ProductDatFiles extends its own file in the module's folder, trade-creation/<composition>.json (lower case, _ as -: trade-creation/fx-trf), and gives nothing else: that file holds every value of the product, merged over this body (its portfolio and risk portfolio, the environment's, and any field of its own). The trader's PSID, required by the New Trade form as effectiveDateTime is, is a placeholder here, the environment's on the company copy. The SIT seed never reads it: its body is seed/setup/seed-trade.json.",
+  "_comment": "The E2E cases' one trade body: submitted before a case by the provisioning steps (API, UI), the request of the API trade creation cases and the values of the UI New Trade form (api/ and ui/trade_creation.json: use setup/trade-create). The step sets basic.productId. byProduct: each composition of ProductDatFiles extends its own file in the module's folder, trade-creation/<composition>.json (lower case, _ as -: trade-creation/fx-trf), and gives nothing else: that file holds every value of the product, merged over this body (its portfolio, risk portfolio and trader's PSID, the environment's, its effectiveDateTime and any field of its own). The SIT seed never reads it: its body is seed/setup/seed-trade.json.",
   "request": {
     "basic": {
       "entity_CounterpartySCIFMID": "900000001",
       "entity_CounterpartyLongName": "EXAMPLE COUNTERPARTY A",
       "portfolio_BookingEntityTradePortfolioName": "EXAMPLE_PORTFOLIO_A",
-      "entity_Person_TraderPSID": "EXAMPLE_PSID",
-      "effectiveDateTime": "${datetime:T}",
       "buySellIndicator": "Buy",
       "productCommon_Premium": 10000,
       "productCommon_PremiumCurrency": "USD"
