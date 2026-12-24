@@ -1,5 +1,5 @@
 {
-  "_comment": "features/ui/trading/trade_creation.feature. UI-001 has no row: it runs on the defaults. The New Trade form takes every value of the trade basic it has a field for (counterparty, portfolio, direction, premium) from setup/trade-create, the body the trade preconditions submit, with that product's byProduct: one place for both. Trader PSID and Effective Timestamp are here: the form requires them, the API's body does not have them. The PSID is a placeholder here, the environment's on the company copy.",
+  "_comment": "features/ui/trading/trade_creation.feature. UI-001 has no row: it runs on the defaults. The New Trade form takes every value of the trade basic it has a field for (counterparty, portfolio, trader PSID, effective timestamp, direction, premium) from setup/trade-create, the body the trade preconditions submit, with that product's byProduct: one place for both.",
   "shared": {
     "stepin": {
       "_comment": "StepIn section of the New Trade form",
@@ -9,13 +9,7 @@
     }
   },
   "defaults": {
-    "use": ["setup/trade-create"],
-    "request": {
-      "basic": {
-        "entity_Person_TraderPSID": "EXAMPLE_PSID",
-        "effectiveDateTime": "${datetime:T}"
-      }
-    }
+    "use": ["setup/trade-create"]
   },
   "cases": [
     { "id": "TC-TRADE-CREATION-<product_type>-UI-002", "_comment": "StepIn Full", "use": ["stepin"] },
