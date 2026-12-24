@@ -4,7 +4,8 @@
     Then assert that 'new_trade.container' is eventually visible
 
 # The New Trade form takes every field of the trade basic it has one for: an E2E product's trade creation data
-# (setup/trade-create with its product's file), its product ID the case's or the composition's.
+# (setup/trade-create with its product's file, and ui/trade_creation.json), its product ID the case's or the
+# composition's.
 @When "^page new trade fills in the stored trade basic of product '([^']*)'$"
     When store the product ID of '$1' as 'productId'
     And page new trade fills in the stored trade basic
