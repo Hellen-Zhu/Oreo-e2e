@@ -4,7 +4,6 @@ import com.example.module.oreo.config.TestUser;
 import com.example.module.oreo.testdata.Json;
 import com.example.module.oreo.utils.TradeApiClient;
 import com.example.module.oreo.playwright.PlaywrightServiceResolver;
-import com.microsoft.playwright.Page;
 import com.microsoft.playwright.TimeoutError;
 import cucumber.api.Scenario;
 import cucumber.api.java.Before;
@@ -14,9 +13,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class LoginSteps {
-
-    /** Set in the tab's session storage once the sign-in is written: a reload or a logout never writes it again. */
-    private static final String SIGNED_IN_MARK = "oreo-e2e-storage-sign-in";
 
     private PlaywrightServiceResolver.Context ctx;
 
@@ -55,14 +51,14 @@ public class LoginSteps {
     }
 
     /**
-     * Signs in as a {@link TestUser} role without the login page. The portal's legacy sign-in
-     * ({@code fx-auth-mode=legacy}) is the user held in local storage; the context gets it before the portal loads.
+     * Signs in as a {@link TestUser} role without filling in the login page. The portal's legacy sign-in
+     * ({@code fx-auth-mode=legacy}) is the user held in local storage: it is written once, on a page of the portal (the
+     * login page, as the storage belongs to the portal's address), then the portal opens signed in. Never by an init
+     * script, which runs on every page load and would sign the user in again after a logout.
      * The preferences come from the server: a role that needs the defaults gets them before it signs in
      * ({@code atomic preferences of '<role>' are set to application defaults}).
-     * The first sign-in of a tab is written once, before the portal loads: after a logout the portal stays signed out,
-     * and signing in again goes through the login page ({@code login through the login page as '<role>'}). A tab that
-     * already shows the portal (another role signed in earlier in the scenario) gets the new user written into the
-     * page itself, which the first sign-in's script, done once, never overwrites. Then opens the portal.
+     * For a scenario's first sign-in; the next user signs in after a logout, on the login page
+     * ({@code login through the login page as '<role>'}).
      *
      * <pre>Given page login signs in as 'maker' through the browser storage</pre>
      */
@@ -75,19 +71,9 @@ public class LoginSteps {
         entries.put("fx-auth-session-version", "1");
         entries.put("fx-portal-user", Json.compact(Json.MAPPER.createObjectNode()
                 .put("email", id).put("name", user.role())));
-        String write = " const entries = " + Json.compact(Json.MAPPER.valueToTree(entries)) + ";"
-                + " for (const key of Object.keys(entries)) window.localStorage.setItem(key, entries[key]);"
-                + " window.sessionStorage.setItem('" + SIGNED_IN_MARK + "', '1');";
-        Page page = ctx.service().getPage();
-        if (page.url().startsWith("http")) {
-            page.evaluate("() => {" + write + " }");
-        } else {
-            // about:blank has no storage: the try leaves it alone, the portal's first page writes the entries
-            page.context().addInitScript("(() => { try {"
-                    + " if (window.sessionStorage.getItem('" + SIGNED_IN_MARK + "')) return;"
-                    + write
-                    + " } catch (e) { } })();");
-        }
+        navigateToLoginPage();
+        ctx.service().getPage().evaluate("entries => {"
+                + " for (const key of Object.keys(entries)) window.localStorage.setItem(key, entries[key]); }", entries);
         ctx.navigateToPath("/");
         ctx.write("Signed in as " + user.role() + " (" + id + ") through the browser storage");
     }
