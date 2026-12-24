@@ -67,7 +67,8 @@ UI primitive and HTTP detail.
 - A trade is looked for with the portal's search, by its exact ID, and read and acted on in the Search Results blotter it
   opens (`page trade portal searches ...`), whatever the trade's status: which blotter lists the trade is not part of an
   event's or an approval's outcome. The outcome after an action searches again, so no blotter is refreshed or awaited.
-  Search Results shows the status and no event status: the UI cases check the status, the API cases the event status.
+  Search Results shows the status and no event status: the UI cases check the status only. The event status is part of
+  the API responses and needs no case or step of its own.
 - A step about a blotter itself (its columns, a bulk action) names it: Pending Approval lists `PARV`, Draft lists `DRFT`,
   Validation every other status. Names, IDs and row elements (each blotter has its own row test ID): `TradePortalSteps`.
   The default preferences of maker and checker (setup `user-preference-defaults`, the same for every scenario, so

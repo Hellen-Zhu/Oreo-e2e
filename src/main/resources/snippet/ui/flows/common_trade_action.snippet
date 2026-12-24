@@ -1,5 +1,5 @@
 # The trade's status, as the portal's search shows it in whatever blotter the trade is. The search shows no event status:
-# the API cases check it.
+# it is part of the API responses.
 @Then "^the trade has status '([^']*)'$"
     Then page trade portal search shows trade stored as 'createdTradeId' with status '$1'
 
