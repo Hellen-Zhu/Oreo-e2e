@@ -116,13 +116,13 @@ asserts the same wait as its outcome, `the trade is booked downstream and become
 (`api/trade_approval_rejection.snippet`): the approval's 200, then the trade once it has the status, compared with
 the case's recording; never `maker retrieves the trade` right after an approval.
 
-In the UI an approval, from a blotter or the trade detail page, is done once the page shows the success toast `Stella
-ACK`, never once the checker task is answered. The wait (`component stella acknowledgement toast is shown`) follows the
-page, never a time of its own: the progress toasts `Submitting approval` and `Waiting for Stella` show and go away, then
-`Stella ACK` comes, each within the Playwright timeout; it leaves the toast to `the trade is approved successfully`. The
-API has no such progress, so its waits keep their own limit. The detail page does not yet show the new status by itself
-after it (`Trade refresh failed`), so its approval reopens the page: a workaround, dropped once the page updates itself.
-A rejection is synchronous: done once the checker task is answered.
+In the UI an approval, from the search results or the trade detail page, is done once the page shows the success toast
+`Stella ACK`, never once the checker task is answered. The wait (`component stella acknowledgement toast is shown`)
+follows the page, never a time of its own: the progress dialog (`Submitting approval`, then `Waiting for Stella`) shows
+and closes, then the toast `Stella ACK` comes, each within the Playwright timeout; it leaves the toast to `the trade is
+approved successfully`. The API has no such progress, so its waits keep their own limit. The detail page does not yet
+show the new status by itself after it (`Trade refresh failed`), so its approval reopens the page: a workaround, dropped
+once the page updates itself. A rejection is synchronous: done once the checker task is answered.
 
 ### 3.4 Shape of a snippet file
 

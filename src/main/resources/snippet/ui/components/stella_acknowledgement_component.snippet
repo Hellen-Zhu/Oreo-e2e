@@ -1,12 +1,12 @@
 # ── STELLA ACKNOWLEDGEMENT COMPONENT ────────────────────────────────
-# An approval is booked downstream, on the blotter and the trade detail page alike. The page shows its progress, then
-# Stella's answer: 'Submitting approval' while it sends the approval, 'Waiting for Stella' until Stella answered, then
-# the success toast 'Stella ACK'. Each progress toast must show and go away, and the answer come, each within the
-# Playwright timeout: the page's progress, not a time of the suite's, says how long Stella takes. The wait leaves
-# 'Stella ACK' to the outcome that asserts it ('the trade is approved successfully'); without it, the error lists the
-# toasts the scenario recorded (the answer the page gave instead).
+# An approval is booked downstream, on the search results and the trade detail page alike. The page shows its progress in
+# a dialog ('Submitting approval' while it sends the approval, 'Waiting for Stella' until Stella answered), then Stella's
+# answer, the success toast 'Stella ACK'. The dialog must show and close, and the answer come, each within the Playwright
+# timeout: the page's progress, not a time of the suite's, says how long Stella takes. The wait leaves 'Stella ACK' to the
+# outcome that asserts it ('the trade is approved successfully'); without it, the error lists the toasts the scenario
+# recorded (the answer the page gave instead).
 
 @When "^component stella acknowledgement toast is shown$"
-    When wait for the toast with title 'Submitting approval' to show and go away
-    And wait for the toast with title 'Waiting for Stella' to show and go away
+    When assert that inner '[slot="header"]' property of 'stella_progress.dialog' is eventually visible
+    And assert that inner '[slot="header"]' property of 'stella_progress.dialog' is eventually hidden
     And wait for a toast with type 'success' and title 'Stella ACK'

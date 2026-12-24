@@ -190,11 +190,6 @@ public final class ToastRecorder {
         return found;
     }
 
-    /** Whether {@code toast} has left the page or turned into another toast. */
-    public synchronized boolean isGone(Toast toast) {
-        return toast.goneAt != null;
-    }
-
     /** Every toast recorded in this scenario, one per line, or {@code none}. */
     public synchronized String describe() {
         if (toasts.isEmpty()) {
