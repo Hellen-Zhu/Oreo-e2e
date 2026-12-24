@@ -13,7 +13,8 @@ import java.util.function.LongSupplier;
 /** Operates the elements that need more than a plain click or fill. */
 final class ElementActions {
 
-    private static final String INNER_INPUT = "input[part='input'], textarea[part='input']";
+    /** What takes a component's value: its part "input"; a number input's has no part, only {@code mode="digit"}. */
+    private static final String INNER_INPUT = "input[part='input'], textarea[part='input'], input[mode='digit']";
     /** What holds the state of a switch, checkbox or radio component: its input, or an element with the ARIA role. */
     private static final String CHECKABLE =
             "input[type='checkbox'], input[type='radio'], [role='switch'], [role='checkbox'], [role='radio']";
