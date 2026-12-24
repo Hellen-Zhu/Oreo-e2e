@@ -39,13 +39,23 @@
 # that is not stored is left as the page has it. The page requires Counterparty, Risk Portfolio, Trader PSID, Effective
 # Timestamp, FO Product Type and Direction: the data gives them. Effective Timestamp is text (2026-08-01T09:00:00Z), not
 # a date field. Counterparty FM ID, the entity, Booking Marketer, CI, XVA Suppression and the notional currency are the
-# page's own, never filled in; Risk Portfolio is the page's one portfolio field. The page has one Coverage Marketer: the
+# page's own, never filled in; Risk Portfolio is the booking portfolio's field. The page has one Coverage Marketer: the
 # first marketer goes there (the seed's are coverage ones), any other is left. The Advanced UDF card is open with the
 # page (its StepIn container is what 'page new trade container is visible' waits for).
+# BTB Type decides which fields of the back-to-back legs the page shows; it goes first, and the data gives the fields of
+# its type: a value whose field the type does not show fails the step.
+#   BTB-2                    Destination Portfolio (Risk Portfolio reads Source portfolio)
+#   BTB-3, BTB-3-WM          BTB Portfolio
+#   BTB-5                    BTB Portfolio, Hub Portfolio
+#   BTB-7                    BTB Portfolio, Hub Portfolio, Wash Portfolio
+#   BTB-CPC, BTB-CPC-WM      BTB Counterparty
+#   BTB-CPPC, BTB-CPPC-WM    BTB Portfolio, BTB Counterparty
+# Only BTB Portfolio has a line so far: the request's names of the other four are not known yet.
 @When "^page new trade fills in the stored trade basic$"
     When select option 'basic.entity_CounterpartyLongName' from stored variable in 'new_trade.counterparty_select' if it is set
     And select option 'basic.portfolio_BookingEntityTradePortfolioName' from stored variable in 'new_trade.portfolio_select' if it is set
     And select option 'basic.btbType' from stored variable in 'new_trade.btb_type_select' if it is set
+    And select option 'basic.btbPortfolio' from stored variable in 'new_trade.btb_portfolio_select' if it is set
     And fill date 'basic.tradeDate' from stored variable into 'new_trade.trade_date_container' if it is set
     And type inner value 'basic.entity_Person_TraderPSID' from stored variable into 'new_trade.trader_psid_input' if it is set
     And type inner value 'basic.effectiveDateTime' from stored variable into 'new_trade.effective_timestamp_input' if it is set
