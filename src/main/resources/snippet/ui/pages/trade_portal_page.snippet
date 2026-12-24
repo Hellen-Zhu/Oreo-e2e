@@ -51,6 +51,7 @@
     When click 'trade_portal.event_status_filter_select'
     And click option '$1'
 
+# By the blotter's own Trade ID column filter; the portal's search box shows its match in a blotter of its own.
 @When "^page trade portal searches and views trade stored as '([^']*)' in the ([^']+) Blotter$"
     When search for trade stored as '$1' in blotter '$2'
 

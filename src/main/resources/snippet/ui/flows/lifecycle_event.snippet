@@ -18,7 +18,8 @@
     And store e2e response field 'data.results[0].childTradeIds[0]' from stored variable 'lifecycleEventResponse' as 'newTradeId'
 
 # The event was started from the Validation blotter, which the page reloaded after it: the rows are checked where they
-# are (a Live or Dead trade stays in that blotter).
+# are (a Live or Dead trade stays in that blotter). The blotter still shows the event's trade alone, so another trade is
+# searched first.
 @Then "^the trade remains Live and is marked as Amended$"
     Then page trade portal row of trade stored as 'createdTradeId' in the Validation Blotter shows status 'LIVE' and event status 'Amended'
 
@@ -26,7 +27,9 @@
     Then page trade portal row of trade stored as 'createdTradeId' in the Validation Blotter shows status 'DEAD' and event status 'Novated'
 
 @Then "^the original trade is closed as Novated and new novated trade is live$"
-    Then page trade portal row of trade stored as 'newTradeId' in the Validation Blotter shows status 'LIVE' and event status 'Novated'
+    Then page trade portal searches and views trade stored as 'newTradeId' in the Validation Blotter
+    And page trade portal row of trade stored as 'newTradeId' in the Validation Blotter shows status 'LIVE' and event status 'Novated'
+    And page trade portal searches and views trade stored as 'createdTradeId' in the Validation Blotter
     And page trade portal row of trade stored as 'createdTradeId' in the Validation Blotter shows status 'DEAD' and event status 'Novated'
 
 @Then "^the trade remains Live and is marked as Novated$"

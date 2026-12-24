@@ -121,14 +121,17 @@ public class TradePortalSteps {
     }
 
     /**
-     * Types the trade's ID into the blotter search and waits until blotter {@code blotter} shows its row: the steps
-     * after it find the row by that ID, in whichever blotter its status shows it.
+     * Filters blotter {@code blotter} by the trade's ID, in its own Trade ID column, and waits until it shows the row:
+     * the steps after it find the row by that ID. Not the portal's search box, which filters no blotter: it shows the
+     * trade of exactly that ID in a blotter of its own.
      */
     @When("^search for trade stored as '([^']*)' in blotter '([^']*)'$")
     public void searchForTradeInBlotter(String ctxKey, String blotter) {
         String tradeId = ctx.get(ctxKey);
         ctx.write("Searching for trade ctx['" + ctxKey + "'] = '" + tradeId + "' in the " + blotter + " blotter.");
-        ctx.innerInput("trade_portal.search_input").fill(tradeId);
+        ctx.getLocatorWithParam("trade_portal.custom_blotter_container", blotterId(blotter))
+                .locator(ctx.service().getLocator("trade_portal.id_filter_btn")).click();
+        ctx.innerInput("trade_portal.id_filter_input").fill(tradeId);
         ctx.waitForVisible(tradeRow(blotter, tradeId));
     }
 
