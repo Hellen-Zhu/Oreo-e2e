@@ -21,19 +21,6 @@
     And confirm new trade creation and capture response as 'tradeCreateResponse'
     And store e2e response field 'data.trade.id' from stored variable 'tradeCreateResponse' as '$1'
 
-@When "^page new trade enables stepin toggle$"
-    When click 'new_trade.stepin_toggle'
-
-@When "^page new trade selects stepin partial radio$"
-    When click 'new_trade.stepin_partial_radio'
-
-@When "^page new trade selects stepin full radio$"
-    When click 'new_trade.stepin_full_radio'
-
-@When "^page new trade selects old counterparty from stored variable '([^']*)'$"
-    When type inner value '$1' from stored variable into 'new_trade.stepin_old_counterparty_select'
-    And click option from stored variable '$1'
-
 # Every field of the Trade Basic card the scenario stores, by its dot path (basic.entity_CounterpartyLongName: an E2E
 # product's data or a seed case's file), in the page's order: a field that is not stored is left as the page has it. The
 # Advanced UDF card has steps of its own, below. The page requires Counterparty, Risk Portfolio, Trader PSID, Effective
@@ -73,17 +60,30 @@
     And select option 'basic.iaCcy' from stored variable in 'new_trade.ia_ccy_input' if it is set
     And type inner value 'basic.logicalPackageId' from stored variable into 'new_trade.logical_package_id_input' if it is set
 
-# The Advanced UDF card's fields the UI cases cover for now: Comment (StepIn has steps of its own, above). A product's
+# The Advanced UDF card, part 1, every trade: the fields the UI cases cover for now, CVA, FVA and Comment. A product's
 # data gives the card's other values too: the API sends them all, the page keeps its own.
 @When "^page new trade fills in the stored Advanced UDF fields$"
-    When type inner value 'basic.traderComments' from stored variable into 'new_trade.comment_input' if it is set
-
-# The card's other fields, which only the SIT seed fills in. To cover one in the UI cases, move its line to the step
-# above. Execution Date Time is text, as Effective Timestamp.
-@When "^page new trade fills in the other stored Advanced UDF fields$"
     When type inner value 'basic.creditValuationAdjustment' from stored variable into 'new_trade.cva_input' if it is set
     And type inner value 'basic.fundingValuationAdjustment' from stored variable into 'new_trade.fva_input' if it is set
-    And set yes or no 'basic.breakClause' from stored variable on 'new_trade.break_clause_bc_y_radio' or 'new_trade.break_clause_bc_n_radio' if it is set
+    And type inner value 'basic.traderComments' from stored variable into 'new_trade.comment_input' if it is set
+
+# The Advanced UDF card, part 2, a StepIn only: the toggle, its type and the old counterparty.
+@When "^page new trade fills in the StepIn partial UDF fields$"
+    When click 'new_trade.stepin_toggle'
+    And click 'new_trade.stepin_partial_radio'
+    And type inner value 'stepIn.oldCounterpartyName' from stored variable into 'new_trade.stepin_old_counterparty_select'
+    And click option from stored variable 'stepIn.oldCounterpartyName'
+
+@When "^page new trade fills in the StepIn full UDF fields$"
+    When click 'new_trade.stepin_toggle'
+    And click 'new_trade.stepin_full_radio'
+    And type inner value 'stepIn.oldCounterpartyName' from stored variable into 'new_trade.stepin_old_counterparty_select'
+    And click option from stored variable 'stepIn.oldCounterpartyName'
+
+# The card's other fields, which only the SIT seed fills in. To cover one in the UI cases, move its line to part 1.
+# Execution Date Time is text, as Effective Timestamp.
+@When "^page new trade fills in the other stored Advanced UDF fields$"
+    When set yes or no 'basic.breakClause' from stored variable on 'new_trade.break_clause_bc_y_radio' or 'new_trade.break_clause_bc_n_radio' if it is set
     And select option 'basic.bcExerciseParty' from stored variable in 'new_trade.bc_exercise_party_input' if it is set
     And fill date 'basic.bcFirstDate' from stored variable into 'new_trade.bc_first_date_input' if it is set
     And type inner value 'basic.breakClauseFrequency' from stored variable into 'new_trade.bc_frequency_input' if it is set

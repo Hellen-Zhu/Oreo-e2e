@@ -311,9 +311,9 @@ Given seed case 'SEED-TRADE-024' books a live trade of composition 'FX_PSCRIPT_T
    without its portfolios) and stores every value of the file by its dot path (`basic.entity_CounterpartyLongName`,
    `basic.marketers[0].marketerId`, `basic.udf[0].key`), the product ID as `productId`, the dat file's classpath
    path as `seed.dat`. The setup body is not used: a field the case's file does not give stays as the page has it.
-2. The maker signs in and opens New Trade. `page new trade fills in the stored trade basic`, `... the stored Advanced
-   UDF fields` and `... the other stored Advanced UDF fields` have one line per field of the page, each `... if it is
-   set`: nothing happens when the case has no value. A dropdown is typed into and its option of the same text clicked
+2. The maker signs in, opens New Trade and uploads the dat file. `page new trade fills in the stored trade basic`,
+   `... the stored Advanced UDF fields` and `... the other stored Advanced UDF fields` have one line per field of the
+   page, each `... if it is set`: nothing happens when the case has no value. A dropdown is typed into and its option of the same text clicked
    (Premium Pay / Receive among them); a date is set and a date-time (Effective Timestamp, Execution Date Time: text
    fields, `2026-08-01T09:00:00Z`) typed as the file has it; a Y / N field's radio is chosen by `true` / `false`; the
    first marketer goes into Coverage Marketer and its % (the page has one); the Advanced UDF tags go into the input of
@@ -322,9 +322,9 @@ Given seed case 'SEED-TRADE-024' books a live trade of composition 'FX_PSCRIPT_T
    `portfolio_BookingEntityTradePortfolioName`: `riskPortfolio` has no field of its own. The fields of the back-to-back
    legs show once BTB Type is chosen, each type its own (the snippet's comment lists them): BTB Portfolio is filled in
    from `btbPortfolio`; Hub, Wash and Destination Portfolio and BTB Counterparty are not yet. The E2E trade creation
-   flows take the first two steps, from their product's data: the Trade Basic card and Comment.
-3. The dat file is uploaded, then Book (the properties file's risk engine mode) and the confirmation; the answer of
-   the create call is kept.
+   flows go the same way, from their product's data: the dat file, the Trade Basic card, then CVA, FVA and Comment; a
+   StepIn fills in the card's StepIn fields after them.
+3. Book (the properties file's risk engine mode) and the confirmation; the answer of the create call is kept.
 4. `SeedSteps` approves the trade as the checker through the API until it is Live, as the API booking does.
 
 The manifest lines are the API booking's, with `channel` `ui` (`api` for the other features). Their `request` holds
@@ -402,5 +402,5 @@ double-click its `{Object ITradeable}` ("View"), Export > Save As..., "Cortex ob
   a date on their container (the page gives them no input's test ID); whether BC Frequency is a plain input, as it
   looks; whether an option shows the value as the case gives it (a counterparty's or marketer's may read `<code> -
   <name>`, Premium Pay / Receive `PAY` / `REC`); the format the date fields take (the file's `yyyy-MM-dd` is set as it
-  is); whether a value filled in before the dat upload survives it (the case's fields go in first, as in the E2E flow);
+  is); whether the page is ready for its fields as soon as the dat file is uploaded (it goes in first);
   and the risk engine mode `sit.properties` gives Book (a mock mode would book with a mocked risk call).
