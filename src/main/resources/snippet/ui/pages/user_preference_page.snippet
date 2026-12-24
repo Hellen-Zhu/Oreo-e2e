@@ -14,10 +14,10 @@
     When click 'user_preference.menu_btn'
     And page user preference settings panel is hidden
 
-# Done once the user menu is gone: opened before that, the login page still finds the user signed in.
+# The logout ends on the login page.
 @When "^page user preference clicks logout button$"
     When click 'user_preference.logout_btn'
-    And assert that 'user_preference.menu_btn' is eventually hidden
+    And assert that 'login.email' is eventually visible
 
 @When "^page user preference clicks theme toggle button$"
     When click 'user_preference.theme_toggle_btn'

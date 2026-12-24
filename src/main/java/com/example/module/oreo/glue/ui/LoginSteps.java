@@ -4,7 +4,6 @@ import com.example.module.oreo.config.TestUser;
 import com.example.module.oreo.testdata.Json;
 import com.example.module.oreo.utils.TradeApiClient;
 import com.example.module.oreo.playwright.PlaywrightServiceResolver;
-import com.microsoft.playwright.TimeoutError;
 import cucumber.api.Scenario;
 import cucumber.api.java.Before;
 import cucumber.api.java.en.Given;
@@ -18,21 +17,6 @@ public class LoginSteps {
 
     @Before({"@playwright"})
     public void beforeScenario(Scenario scenario) { this.ctx = PlaywrightServiceResolver.from(scenario); }
-
-    /** Always opens /login, whatever the page shows, and waits for the login form. */
-    @Given("^navigate to login page$")
-    public void navigateToLoginPage() {
-        String previousUrl = ctx.service().getPage().url();
-        ctx.navigateToPath("/login");
-        try {
-            ctx.waitForVisible(ctx.service().getLocator("login.email"));
-        } catch (TimeoutError e) {
-            // A signed-in session sends /login back to the portal: the form never shows
-            throw new AssertionError("No login form within " + ctx.timeoutMillis() + " ms after opening /login"
-                    + " (was " + previousUrl + ", now " + ctx.service().getPage().url() + "). If a user is still"
-                    + " signed in, log out first (step 'user logs out and re-login').", e);
-        }
-    }
 
     /**
      * Signs in on the open login page as a {@link TestUser} role. Java, not a snippet, so that the password comes from
@@ -71,7 +55,8 @@ public class LoginSteps {
         entries.put("fx-auth-session-version", "1");
         entries.put("fx-portal-user", Json.compact(Json.MAPPER.createObjectNode()
                 .put("email", id).put("name", user.role())));
-        navigateToLoginPage();
+        ctx.navigateToPath("/login");
+        ctx.waitForVisible(ctx.service().getLocator("login.email"));
         ctx.service().getPage().evaluate("entries => {"
                 + " for (const key of Object.keys(entries)) window.localStorage.setItem(key, entries[key]); }", entries);
         ctx.navigateToPath("/");

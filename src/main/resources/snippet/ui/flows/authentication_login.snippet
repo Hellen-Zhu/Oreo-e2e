@@ -5,10 +5,9 @@
     Given page login signs in as '$1' through the browser storage
     And page trade portal is displayed
 
-# The login page itself: a scenario about signing in, or signing in again after a logout
+# After a logout, which shows the login page by itself: the page is never opened by its URL
 @Given "^login through the login page as '([^']*)'$"
-    Given navigate to login page
-    And page login signs in as '$1'
+    Given page login signs in as '$1'
     And page trade portal is displayed
 
 # Maker and checker start from the default preferences (blotters, number and date formats), whatever an earlier scenario
