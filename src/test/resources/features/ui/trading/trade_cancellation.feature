@@ -45,7 +45,7 @@ Feature: Trade Cancellation E2E
   Scenario: [TC-TRADE-CANCELLATION-UI-003] Checker sees Approve and Reject action options on a pending cancellation trade row
     Given a 'FX_TRF' trade in Pending Approval status with a Cancellation task is visible in the blotter
 
-    When checker is logged in to the trade portal
+    When maker logs out and checker logs in to the trade portal
     And the Approve and Reject option is available for the trade
 
   @ADO#negative @ADO#regression

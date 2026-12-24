@@ -8,7 +8,7 @@ Feature: Trade Creation E2E
     When maker is logged in to the trade portal
     And creates a new '<product_type>' trade
     Then trade is created with pending approval status and info
-    When checker is logged in to the trade portal
+    When maker logs out and checker logs in to the trade portal
     And approves the pending trade from trade portal
     Then the trade is approved successfully
     And the trade is Live and marked as New

@@ -22,6 +22,16 @@
 @When "^(admin|user) is logged in to the trade portal$"
     When login in application as '$1'
 
+# The checker's turn in a scenario the maker started: as people do it, a logout and the login page, never the browser
+# storage, which would put the checker into the maker's open session
+@When "^maker logs out and checker logs in to the trade portal$"
+    Given atomic preferences of 'checker' are set to application defaults
+    When page user preference opens settings panel
+    And page user preference clicks logout button
+    And login through the login page as 'checker'
+    And page trade portal Pending Approval Blotter view is visible
+    And page trade portal Validation Blotter view is visible
+
 @When "^user logs out and re-login$"
     When page user preference opens settings panel
     And page user preference clicks logout button

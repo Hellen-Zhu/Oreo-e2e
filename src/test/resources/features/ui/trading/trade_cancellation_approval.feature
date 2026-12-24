@@ -8,7 +8,7 @@ Feature: Trade Cancellation Approval E2E
   Scenario: [TC-TRADE-CANCELLATION-APPROVAL-UI-001] Trade transitions to Dead status after checker confirms cancellation approval
     Given a 'FX_TRF' trade in Pending Approval status with a Cancellation task is visible in the blotter
 
-    When checker is logged in to the trade portal
+    When maker logs out and checker logs in to the trade portal
     And approves the pending trade from trade portal
     Then the trade is approved successfully
     And the trade is closed as Cancelled
@@ -17,7 +17,7 @@ Feature: Trade Cancellation Approval E2E
   Scenario: [TC-TRADE-CANCELLATION-APPROVAL-UI-002] Trade reverts to Live status after checker confirms cancellation rejection
     Given a 'FX_TRF' trade in Pending Approval status with a Cancellation task is visible in the blotter
 
-    When checker is logged in to the trade portal
+    When maker logs out and checker logs in to the trade portal
     And rejects the pending trade from trade portal
     Then the trade is rejected successfully
     And the trade is Live and marked as New
