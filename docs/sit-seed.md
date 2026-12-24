@@ -313,12 +313,13 @@ Given seed case 'SEED-TRADE-024' books a live trade of composition 'FX_PSCRIPT_T
    path as `seed.dat`. The setup body is not used: a field the case's file does not give stays as the page has it.
 2. The maker signs in, opens New Trade and uploads the dat file. `page new trade fills in the stored trade basic`,
    `... the stored Advanced UDF fields` and `... the other stored Advanced UDF fields` have one line per field of the
-   page, each `... if it is set`: nothing happens when the case has no value. A dropdown is typed into and its option of the same text clicked
-   (Premium Pay / Receive among them); a date is set and a date-time (Effective Timestamp, Execution Date Time: text
-   fields, `2026-08-01T09:00:00Z`) typed as the file has it; a Y / N field's radio is chosen by `true` / `false`; the
-   first marketer goes into Coverage Marketer and its % (the page has one); the Advanced UDF tags go into the input of
-   their key, on the Advanced UDF card, open with the page. Counterparty FM ID, the entity, Booking Marketer, CI, XVA
-   Suppression and the notional currency are the page's own: never filled in. Risk Portfolio is filled in from
+   page, each `... if it is set`: nothing happens when the case has no value. A dropdown is typed into and its option
+   of the same text clicked (Premium Pay / Receive too: the page's `Rec` / `Pay` for the file's `REC` / `PAY`); a date
+   is set and a date-time (Effective Timestamp, Execution Date Time: text fields, `2026-08-01T09:00:00Z`) typed as the
+   file has it; a Y / N field's radio is chosen by `true` / `false`; the first marketer goes into Coverage Marketer and
+   its % (the page has one); the Advanced UDF tags go into the input of their key, on the Advanced UDF card, open with
+   the page. Counterparty FM ID, the entity, Booking Marketer, CI, XVA Suppression and the notional currency are the
+   page's own: never filled in. Risk Portfolio is filled in from
    `portfolio_BookingEntityTradePortfolioName`: `riskPortfolio` has no field of its own. The fields of the back-to-back
    legs show once BTB Type is chosen, each type its own (the snippet's comment lists them): BTB Portfolio is filled in
    from `btbPortfolio`; Hub, Wash and Destination Portfolio and BTB Counterparty are not yet. The E2E trade creation
@@ -401,6 +402,6 @@ double-click its `{Object ITradeable}` ("View"), Export > Save As..., "Cortex ob
   of its own per tag; the step still finds a tag's input by its key, a `TODO`); whether Trade Date and Premium Date take
   a date on their container (the page gives them no input's test ID); whether BC Frequency is a plain input, as it
   looks; whether an option shows the value as the case gives it (a counterparty's or marketer's may read `<code> -
-  <name>`, Premium Pay / Receive `PAY` / `REC`); the format the date fields take (the file's `yyyy-MM-dd` is set as it
-  is); whether the page is ready for its fields as soon as the dat file is uploaded (it goes in first);
-  and the risk engine mode `sit.properties` gives Book (a mock mode would book with a mocked risk call).
+  <name>`); the format the date fields take (the file's `yyyy-MM-dd` is set as it is); whether the page is ready for
+  its fields as soon as the dat file is uploaded (it goes in first); and the risk engine mode `sit.properties` gives
+  Book (a mock mode would book with a mocked risk call).

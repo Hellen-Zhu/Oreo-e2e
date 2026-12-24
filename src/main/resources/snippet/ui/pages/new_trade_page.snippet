@@ -48,7 +48,7 @@
     And type inner value 'basic.effectiveDateTime' from stored variable into 'new_trade.effective_timestamp_input' if it is set
     And select option 'productId' from stored variable in 'new_trade.product_id_input' if it is set
     And select option 'basic.buySellIndicator' from stored variable in 'new_trade.direction_select' if it is set
-    And select option 'basic.productCommon_PremiumPayerPartyReference' from stored variable in 'new_trade.premium_direction_input' if it is set
+    And select premium direction from stored variable 'basic.productCommon_PremiumPayerPartyReference' if it is set
     And type inner value 'basic.productCommon_Premium' from stored variable into 'new_trade.premium_amount_input' if it is set
     And select option 'basic.productCommon_PremiumCurrency' from stored variable in 'new_trade.premium_currency_input' if it is set
     And fill date 'basic.productCommon_PremiumPaymentDate' from stored variable into 'new_trade.premium_date_container' if it is set

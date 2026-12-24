@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Paths;
+import java.util.Map;
 
 public class NewTradeSteps {
 
@@ -42,6 +43,21 @@ public class NewTradeSteps {
     @When("^store the product ID of '([^']*)' as '([^']*)'$")
     public void storeProductId(String composition, String key) {
         ctx.set(key, ProductDatFiles.of(composition).productId(ctx.find("_tc.productId")));
+    }
+
+    /**
+     * When stored variable {@code ctxKey} has a value: selects its option in Premium Pay / Receive, which the page
+     * writes otherwise than the request ({@link #PREMIUM_DIRECTION_OPTIONS}); otherwise nothing.
+     */
+    @When("^select premium direction from stored variable '([^']*)' if it is set$")
+    public void selectPremiumDirectionIfSet(String ctxKey) {
+        if (!isSet(ctxKey)) return;
+        String value = ctx.get(ctxKey);
+        String option = PREMIUM_DIRECTION_OPTIONS.getOrDefault(value, value);
+        ctx.write("Premium direction '" + value + "' from stored variable '" + ctxKey + "': option '" + option + "'");
+        ctx.innerInput("new_trade.premium_direction_input").fill(option);
+        ctx.clickOption(option);
+        ctx.addFilled(ctxKey);
     }
 
     @When("^click save using configured risk engine mode for new trade creation$")
@@ -106,6 +122,8 @@ public class NewTradeSteps {
     // ── Private helpers ─────────────────────────────────────────────
 
     private static final String UDF_INPUT = "new_trade.udf_input";
+    /** The page's option of each premium direction, by the request's value. */
+    private static final Map<String, String> PREMIUM_DIRECTION_OPTIONS = Map.of("REC", "Rec", "PAY", "Pay");
 
     private boolean isSet(String ctxKey) {
         Object value = ctx.find(ctxKey);
