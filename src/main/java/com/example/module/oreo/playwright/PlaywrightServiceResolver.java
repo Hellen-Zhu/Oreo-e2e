@@ -133,6 +133,10 @@ public final class PlaywrightServiceResolver {
         public void waitForVisible(Locator element) { actions.waitForVisible(element); }
         public void fillDateInput(String elementKey, String value) { actions.fillDateInput(elementKey, value); }
         public void fillDateInput(Locator input, String value) { actions.fillDateInput(input, value); }
+        /** Picks {@code date} ({@code yyyy-MM-dd}) in the calendar of the elements {@code <field>_btn}, ... */
+        public void pickDate(String field, String date) {
+            actions.pickDate(field, date, getLocatorWithParam(field + "_day_btn", date));
+        }
         public void clickOption(String name) { actions.clickOption(name); }
         public void clickOptionContaining(String text) { actions.clickOptionContaining(text); }
         public void setChecked(String elementKey, boolean checked) { actions.setChecked(elementKey, checked); }

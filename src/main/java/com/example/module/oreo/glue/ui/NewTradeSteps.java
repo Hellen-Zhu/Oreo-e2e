@@ -14,9 +14,6 @@ import java.math.BigDecimal;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Paths;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.time.temporal.ChronoUnit;
 import java.util.Map;
 
 public class NewTradeSteps {
@@ -90,8 +87,8 @@ public class NewTradeSteps {
     }
 
     /**
-     * When stored variable {@code ctxKey} has a value, a date {@code yyyy-MM-dd}: picks it in the calendar
-     * {@code <field>_btn} opens, month by month from the one it shows; otherwise nothing. The calendar offers the
+     * When stored variable {@code ctxKey} has a value, a date {@code yyyy-MM-dd}: picks it in the calendar of
+     * {@code field} ({@link PlaywrightServiceResolver.Context#pickDate}); otherwise nothing. The calendar offers the
      * business days of the premium's CCY only: another day is disabled there and fails the step.
      *
      * <pre>And pick date 'basic.tradeDate' from stored variable in the calendar of 'new_trade.trade_date' if it is set</pre>
@@ -101,14 +98,7 @@ public class NewTradeSteps {
         if (!isSet(ctxKey)) return;
         String date = ctx.get(ctxKey);
         ctx.write("Picking date '" + date + "' of stored variable '" + ctxKey + "' in the calendar of '" + field + "'");
-        ctx.service().getLocator(field + "_btn").click();
-        YearMonth shown = YearMonth.parse(ctx.text(ctx.service().getLocator(field + "_shown_month")));
-        long months = shown.until(YearMonth.from(LocalDate.parse(date)), ChronoUnit.MONTHS);
-        String monthButton = field + (months < 0 ? "_previous_month_btn" : "_next_month_btn");
-        for (long i = Math.abs(months); i > 0; i--) {
-            ctx.service().getLocator(monthButton).click();
-        }
-        ctx.getLocatorWithParam(field + "_day_btn", date).click();
+        ctx.pickDate(field, date);
         ctx.addFilled(ctxKey);
     }
 

@@ -8,6 +8,9 @@ import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
 import java.util.function.LongSupplier;
 
 /** Operates the elements that need more than a plain click or fill. */
@@ -68,6 +71,22 @@ final class ElementActions {
                         "}",
                 value
         );
+    }
+
+    /**
+     * Picks {@code date} ({@code yyyy-MM-dd}) in the calendar {@code <field>_btn} opens: goes from the month it shows
+     * ({@code <field>_shown_month}, {@code yyyy-MM}) to the date's with {@code <field>_previous_month_btn} or
+     * {@code <field>_next_month_btn}, then clicks {@code day}, the date's button. A disabled day fails.
+     */
+    void pickDate(String field, String date, Locator day) {
+        service.getLocator(field + "_btn").click();
+        YearMonth shown = YearMonth.parse(text(service.getLocator(field + "_shown_month")));
+        long months = shown.until(YearMonth.from(LocalDate.parse(date)), ChronoUnit.MONTHS);
+        Locator monthButton = service.getLocator(field + (months < 0 ? "_previous_month_btn" : "_next_month_btn"));
+        for (long i = Math.abs(months); i > 0; i--) {
+            monthButton.click();
+        }
+        day.click();
     }
 
     /** Clicks the option whose visible text is exactly {@code name}. */
