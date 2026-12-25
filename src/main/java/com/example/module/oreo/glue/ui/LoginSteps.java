@@ -4,6 +4,8 @@ import com.example.module.oreo.config.TestUser;
 import com.example.module.oreo.testdata.Json;
 import com.example.module.oreo.utils.TradeApiClient;
 import com.example.module.oreo.playwright.PlaywrightServiceResolver;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
 import cucumber.api.Scenario;
 import cucumber.api.java.Before;
 import cucumber.api.java.en.Given;
@@ -36,8 +38,8 @@ public class LoginSteps {
 
     /**
      * Signs in as a {@link TestUser} role without filling in the login page. The portal's legacy sign-in
-     * ({@code fx-auth-mode=legacy}) is the user held in local storage: it is written once, on a page of the portal (the
-     * login page, as the storage belongs to the portal's address), then the portal opens signed in. Never by an init
+     * ({@code fx-auth-mode=legacy}) is the user held in local storage, which belongs to the portal's address: it is
+     * written once, on a blank page answered in the portal's place, then the portal opens signed in. Never by an init
      * script, which runs on every page load and would sign the user in again after a logout.
      * The preferences come from the server: a role that needs the defaults gets them before it signs in
      * ({@code atomic preferences of '<role>' are set to application defaults}).
@@ -55,9 +57,11 @@ public class LoginSteps {
         entries.put("fx-auth-session-version", "1");
         entries.put("fx-portal-user", Json.compact(Json.MAPPER.createObjectNode()
                 .put("email", id).put("name", user.role())));
-        ctx.navigateToPath("/login");
-        ctx.waitForVisible(ctx.service().getLocator("login.email"));
-        ctx.service().getPage().evaluate("entries => {"
+        Page page = ctx.service().getPage();
+        page.route("**/*", route -> route.fulfill(new Route.FulfillOptions().setContentType("text/html").setBody("")),
+                new Page.RouteOptions().setTimes(1));
+        ctx.navigateToPath("/");
+        page.evaluate("entries => {"
                 + " for (const key of Object.keys(entries)) window.localStorage.setItem(key, entries[key]); }", entries);
         ctx.navigateToPath("/");
         ctx.write("Signed in as " + user.role() + " (" + id + ") through the browser storage");
