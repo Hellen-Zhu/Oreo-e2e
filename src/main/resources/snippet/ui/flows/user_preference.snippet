@@ -3,10 +3,9 @@
 @Given "^user preferences are set to application defaults$"
     Given atomic preferences of 'user' are set to application defaults
 
-# Closes the blotters of the default preferences (Pending Approval, Validation)
+# Closes the blotter of the default preferences (Pending Approval)
 @When "^none blotter view is visible in the application$"
     When page trade portal closes Pending Approval Blotter view
-    And page trade portal closes Validation Blotter view
     Then page trade portal New Today Blotter view is not visible
     And page trade portal Validation Blotter view is not visible
     And page trade portal Pending Approval Blotter view is not visible
@@ -14,8 +13,10 @@
 @When "^changes the theme preference$"
     When page user preference clicks theme toggle button
 
+# The formats are then read in the row of a Live trade: its blotter, Validation, is not open by default
 @When "^changes the number format preference to '([^']*)' and date format preference to '([^']*)'$"
-    When page user preference opens settings panel
+    When page trade portal clicks Validation Blotter button
+    And page user preference opens settings panel
     And page user preference clicks number format button
     And click option from stored variable '$1.numberOptionLabel'
     And page user preference clicks date format button

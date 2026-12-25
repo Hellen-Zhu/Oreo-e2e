@@ -72,7 +72,7 @@ UI primitive and HTTP detail.
 - A step about a blotter itself (its columns, a bulk action) names it: Pending Approval lists `PARV`, Draft lists `DRFT`,
   Validation every other status. Names, IDs and row elements (each blotter has its own row test ID): `TradePortalSteps`.
   The default preferences of maker and checker (setup `user-preference-defaults`, the same for every scenario, so
-  parallel features never race on them) load Pending Approval and Validation.
+  parallel features never race on them) open Pending Approval only.
 
 ### 3.2 API snippets
 
