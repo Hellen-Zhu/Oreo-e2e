@@ -315,17 +315,18 @@ Given seed case 'SEED-TRADE-024' books a live trade of composition 'FX_PSCRIPT_T
    the stored Advanced UDF fields` and `... the other stored Advanced UDF fields` have one line per field of the page,
    each `... if it is set`: nothing happens when the case has no value. A dropdown is typed into (a currency key by key)
    and its option of the same text clicked (Premium Pay / Receive too: the page's `Rec` / `Pay` for the file's `REC` /
-   `PAY`; it and the premium's CCY only when the file has a premium amount, not 0); a date is set and a date-time
-   (Effective Timestamp, Execution Date Time: text fields, `2026-08-01T09:00:00Z`) typed as the file has it; a Y / N
-   field's radio is chosen by `true` / `false`; the first marketer goes into Coverage Marketer, whose option is the
-   one containing the ID (`<name> <ID>`), and its % (the page has one); the Advanced UDF tags go into the input of
-   their key, on the Advanced UDF card, open with the page. Counterparty FM ID, the entity, Booking Marketer, CI, XVA
-   Suppression and the notional currency are the page's own: never filled in. Risk Portfolio is filled in from
-   `portfolio_BookingEntityTradePortfolioName`: `riskPortfolio` has no field of its own. The fields of the
-   back-to-back legs show once BTB Type is chosen, each type its own (the snippet's comment lists them): BTB Portfolio
-   is filled in from `btbPortfolio`; Hub, Wash and Destination Portfolio and BTB Counterparty are not yet. The E2E
-   trade creation flows go the same way, from their product's data: the dat file, the Trade Basic card, then CVA, FVA
-   and Comment; a StepIn fills in the card's StepIn fields after them.
+   `PAY`; it and the premium's CCY only when the file has a premium amount, not 0); Trade Date and Premium Date are
+   picked in their calendar after CCY, as it offers the CCY's business days only (another day fails the case); BC
+   First Date is set and a date-time (Effective Timestamp, Execution Date Time: text fields, `2026-08-01T09:00:00Z`)
+   typed as the file has it; a Y / N field's radio is chosen by `true` / `false`; the first marketer goes into
+   Coverage Marketer, whose option is the one containing the ID (`<name> <ID>`), and its % (the page has one); the
+   Advanced UDF tags go into the input of their key, on the Advanced UDF card, open with the page. Counterparty FM ID,
+   the entity, Booking Marketer, CI, XVA Suppression and the notional currency are the page's own: never filled in.
+   Risk Portfolio is filled in from `portfolio_BookingEntityTradePortfolioName`: `riskPortfolio` has no field of its
+   own. The fields of the back-to-back legs show once BTB Type is chosen, each type its own (the snippet's comment
+   lists them): BTB Portfolio is filled in from `btbPortfolio`; Hub, Wash and Destination Portfolio and BTB
+   Counterparty are not yet. The E2E trade creation flows go the same way, from their product's data: the dat file,
+   the Trade Basic card, then CVA, FVA and Comment; a StepIn fills in the card's StepIn fields after them.
 3. Book (the properties file's risk engine mode) and the confirmation; the answer of the create call is kept.
 4. `SeedSteps` approves the trade as the checker through the API until it is Live, as the API booking does.
 
@@ -400,11 +401,9 @@ double-click its `{Object ITradeable}` ("View"), Export > Save As..., "Cortex ob
 - The public copy has only some events' requests (allocation, early termination, the amendment). The other events,
   cancellation among them, resolve on the company copy.
 - Booking from the booking page, to check on the page with one case: the Advanced UDF tags' keys (the page has an input
-  of its own per tag; the step still finds a tag's input by its key, a `TODO`); how to pick Trade Date and Premium Date
-  (set on their container, the date is not taken and nothing fails: the trade keeps the page's default, for Trade Date
-  the next business day; each opens a calendar dialog, `create-trade-trade-date-calendar-dialog` and
-  `create-trade-premium-date-calendar-dialog`, which offers the business days of the selected CCY only); whether BC
-  Frequency is a plain input, as it looks; whether an option shows the value as the case gives it (a counterparty's may read `<code> -
-  <name>`); the format the date fields take (the file's `yyyy-MM-dd` is set as it is); whether the page is ready for
-  its fields as soon as the dat file is uploaded (it goes in first); and the risk engine mode `sit.properties` gives
-  Book (a mock mode would book with a mocked risk call).
+  of its own per tag; the step still finds a tag's input by its key, a `TODO`); the calendars' test IDs not seen on
+  the page yet, written after Trade Date's (`...-next-month-btn` of both, Premium Date's previous month and day
+  buttons); whether BC Frequency is a plain input, as it looks; whether an option shows the value as the case gives it
+  (a counterparty's may read `<code> - <name>`); the format BC First Date takes (the file's `yyyy-MM-dd` is set as it
+  is); whether the page is ready for its fields as soon as the dat file is uploaded (it goes in first); and the risk
+  engine mode `sit.properties` gives Book (a mock mode would book with a mocked risk call).
