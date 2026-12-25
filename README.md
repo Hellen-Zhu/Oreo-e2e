@@ -79,6 +79,13 @@ running, read the runner's settings and the selection syntax:
 [implementation standard §6.2](docs/standards/bdd-feature-implementation-standards.md#62-against-an-environment);
 the tags: [generation standard §5.2](docs/standards/bdd-feature-generation-standards.md#52-tags).
 
+**Which case made which trade**: a run of `OreoTest` writes `target/results/e2e-report-<start time>.html`, one row per
+finished case with its trade IDs (the trades it created or stored), result, duration and error. It opens in a browser,
+also while the run goes on, and `mvn clean` deletes it. A trade ID is there when a step stored it under a name ending
+in `TradeId` (`createdTradeId`, `childTradeId1`); it links to its details page when the run has a UI case, as only those
+know the portal's address. A runner of its own (one for another tag set) starts its run like `OreoTest`,
+`TestRun.E2E.start()`; without it each forked JVM writes a report. Real trade IDs: never commit it.
+
 UI debugging: `PWDEBUG=1` opens the Playwright Inspector; `-Doreo.playwright.trace.mode=ON|RETAIN_ON_FAILURE|OFF`
 writes traces to `target/traces` (`npx playwright show-trace <zip>`). Never commit or upload traces.
 
@@ -109,7 +116,8 @@ src/main/java/com/example/module/oreo/
   playwright/                         the UI context of the steps (PlaywrightServiceResolver) and its helpers
   utils/                              API clients the glue calls (TradeApiClient, ProductApiClient, RestApiUtil), dates
                                       (DateUtil), database queries and cleanup
-  testdata/                           data loading, products (ProductDatFiles, Capability), recorded responses;
+  testdata/                           data loading, products (ProductDatFiles, Capability), recorded responses, the
+                                      run and its report (TestRun);
                                       no glue imports (CLAUDE.md, section 1)
 src/main/resources/
   snippet/api/, snippet/ui/{flows,pages,components}/  reusable step sequences
@@ -123,7 +131,7 @@ src/test/resources/
   elements/{pages,components}/        element repository
   genie.properties                    shared defaults (browser, timeouts, users, modes); an environment's file overrides
   test-data.properties                decisions about the data the checks read (CLAUDE.md, section 1)
-  tools/                              the page template of coverage --html
+  tools/                              the page templates: coverage --html, seed-report, the E2E report
 ```
 
 ## Documentation

@@ -59,7 +59,8 @@ Narrowest first: case IDs, then a feature, never the whole suite.
    line (`Undefined step`, `Compilation failure`, `Failed to execute goal`, an exception).
 2. On failure only: `target/results/failed-scenarios-*.log` (written by `ScenarioLifecycleHooks`, newest file of the
    run): failed scenario names with their case IDs and the first `error` line of each.
-3. A failed build with no log is still a failure; its cause is Maven's first actionable line.
+3. The trades each case made: `target/results/e2e-report-<start time>.html` (README, "Running").
+4. A failed build with no log is still a failure; its cause is Maven's first actionable line.
 
 Classify every failed case, so that the caller routes it:
 

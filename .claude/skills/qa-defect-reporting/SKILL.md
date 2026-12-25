@@ -61,7 +61,7 @@ Collect, from the run and the repository:
 | Expected, with its source | The requirement (step 1) |
 | Actual | `target/results/failed-scenarios-*.log` (newest of the run), the comparison message (`Expected file: ...` and the difference) |
 | Request sent (API) | `mvn -Ptest-data process-test-classes "-Dexec.args=case <case ID>"` |
-| Trade or task the run created | The run's log (`createdTradeId`); it goes into the Bug, never into the repository |
+| Trade or task the run created | The case's row in `target/results/e2e-report-*.html` (newest of the run); it goes into the Bug, never into the repository |
 | Screenshot / trace (UI) | `target/traces/*.zip` and the failure screenshot: named in the Bug as local files; the user attaches them |
 | Environment | The environment's name (`qa`), browser and mode from `genie.properties` (`oreo.risk.engine.mode`), the commit (`git rev-parse --short HEAD`), the date and the exact run command |
 
