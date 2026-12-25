@@ -27,8 +27,9 @@
 # Timestamp, FO Product Type and Direction: the data gives them. Effective Timestamp is text (2026-08-01T09:00:00Z), not
 # a date field. Counterparty FM ID, the entity, Booking Marketer, CI, XVA Suppression and the notional currency are the
 # page's own, never filled in; Risk Portfolio is the booking portfolio's field. The page has one Coverage Marketer: the
-# first marketer goes there (the seed's are coverage ones), any other is left. The Advanced UDF card is open with the
-# page (its StepIn container is what 'page new trade container is visible' waits for).
+# first marketer goes there (the seed's are coverage ones), any other is left. Premium Pay / Receive and CCY are filled in
+# only with a premium amount. The Advanced UDF card is open with the page (its StepIn container is what 'page new trade
+# container is visible' waits for).
 # BTB Type decides which fields of the back-to-back legs the page shows; it goes first, and the data gives the fields of
 # its type: a value whose field the type does not show fails the step.
 #   BTB-2                    Destination Portfolio (Risk Portfolio reads Source portfolio)
@@ -48,9 +49,9 @@
     And type inner value 'basic.effectiveDateTime' from stored variable into 'new_trade.effective_timestamp_input' if it is set
     And select option 'productId' from stored variable in 'new_trade.product_id_input' if it is set
     And select option 'basic.buySellIndicator' from stored variable in 'new_trade.direction_select' if it is set
-    And select premium direction from stored variable 'basic.productCommon_PremiumPayerPartyReference' if it is set
+    And select premium direction from stored variable 'basic.productCommon_PremiumPayerPartyReference' if it and 'basic.productCommon_Premium' are set
     And type inner value 'basic.productCommon_Premium' from stored variable into 'new_trade.premium_amount_input' if it is set
-    And select currency 'basic.productCommon_PremiumCurrency' from stored variable in 'new_trade.premium_currency_input' if it is set
+    And select currency 'basic.productCommon_PremiumCurrency' from stored variable in 'new_trade.premium_currency_input' if it and 'basic.productCommon_Premium' are set
     And fill date 'basic.productCommon_PremiumPaymentDate' from stored variable into 'new_trade.premium_date_container' if it is set
     And select the option containing 'basic.marketers[0].marketerId' from stored variable in 'new_trade.coverage_marketer_select' if it is set
     And type inner value 'basic.marketers[0].revenueShare' from stored variable into 'new_trade.coverage_allocation_input' if it is set
