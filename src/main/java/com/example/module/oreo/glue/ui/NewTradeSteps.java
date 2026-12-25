@@ -10,6 +10,7 @@ import cucumber.api.java.en.When;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.math.BigDecimal;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Paths;
@@ -46,13 +47,13 @@ public class NewTradeSteps {
     }
 
     /**
-     * When stored variables {@code ctxKey} and {@code amountCtxKey}, the premium's amount, have a value: selects the
-     * option of {@code ctxKey} in Premium Pay / Receive, which the page writes otherwise than the request
-     * ({@link #PREMIUM_DIRECTION_OPTIONS}); otherwise nothing.
+     * When stored variables {@code ctxKey} and {@code amountCtxKey}, the premium's amount, have a value (an amount of
+     * 0 is none): selects the option of {@code ctxKey} in Premium Pay / Receive, which the page writes otherwise than
+     * the request ({@link #PREMIUM_DIRECTION_OPTIONS}); otherwise nothing.
      */
     @When("^select premium direction from stored variable '([^']*)' if it and '([^']*)' are set$")
     public void selectPremiumDirectionIfSet(String ctxKey, String amountCtxKey) {
-        if (!isSet(ctxKey) || !isSet(amountCtxKey)) return;
+        if (!isSet(ctxKey) || !hasAmount(amountCtxKey)) return;
         String value = ctx.get(ctxKey);
         String option = PREMIUM_DIRECTION_OPTIONS.getOrDefault(value, value);
         ctx.write("Premium direction '" + value + "' from stored variable '" + ctxKey + "': option '" + option + "'");
@@ -79,10 +80,10 @@ public class NewTradeSteps {
         ctx.addFilled(ctxKey);
     }
 
-    /** The step above when stored variable {@code amountCtxKey}, the currency's amount, has a value too. */
+    /** The step above when stored variable {@code amountCtxKey}, the currency's amount, has a value too, not 0. */
     @When("^select currency '([^']*)' from stored variable in '([^']*)' if it and '([^']*)' are set$")
     public void selectCurrencyIfAmountSet(String ctxKey, String elementKey, String amountCtxKey) {
-        if (isSet(amountCtxKey)) selectCurrencyIfSet(ctxKey, elementKey);
+        if (hasAmount(amountCtxKey)) selectCurrencyIfSet(ctxKey, elementKey);
     }
 
     @When("^click save using configured risk engine mode for new trade creation$")
@@ -153,6 +154,10 @@ public class NewTradeSteps {
     private boolean isSet(String ctxKey) {
         Object value = ctx.find(ctxKey);
         return value != null && !value.toString().isBlank();
+    }
+
+    private boolean hasAmount(String ctxKey) {
+        return isSet(ctxKey) && new BigDecimal(ctx.find(ctxKey).toString()).signum() != 0;
     }
 
     private void uploadDatFileByPath(String relativeFilePath) {

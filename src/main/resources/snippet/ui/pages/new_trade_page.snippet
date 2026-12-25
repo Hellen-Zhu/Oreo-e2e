@@ -28,8 +28,8 @@
 # a date field. Counterparty FM ID, the entity, Booking Marketer, CI, XVA Suppression and the notional currency are the
 # page's own, never filled in; Risk Portfolio is the booking portfolio's field. The page has one Coverage Marketer: the
 # first marketer goes there (the seed's are coverage ones), any other is left. Premium Pay / Receive and CCY are filled in
-# only with a premium amount. The Advanced UDF card is open with the page (its StepIn container is what 'page new trade
-# container is visible' waits for).
+# only with a premium amount, not 0. The Advanced UDF card is open with the page (its StepIn container is what 'page new
+# trade container is visible' waits for).
 # BTB Type decides which fields of the back-to-back legs the page shows; it goes first, and the data gives the fields of
 # its type: a value whose field the type does not show fails the step.
 #   BTB-2                    Destination Portfolio (Risk Portfolio reads Source portfolio)
