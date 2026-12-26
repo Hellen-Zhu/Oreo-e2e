@@ -1,0 +1,6 @@
+{
+  "_comment": "features/ui/trading/trade_amendment.feature. The counterparty the trade is amended to: another one than the trade's own (setup/trade-create). The steps select it on the trade detail page and check it there.",
+  "defaults": {
+    "request": { "newCounterpartyName": "EXAMPLE COUNTERPARTY C" }
+  }
+}

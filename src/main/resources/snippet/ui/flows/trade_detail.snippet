@@ -46,6 +46,9 @@
 @Then "^the trade remains Live in trade details$"
     Then page trade detail status badge shows 'LIVE'
 
+@Then "^the trade is closed as Dead in trade details$"
+    Then page trade detail status badge shows 'DEAD'
+
 @Then "^the trade is Rejected in trade details$"
     Then page trade detail status badge shows 'Rejected'
 

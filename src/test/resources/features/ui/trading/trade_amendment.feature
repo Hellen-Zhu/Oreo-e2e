@@ -5,12 +5,16 @@ Feature: Trade Amendment E2E
   So that amendment are approved by a Checker and the correct values are displayed after each decision
 
   @ADO#positive @ADO#smoke @capability#amendment
-  Scenario Outline: [TC-TRADE-AMENDMENT-<product_type>-UI-001] Maker Should be able to perform Amendment for a live <product_type> Trade
+  Scenario Outline: [TC-TRADE-AMENDMENT-<product_type>-UI-001] <product_type> trade amended in the portal is Live with the amended Counterparty once the checker approves it
     Given a Live '<product_type>' trade exists in the blotter
     And maker is logged in to the trade portal
-    And perform amendment for Counterparty on the trade
+    When perform amendment for Counterparty on the trade
     Then the amendment is submitted successfully
     And the trade is amended to the updated Counterparty value for approval
+    When maker logs out and checker logs in to the trade portal
+    And approves the trade from the trade detail page
+    Then the trade is approved successfully
+    And the trade is amended to the updated Counterparty value and keeps as Live
 
     Examples:
       | product_type    |

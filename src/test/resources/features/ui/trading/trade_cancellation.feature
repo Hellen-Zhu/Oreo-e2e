@@ -5,12 +5,16 @@ Feature: Trade Cancellation E2E
   So that the cancellation persists correctly and the trade transitions through the correct lifecycle states
 
   @ADO#positive @ADO#smoke @capability#cancellation
-  Scenario Outline: [TC-TRADE-CANCELLATION-<product_type>-UI-001] <product_type> Trade moves to Pending Approval after maker submits cancellation from trade portal page
+  Scenario Outline: [TC-TRADE-CANCELLATION-<product_type>-UI-001] <product_type> trade cancelled in the portal is Dead once the checker approves it
     Given a Live '<product_type>' trade exists in the blotter
     And maker is logged in to the trade portal
     When perform cancellation for the trade from trade portal
     Then the cancellation is submitted successfully
     And the cancellation request is pending checker approval
+    When maker logs out and checker logs in to the trade portal
+    And approves the trade from the trade detail page
+    Then the trade is approved successfully
+    And the trade is closed as Dead in trade details
 
     Examples:
       | product_type    |

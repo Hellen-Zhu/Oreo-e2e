@@ -27,9 +27,10 @@ These decide *how many* scenarios there are and *what each one proves*.
    The one exception is a **user journey** ([layering standard §3](test-layering-standards.md#3-choosing-the-layer): the
    risk is in the wiring between screen and backend): one `@playwright` smoke scenario per capability follows the
    business object through each actor's action, each with its outcome (`When` ... `Then`, the next actor's login
-   starting the next `When`), to the state the business relies on, in 8 steps at most; `trade_creation`'s UI-001: the
-   maker books, the checker approves, the trade is Live. Where a journey covers an action for every product, the
-   action's own UI feature checks it with one representative product.
+   starting the next `When`), to the state the business relies on, in 8 steps at most, 9 when it starts from a
+   provisioned trade. They are the UI-001 of `trade_creation` (the maker books, the checker approves, the trade is
+   Live), `trade_amendment` (... is Live with the amended value) and `trade_cancellation` (... is Dead). Where a journey
+   covers an action for every product, the action's own UI feature checks it with one representative product.
 2. **Group test points that share a flow.** Two or more TPs with the same `Given`, the same `When` and the same polarity
    become one scenario with several `Then`, unless they need different data, the result would exceed 8 steps, or their
    evidence types cannot be observed together. Every TP lands in exactly one scenario.
