@@ -1,17 +1,13 @@
 package com.example.module.oreo.glue.hooks;
 
 import com.example.genie.model.GenieScenario;
-import com.example.genie.module.playwright.core.PlaywrightService;
 import com.example.module.oreo.config.OreoConfigurationResolver;
 import com.example.module.oreo.config.TestUser;
 import com.example.module.oreo.testdata.CaseData;
 import com.example.module.oreo.testdata.CaseId;
 import com.example.module.oreo.testdata.Json;
 import com.example.module.oreo.testdata.TestData;
-import com.example.module.oreo.testdata.TestRun;
 import com.example.module.oreo.utils.DateUtil;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import cucumber.api.Scenario;
 import cucumber.api.java.After;
 import cucumber.api.java.Before;
@@ -28,13 +24,9 @@ import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 public class ScenarioLifecycleHooks {
 
@@ -60,11 +52,6 @@ public class ScenarioLifecycleHooks {
             return Paths.get("target", "failed-scenarios.log").toAbsolutePath();
         }
     }
-
-    /** The names steps store a trade's ID under: {@code createdTradeId}, {@code childTradeId1}, ... */
-    private static final Pattern TRADE_ID_KEY = Pattern.compile("[a-z][A-Za-z]*TradeId\\d*");
-    /** The longest error a line of the run's report keeps. */
-    private static final int MAX_REPORTED_ERROR = 1500;
 
     /** Per-thread start time; safe because Genie runs one scenario per thread per fork. */
     private Instant scenarioStartTime;
@@ -182,51 +169,7 @@ public class ScenarioLifecycleHooks {
                 log.warn("[ScenarioLifecycleHooks] Could not write failure log to {}: {}", FAILED_LOG_PATH, e.getMessage());
             }
         }
-        try {
-            report(asGenieScenario(scenario), durationMs);
-        } catch (RuntimeException e) {
-            log.warn("[ScenarioLifecycleHooks] Could not add '{}' to the run's report: {}", scenario.getName(),
-                    e.getMessage());
-        }
         ThreadContext.clearAll();
-    }
-
-    /**
-     * Adds the case to the run's report ({@link TestRun#report}): the trades it stored, its result and its error. A
-     * seed case has no {@code TC-} ID and its own report.
-     */
-    private void report(GenieScenario scenario, long durationMs) {
-        String tcId = CaseId.fromScenarioName(scenario.getName());
-        if (tcId == null) return;
-        CaseId caseId = CaseId.parse(tcId);
-        ObjectNode entry = Json.MAPPER.createObjectNode()
-                .put("case", tcId).put("name", scenario.getName())
-                .put("product", caseId.product()).put("layer", caseId.channel())
-                .put("status", String.valueOf(scenario.getStatus()).toLowerCase(Locale.ROOT))
-                .put("at", DateUtil.format(scenarioStartTime)).put("durationMs", durationMs);
-
-        // each trade once, by the first name that holds it: the created ones first
-        Map<String, String> trades = new LinkedHashMap<>();
-        scenario.getAttributeNames().stream()
-                .filter(name -> TRADE_ID_KEY.matcher(name).matches())
-                .sorted(Comparator.comparing((String name) -> !name.startsWith("created"))
-                        .thenComparing(Comparator.naturalOrder()))
-                .forEach(name -> {
-                    Object id = scenario.getAttribute(name);
-                    if (id != null && !id.toString().isBlank()) trades.putIfAbsent(id.toString(), name);
-                });
-        ArrayNode stored = entry.putArray("trades");
-        trades.forEach((id, name) -> stored.addObject().put("id", id).put("as", name.replace("TradeId", "")));
-
-        if (scenario.isFailed()) {
-            String error = extractError(scenario);
-            entry.put("error", error.length() > MAX_REPORTED_ERROR
-                    ? error.substring(0, MAX_REPORTED_ERROR) + "..." : error);
-        }
-        // the portal's address, for the page's links: only a UI case's runtime has it
-        PlaywrightService playwright = scenario.getRuntime().getAttribute("playwrightService");
-        if (playwright != null) entry.put("portal", playwright.getConfiguration().getBaseUrl());
-        TestRun.E2E.report(entry);
     }
 
     // -------------------------------------------------------------------------

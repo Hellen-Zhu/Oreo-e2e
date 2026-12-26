@@ -854,7 +854,7 @@ public class SeedDataTest {
             assertEquals(tmp.getRoot().toPath().resolve("target/seed/manifest-" + first + ".jsonl"),
                     SeedData.manifestFile());
             // another JVM's run, not an ancestor's: this JVM starts its own
-            Files.writeString(SeedData.manifestDir().resolve(TestRun.MARKER), Long.MAX_VALUE + " 20000101-000000");
+            Files.writeString(SeedData.manifestDir().resolve(SeedData.RUN_MARKER), Long.MAX_VALUE + " 20000101-000000");
             SeedData.forgetRun();
             String second = SeedData.runId();
             assertEquals(first.length(), second.length());

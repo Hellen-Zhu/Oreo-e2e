@@ -1,7 +1,6 @@
 package com.example.module.oreo;
 
 import com.example.genie.junit.Genie;
-import com.example.module.oreo.testdata.TestRun;
 import cucumber.api.CucumberOptions;
 import org.junit.runner.RunWith;
 import com.example.genie.fork.model.ForkMode;
@@ -37,10 +36,4 @@ import com.example.genie.junit.GenieOptions;
 )
 
 public class OreoTest {
-
-    // Runs in the JVM that forks the features, before any of them: the forked JVMs find this run and share its report
-    // (target/results/e2e-report-<run ID>.html)
-    static {
-        TestRun.E2E.start();
-    }
 }

@@ -5,9 +5,16 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -697,27 +704,72 @@ public final class SeedData {
 
     // ── Manifest ─────────────────────────────────────────────────────────────
 
-    /** The seed's run: its manifest is a file of its own, {@code manifest-<run ID>.jsonl}. */
-    private static final TestRun RUN = new TestRun("target/seed");
-
     /** The folder of the manifests, {@code target/seed} under the project. */
     public static Path manifestDir() {
-        return RUN.dir();
+        return ProjectPaths.projectRoot().resolve("target/seed");
     }
 
-    /** Starts the seed's run ({@link TestRun#start}): called by {@code SeedTest}. */
-    public static String startRun() {
-        return RUN.start();
+    /** The file naming the current run: {@code <pid of the JVM that started it> <run ID>}. */
+    static final String RUN_MARKER = "current-run";
+    private static final DateTimeFormatter RUN_ID = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
+    private static volatile String runId;
+
+    /**
+     * Starts a run, unless this JVM belongs to one already: called by {@code SeedTest} in the JVM that forks the
+     * features, before any of them runs. The run's ID is its start time ({@code 20261120-153000}); its manifest is
+     * {@code manifest-<run ID>.jsonl}, a new file per run.
+     */
+    public static synchronized String startRun() {
+        String current = currentRun();
+        if (current != null) return runId = current;
+        String id = LocalDateTime.now().format(RUN_ID);
+        Path marker = manifestDir().resolve(RUN_MARKER);
+        try {
+            Files.createDirectories(marker.getParent());
+            Files.writeString(marker, ProcessHandle.current().pid() + " " + id, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException("[Seed] cannot write " + marker, e);
+        }
+        return runId = id;
     }
 
-    /** The ID of this JVM's run ({@link TestRun#id}). */
+    /**
+     * The ID of this JVM's run: the run in {@link #RUN_MARKER} when this JVM or one of its ancestors started it (the
+     * forked JVMs of one {@code SeedTest} run share it), otherwise a new run ({@link #startRun()}).
+     */
     public static String runId() {
-        return RUN.id();
+        String id = runId;
+        return id != null ? id : startRun();
+    }
+
+    /** The run of the marker when this JVM or an ancestor wrote it, or {@code null}. */
+    private static String currentRun() {
+        Path marker = manifestDir().resolve(RUN_MARKER);
+        if (!Files.isRegularFile(marker)) return null;
+        String[] parts;
+        try {
+            parts = Files.readString(marker, StandardCharsets.UTF_8).trim().split(" ");
+        } catch (IOException e) {
+            return null;
+        }
+        if (parts.length != 2) return null;
+        long pid;
+        try {
+            pid = Long.parseLong(parts[0]);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        ProcessHandle process = ProcessHandle.current();
+        for (int depth = 0; process != null && depth < 10; depth++) {
+            if (process.pid() == pid) return parts[1];
+            process = process.parent().orElse(null);
+        }
+        return null;
     }
 
     /** Forgets this JVM's run, for the tests. */
-    static void forgetRun() {
-        RUN.forget();
+    static synchronized void forgetRun() {
+        runId = null;
     }
 
     /** The manifest of this JVM's run, {@code manifest-<run ID>.jsonl}. */
@@ -725,9 +777,23 @@ public final class SeedData {
         return manifestDir().resolve("manifest-" + runId() + ".jsonl");
     }
 
-    /** Appends {@code entry} as one line to the run's manifest. */
+    /**
+     * Appends {@code entry} as one line to the run's manifest, under a file lock: the seed features run in parallel
+     * JVMs.
+     */
     public static void record(ObjectNode entry) {
-        TestRun.append(manifestFile(), "", Json.compact(entry) + "\n");
+        Path file = manifestFile();
+        byte[] line = (Json.compact(entry) + "\n").getBytes(StandardCharsets.UTF_8);
+        try {
+            Files.createDirectories(file.getParent());
+            try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.WRITE,
+                    StandardOpenOption.APPEND);
+                 FileLock ignored = channel.lock()) {
+                channel.write(ByteBuffer.wrap(line));
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("[Seed] cannot write " + file, e);
+        }
     }
 
     /** The manifests in {@code dir}, oldest run first. */
