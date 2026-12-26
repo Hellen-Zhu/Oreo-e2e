@@ -1,0 +1,6 @@
+{
+  "_comment": "features/ui/trading/trade_amendment_approval.feature. UI-002 checks that a rejected amendment leaves the trade's own counterparty: the one of the body the precondition creates the trade with (setup/trade-create and its product's file; the ID names no product, so the row does).",
+  "cases": [
+    { "id": "TC-TRADE-AMENDMENT-APPROVAL-UI-002", "_comment": "FX_TRF trade", "use": ["setup/trade-create", "setup/trade-creation/fx-trf"] }
+  ]
+}

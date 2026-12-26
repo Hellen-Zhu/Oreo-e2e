@@ -43,8 +43,9 @@
 @Then "^the trade details show the amended Counterparty value$"
     Then page trade detail counterparty field shows value from stored variable 'newCounterpartyName'
 
+# The counterparty the trade was created with (setup trade-create, which the case's data uses)
 @Then "^the trade details show the original Counterparty value$"
-    Then page trade detail counterparty field shows value from stored variable 'originalCounterpartyName'
+    Then page trade detail counterparty field shows value from stored variable 'basic.entity_CounterpartyLongName'
 
 # The trade's status is not given here: it is opened by its URL.
 @Then "^the checker cannot amend the trade without maker permission$"

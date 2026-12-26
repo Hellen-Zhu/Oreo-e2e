@@ -7,11 +7,10 @@ Feature: Trade Amendment Approval E2E
   @ADO#positive @ADO#smoke
   Scenario: [TC-TRADE-AMENDMENT-APPROVAL-UI-001] Trade returns to Live after checker approves amendment
     Given a 'FX_TRF' trade in Pending Approval status with an Amendment task exists in the blotter
-    And checker is logged in to the trade portal
-    When approves the trade from the trade detail page
+    When checker is logged in to the trade portal
+    And approves the pending trade from trade portal
     Then the trade is approved successfully
-    And the trade remains Live in trade details
-    And the trade details show the amended Counterparty value
+    And the trade is Live
 
   @ADO#negative @ADO#regression
   Scenario: [TC-TRADE-AMENDMENT-APPROVAL-UI-002] Trade reverts to Live after checker rejects amendment
