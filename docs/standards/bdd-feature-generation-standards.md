@@ -215,6 +215,8 @@ Feature files are business specifications: a reviewer who does not read Java mus
   An event that only prepares the one under test: `checker approves the pending task and the trade becomes 'Dead'`.
   Every event has one rejection case, with `FX_TRF` alone (a rejection does not depend on the product): `checker rejects
   the pending task`, `maker retrieves the trade`, `the trade basic status is 'Live'`, tagged `@expected#none`.
+  An event that keeps the trade Live once approved also proves that nothing changed: `the original notional of the trade
+  is noted` before the event, `the trade is Live with its original notional` after the rejection (`portfolio`).
 - Checker tasks (`/checker/tasks`) use `api/trade_approval_rejection.snippet`, the task kind named in the step:
   `checker has valid data for cancellation approval` (`trade creation`, `amendment`; `rejection`; a maker approving
   their own task: `maker has valid data for ... self-approval`), then `performs the approval for the request`

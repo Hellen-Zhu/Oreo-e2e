@@ -15,3 +15,21 @@
 @Then "^the trade basic status is '([^']*)' and event status is '([^']*)'$"
     Then the trade basic status is '$1'
     And the trade basic event status is '$2'
+
+# A rejected event that would have kept the trade Live anyway: its status alone does not tell the rejection from an
+# approval, so the value the event was to change is noted before the event and compared after the rejection.
+@Given "^the original notional of the trade is noted$"
+    When maker retrieves the trade
+    And store response field 'data.trade.basic.notionalAmount' as 'originalNotional'
+
+@Then "^the trade is Live with its original notional$"
+    Then the trade basic status is 'Live'
+    And response body contains a key 'data.trade.basic.notionalAmount' with stored variable 'originalNotional'
+
+@Given "^the original portfolio of the trade is noted$"
+    When maker retrieves the trade
+    And store response field 'data.trade.basic.portfolio_BookingEntityTradePortfolioName' as 'originalPortfolio'
+
+@Then "^the trade is Live with its original portfolio$"
+    Then the trade basic status is 'Live'
+    And response body contains a key 'data.trade.basic.portfolio_BookingEntityTradePortfolioName' with stored variable 'originalPortfolio'

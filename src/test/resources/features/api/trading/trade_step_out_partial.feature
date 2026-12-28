@@ -27,11 +27,12 @@ Feature: Trade Step Out Partial API
       | FX_PSCRIPT_VBD  |
 
   @ADO#positive @ADO#regression @expected#none
-  Scenario: [TC-TRADE-STEP-OUT-PARTIAL-API-002] FX_TRF trade is Live again when the checker rejects its step out partial
+  Scenario: [TC-TRADE-STEP-OUT-PARTIAL-API-002] FX_TRF trade is Live again when the checker rejects its step out partial, its notional unchanged
     Given a live 'FX_TRF' trade is created via api
+    And the original notional of the trade is noted
     When maker has valid data for the 'StepOutPartial' event
     And performs the 'StepOutPartial' event via api
     Then the 'StepOutPartial' event is submitted for checker approval
     When checker rejects the pending task
     And maker retrieves the trade
-    Then the trade basic status is 'Live'
+    Then the trade is Live with its original notional
