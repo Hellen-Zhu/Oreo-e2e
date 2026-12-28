@@ -37,14 +37,5 @@
 @Then "^the trade details show the original Counterparty value$"
     Then page trade detail counterparty field shows value from stored variable 'basic.entity_CounterpartyLongName'
 
-# The trade's status is not given here: it is opened by its URL.
-@Then "^the checker cannot amend the trade without maker permission$"
-    When navigate to trade details for stored trade 'createdTradeId'
-    And page trade detail container is visible
-    Then page trade detail fields are disabled for amendment
-
-@Then "^the amendment request is pending checker approval$"
-    Then the trade portal shows the trade with status 'PARV'
-
 @Then "^the amendment is submitted successfully$"
     Then assert toast notification with type 'success' and title as 'Trade updated successfully'

@@ -35,11 +35,6 @@
 @Then "^page trade detail status badge shows '([^']*)'$"
     Then assert that 'trade_detail.status_badge' eventually contains inner 'sl-badge' property value as '$1'
 
-@Then "^page trade detail fields are disabled for amendment$"
-    Then assert that inner 'input' property of 'trade_detail.deal_date_input' is eventually disabled
-    And assert that inner 'input' property of 'trade_detail.counterparty_combobox' is eventually disabled
-    And assert that inner 'input' property of 'trade_detail.portfolio_combobox' is eventually disabled
-
 @When "^page trade detail navigates back to the trade portal$"
     When click 'trade_portal.nav_trades_tab'
     And page trade portal is displayed

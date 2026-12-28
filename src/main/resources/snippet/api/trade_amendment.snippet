@@ -21,9 +21,6 @@
 
 # ── Assertions ──────────────────────────────────────────────────────
 
-@Then "^the trade amendment enters Pending Approval status$"
-    Then response matches current scenario
-
 # Stores the task ID extracted from the msg field for downstream checker steps.
 @Then "^the '([^']*)' trade should be updated with the amended terms$"
     Then response matches current scenario
