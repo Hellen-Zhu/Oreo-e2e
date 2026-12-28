@@ -183,8 +183,8 @@ with the columns `| case | dataset |` (`001`, `002` ...); each case is its own r
   product ID of '<C>' as '<key>'` read it, and the report shows `[test-data:productId]`.
 - The hook puts the request into ctx as before (`_tc.key`, `_tc.request`, `_tc.request.<field>`, flat leaves such as
   `basic.entity_CounterpartyLongName`) and writes the applied layers to the report (`[test-data:layers]`). A UI flow reads a
-  value by its path: `defaults.request.earlyTermination.amount` of `ui/trade_early_termination.json` is
-  `from stored variable 'earlyTermination.amount'`. UI data has no `dynamicFields`, `expectedBase` or recordings.
+  value by its path: `defaults.request.ccy` of `ui/trade_early_termination.json` is `from stored variable 'ccy'`, a
+  nested one `'basic.tradeDate'`. UI data has no `dynamicFields`, `expectedBase` or recordings.
 
 ## Setup data
 

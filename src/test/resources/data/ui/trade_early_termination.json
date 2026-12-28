@@ -2,7 +2,9 @@
   "_comment": "features/ui/trading/trade_early_termination.feature",
   "defaults": {
     "request": {
-      "earlyTermination": { "direction": "Pay", "amount": "100", "ccy": "USD" }
+      "feeAmount": "100",
+      "ccy": "USD",
+      "settleDate": "${date:T+2}"
     }
   }
 }

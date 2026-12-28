@@ -1,8 +1,9 @@
 @When "^perform the Early Termination event on the '([^']*)' trade$"
     When opens lifecycle action 'early termination' for current trade
-    And component dynamic action selects direction from stored variable 'earlyTermination.direction'
-    And component dynamic action types amount from stored variable 'earlyTermination.amount'
-    And component dynamic action types currency from stored variable 'earlyTermination.ccy'
+    And the share 'feeAmount' of the notional of trade 'createdTradeId' is stored as 'unwindFeeAmount' if it is set
+    And component dynamic action types amount from stored variable 'unwindFeeAmount' if it is set
+    And component dynamic action types currency from stored variable 'ccy'
+    And component dynamic action types settle date from stored variable 'settleDate' if it is set
     And submits 'early termination' lifecycle event and waits for page ready
 
 @Then "^the early termination is submitted successfully$"
