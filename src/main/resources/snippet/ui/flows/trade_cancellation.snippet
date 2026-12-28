@@ -14,9 +14,10 @@
 
 # ── MAKER ACTIONS ──────────────────────────────────────────────────────────────
 
-# The page calls a cancellation Withdrawal. Its form holds only the effective time, which the page fills in.
+# The page calls a cancellation Withdrawal. Its form holds only the effective time.
 @When "^perform cancellation for the trade from trade portal$"
     When opens lifecycle action 'cancellation' for current trade from the portal
+    And component dynamic action types effective from time from stored variable 'effectiveFrom' if it is set
     And confirm 'cancellation' event form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
     And component trade change confirmation selects reason option 'DEALER_ERROR'
@@ -25,6 +26,7 @@
 
 @When "^perform cancellation for the trade from trade detail page$"
     When opens lifecycle action 'cancellation' for current trade
+    And component dynamic action types effective from time from stored variable 'effectiveFrom' if it is set
     And confirm 'cancellation' event form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
     And component trade change confirmation selects reason option 'DEALER_ERROR'

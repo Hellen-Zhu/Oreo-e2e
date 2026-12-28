@@ -4,7 +4,8 @@
     "request": {
       "feeAmount": "100",
       "ccy": "USD",
-      "settleDate": "${date:T+2}"
+      "settleDate": "${date:T+2}",
+      "effectiveFrom": "${datetime:T}"
     }
   }
 }

@@ -18,7 +18,7 @@
   {"name": "dynamic_action.newCptyFmId_input","lookupDetails": {"findBy": "testId","value": "dynamic-action-newCptyFmId-input"}},
   {"name": "dynamic_action.nr_new_target_amount_input","lookupDetails": {"findBy": "testId","value": "dynamic-action-newTargetAmount-input"}},
   {"name": "dynamic_action.novation_date_input","lookupDetails": {"findBy": "testId","value": "dynamic-action-novationDate-date-input"}},
-  {"name": "dynamic_action.effective_date_input","lookupDetails": {"findBy": "testId","value": "dynamic-action-effectiveDate-date-input"}},
+  {"name": "dynamic_action.effective_from_input","lookupDetails": {"findBy": "testId","value": "dynamic-action-effective-from-input"}},
   {"name": "dynamic_action.novation_amount_input","lookupDetails": {"findBy": "testId","value": "dynamic-action-novationAmount-input"}},
   {"name": "dynamic_action.remaining_notional_input","lookupDetails": {"findBy": "testId","value": "dynamic-action-remainingNotional-input"}},
   {"name": "dynamic_action.equation_line","lookupDetails": {"findBy": "testId","value": "partial-novation-notional-equation-value"}},

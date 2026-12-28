@@ -18,6 +18,7 @@
     And component dynamic action dialog is visible
 
 @When "^submits '(novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' lifecycle event and waits for page ready$"
-    When confirm '$1' event form using configured risk engine mode for trade stored as 'createdTradeId'
+    When component dynamic action types effective from time from stored variable 'effectiveFrom' if it is set
+    And confirm '$1' event form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
     And confirm lifecycle event trade change and wait for page ready

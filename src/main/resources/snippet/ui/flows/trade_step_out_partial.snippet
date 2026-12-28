@@ -7,6 +7,8 @@
     And the share 'newNotional' of the notional of trade 'createdTradeId' is stored as 'newNotionalAmount'
     And component dynamic action types new notional from stored variable 'newNotionalAmount'
     And component dynamic action selects counterparty from stored variable 'counterpartyName'
+    And component dynamic action types settle date from stored variable 'settleDate' if it is set
+    And component dynamic action types novation date from stored variable 'novationDate' if it is set
     And submits 'step out partial' lifecycle event and waits for page ready
 
 @Then "^the step out partial is submitted successfully$"

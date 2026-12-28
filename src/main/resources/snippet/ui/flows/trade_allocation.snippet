@@ -9,7 +9,8 @@
     And submits allocation event and waits for allocation response
 
 @When "^submits allocation event and waits for allocation response$"
-    When confirm allocation form using configured risk engine mode for trade stored as 'createdTradeId'
+    When component dynamic action types effective from time from stored variable 'effectiveFrom' if it is set
+    And confirm allocation form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
     And component trade change confirmation types comments from stored variable 'comments'
     And confirm lifecycle event trade change and wait for page ready

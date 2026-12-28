@@ -4,6 +4,7 @@
     And the share 'newNotional' of the notional of trade 'createdTradeId' is stored as 'newNotionalAmount'
     And component dynamic action types new notional from stored variable 'newNotionalAmount'
     And component dynamic action types amount from stored variable 'partialTermination.unwindFeeAmount'
+    And component dynamic action types settle date from stored variable 'settleDate' if it is set
     And submits 'partial termination' lifecycle event and waits for page ready
 
 @Then "^the trade notional reflects the partial termination reduction in trade detail page$"

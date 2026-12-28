@@ -15,6 +15,8 @@
     And component dynamic action types remaining notional from stored variable 'remainingNotional'
     And component dynamic action equation line contains stored variable 'equationLineValue'
     And component dynamic action selects counterparty from stored variable 'newCptyName'
+    And component dynamic action types novation date from stored variable 'novationDate' if it is set
+    And component dynamic action types effective from time from stored variable 'effectiveFrom' if it is set
     And confirm 'partial novation remaining' event form using configured risk engine mode for trade stored as 'createdTradeId'
 
 # Started from the blotter: the page reloads the blotter by itself once trigger-event is answered.
