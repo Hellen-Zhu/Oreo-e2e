@@ -13,7 +13,7 @@ import java.util.Map;
 
 public class LoginSteps {
 
-    /** The local storage each role's first login left, for the scenarios after it in this JVM. */
+    /** The local storage each role's first login left, for its later sign-ins in this JVM. */
     private static final Map<TestUser, Object> SESSIONS = new EnumMap<>(TestUser.class);
 
     private PlaywrightServiceResolver.Context ctx;
@@ -38,16 +38,14 @@ public class LoginSteps {
     }
 
     /**
-     * A scenario's first sign-in as a {@link TestUser} role. The first time in this JVM (Genie runs each feature in its
-     * own) it is a real one, on the login page, and the local storage it leaves is kept: the portal holds the signed-in
-     * user there. The role's later scenarios write that storage once and open the trades page signed in. Never by an
-     * init script, which runs on every page load and would sign the user in again after a logout.
-     * The login page is already open: Genie opens the portal with the browser, before the first step. The storage
-     * belongs to the portal's address, so it is written there.
+     * Signs in as a {@link TestUser} role from the open login page. The first time in this JVM (Genie runs each feature
+     * in its own) it is a real login, and the local storage it leaves is kept: the portal holds the signed-in user
+     * there. The role's later sign-ins write that storage once and open the trades page signed in. Never by an init
+     * script, which runs on every page load and would sign the user in again after a logout.
+     * The login page is open already: at the start of a scenario Genie has opened the portal with the browser, and a
+     * logout ends there. The storage belongs to the portal's address, so it is written on that page.
      * The preferences come from the server: a role that needs the defaults gets them before it signs in
      * ({@code atomic preferences of '<role>' are set to application defaults}).
-     * The next user of a scenario signs in after a logout, always on the login page
-     * ({@code login through the login page as '<role>'}).
      *
      * <pre>Given page login signs in as 'maker' or reuses the session of an earlier login</pre>
      */

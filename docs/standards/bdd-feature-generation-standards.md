@@ -240,8 +240,8 @@ Feature files are business specifications: a reviewer who does not read Java mus
 
 - Login: `maker is logged in to the trade portal` (also `checker`, `admin`, `user`). **Role names appear only in login
   steps**; other UI steps are role-agnostic and act as the last logged-in user. The checker's turn after the maker's in
-  one scenario: `maker logs out and checker logs in to the trade portal` (a logout and the login page, never a second
-  `is logged in`).
+  one scenario: `maker logs out and checker logs in to the trade portal` (the maker logs out first; never a
+  second `is logged in`).
 - Preconditions: `a Live '<product_type>' trade exists in the blotter` (also `Draft Pending Approval`, `Dead`,
   `saved Draft`: saved and never submitted), `a '<product_type>' trade in Pending Approval status with an Amendment
   task exists in the blotter` (also `a Cancellation task`; `multiple '<product_type>' trades in Pending Approval status
