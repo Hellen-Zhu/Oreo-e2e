@@ -1,0 +1,8 @@
+{
+  "_comment": "features/api/trading/portfolio_entitlement.feature (draft, @wip). Each body is the one the maker sends with success, so only the missing entitlement can refuse it. API-004 has no row yet: the fields of a PortfolioReassignment and a portfolio the maker is not entitled to are not given. API-005 and API-006 send no body.",
+  "cases": [
+    { "id": "TC-PORTFOLIO-ENTITLEMENT-API-001", "_comment": "FX_TRF trade", "use": ["setup/trade-create", "setup/trade-creation/fx-trf"] },
+    { "id": "TC-PORTFOLIO-ENTITLEMENT-API-002", "use": ["setup/trade-amendment"] },
+    { "id": "TC-PORTFOLIO-ENTITLEMENT-API-003", "_comment": "The step replaces tradeIds with the created trade", "use": ["setup/trade-cancellation"] }
+  ]
+}
