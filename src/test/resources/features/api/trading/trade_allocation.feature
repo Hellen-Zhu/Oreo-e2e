@@ -108,11 +108,11 @@ Feature: Trade Allocation Event API
     Then the 'Allocation' event is rejected with a validation error
 
   @ADO#positive @ADO#regression @expected#none
-  Scenario: [TC-TRADE-ALLOCATION-API-009] FX_TRF trade is Rejected when the checker rejects its allocation
+  Scenario: [TC-TRADE-ALLOCATION-API-009] FX_TRF trade is Live again when the checker rejects its allocation
     Given a live 'FX_TRF' trade is created via api
     When maker has valid data for the 'Allocation' event
     And performs the 'Allocation' event via api
     Then the 'Allocation' event is submitted for checker approval
     When checker rejects the pending task
     And maker retrieves the trade
-    Then the trade basic status is 'Rejected'
+    Then the trade basic status is 'Live'

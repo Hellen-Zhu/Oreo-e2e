@@ -51,8 +51,8 @@ public class ApiTradeProvisioningSteps {
     }
 
     /**
-     * A trade the checker rejected. Its status is Rejected whatever was rejected, so the step names it: the new trade
-     * itself (Creation), or the amendment or cancellation the maker submitted on it once live.
+     * A trade the checker rejected: the new trade itself (Creation), which is Rejected then, or the amendment or
+     * cancellation the maker submitted on it once live, which leaves it Live.
      */
     @Given("^a '([^']*)' trade with a rejected (Creation|Amendment|Cancellation) is created via api$")
     public void rejectedTrade(String product, String rejected) throws Exception {

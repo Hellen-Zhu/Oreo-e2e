@@ -3,7 +3,7 @@
 # A maker submits the event; it takes effect once the checker approves it (approves the trade from the trade detail
 # page, trade_detail.snippet), so what the event did is checked on the detail page after the approval.
 
-@When "^opens lifecycle action '(allocation|novation remaining|partial novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' for current trade$"
+@When "^opens lifecycle action '(cancellation|allocation|novation remaining|partial novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' for current trade$"
     When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
     And page trade portal $1 action button is visible
     And page trade portal clicks $1 action for current trade

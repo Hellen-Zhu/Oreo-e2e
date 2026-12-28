@@ -215,7 +215,7 @@ Feature files are business specifications: a reviewer who does not read Java mus
   An event that only prepares the one under test: `checker approves the pending task and the trade becomes 'Dead'`.
   A rejection needs no case per event, one that creates new trades (Allocation) and one that does not
   (EarlyTermination) stand for them all, with `FX_TRF`: `checker rejects the pending task`, `maker retrieves the
-  trade`, `the trade basic status is 'Rejected'`, tagged `@expected#none`.
+  trade`, `the trade basic status is 'Live'`, tagged `@expected#none`.
 - Checker tasks (`/checker/tasks`) use `api/trade_approval_rejection.snippet`, the task kind named in the step:
   `checker has valid data for cancellation approval` (`trade creation`, `amendment`; `rejection`; a maker approving
   their own task: `maker has valid data for ... self-approval`), then `performs the approval for the request`
@@ -246,15 +246,15 @@ Feature files are business specifications: a reviewer who does not read Java mus
   `saved Draft`: saved and never submitted), `a '<product_type>' trade in Pending Approval status with an Amendment
   task exists in the blotter` (also `a Cancellation task`; `multiple '<product_type>' trades in Pending Approval status
   with Cancellation tasks exist in the blotter`), `a '<product_type>' trade with a rejected Cancellation exists in the
-  blotter` (also `Creation`, `Amendment`: every rejection leaves the trade `Rejected`, so the step names what was
-  rejected, never only the status). They provision through the API and neither log in nor navigate; they are Java steps
-  the scenario calls directly, listed in the `ui` step index with the flows.
+  blotter` (also `Creation`, `Amendment`: the step names what was rejected). They provision through the API and
+  neither log in nor navigate; they are Java steps the scenario calls directly, listed in the `ui` step index with the
+  flows.
 - One step = one user intent or one business-visible assertion: `creates a new '<product_type>' trade`,
   `the trade is Live`.
 - Outcome wording: `submitted successfully` (into pending approval only: an amendment, a lifecycle event), then `the
-  trade is pending checker approval`; `approved successfully` / `rejected successfully` (checker decision; every
-  rejection leaves the trade `Rejected`: a new trade, an amendment, a cancellation, any other event); `request is
-  rejected with an error` (negative execution).
+  trade is pending checker approval`; `approved successfully` / `rejected successfully` (checker decision; a
+  rejected new trade is `Rejected`, a rejected amendment, cancellation or other event leaves the trade as it was,
+  `Live`); `request is rejected with an error` (negative execution).
 
 ### 6.3 Where the detail goes
 

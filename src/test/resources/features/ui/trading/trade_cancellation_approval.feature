@@ -2,7 +2,7 @@
 Feature: Trade Cancellation Approval E2E
   As a Checker
   I want to approve and reject trade cancellations in the portal
-  So that a cancelled trade is closed as Dead or becomes Rejected in the blotter
+  So that only an approved cancellation closes the trade
 
   @ADO#positive @ADO#smoke
   Scenario: [TC-TRADE-CANCELLATION-APPROVAL-UI-001] Trade transitions to Dead status after checker confirms cancellation approval
@@ -14,13 +14,13 @@ Feature: Trade Cancellation Approval E2E
     And the trade is closed as Dead
 
   @ADO#positive @ADO#smoke
-  Scenario: [TC-TRADE-CANCELLATION-APPROVAL-UI-002] Trade is Rejected after checker confirms cancellation rejection
+  Scenario: [TC-TRADE-CANCELLATION-APPROVAL-UI-002] Trade is Live again after checker confirms cancellation rejection
     Given a 'FX_TRF' trade in Pending Approval status with a Cancellation task is visible in the blotter
 
     When maker logs out and checker logs in to the trade portal
     And rejects the pending trade from trade portal
     Then the trade is rejected successfully
-    And the trade is Rejected
+    And the trade is Live
 
   @ADO#positive @ADO#regression @wip
   Scenario: [TC-TRADE-CANCELLATION-APPROVAL-UI-003] Checker bulk approves multiple pending cancellation trades in one action

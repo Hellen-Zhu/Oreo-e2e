@@ -2,7 +2,7 @@
 Feature: Trade Amendment Approval E2E
   As a Checker
   I want to approve and reject trade amendments in the portal
-  So that an amended trade becomes Live or Rejected after each decision
+  So that only an approved amendment changes the trade
 
   @ADO#positive @ADO#smoke
   Scenario: [TC-TRADE-AMENDMENT-APPROVAL-UI-001] Trade returns to Live after checker approves amendment
@@ -13,10 +13,10 @@ Feature: Trade Amendment Approval E2E
     And the trade is Live
 
   @ADO#negative @ADO#regression
-  Scenario: [TC-TRADE-AMENDMENT-APPROVAL-UI-002] Trade is Rejected after checker rejects amendment
+  Scenario: [TC-TRADE-AMENDMENT-APPROVAL-UI-002] Trade is Live again after checker rejects amendment
     Given a 'FX_TRF' trade in Pending Approval status with an Amendment task exists in the blotter
     When checker is logged in to the trade portal
     And rejects the trade from the trade detail page
     Then the trade is rejected successfully
-    And the trade is Rejected in trade details
+    And the trade remains Live in trade details
     And the trade details show the original Counterparty value

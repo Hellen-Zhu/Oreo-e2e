@@ -14,10 +14,10 @@
 
 # ── MAKER ACTIONS ──────────────────────────────────────────────────────────────
 
+# The page calls a cancellation Withdrawal. Its form holds only the effective time, which the page fills in.
 @When "^perform cancellation for the trade from trade portal$"
-    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
-    And page trade portal cancellation action button is visible
-    And trigger cancellation for trade using configured risk engine mode from trade portal for trade stored as 'createdTradeId'
+    When opens lifecycle action 'cancellation' for current trade
+    And confirm 'cancellation' event form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
     And component trade change confirmation selects reason option 'DEALER_ERROR'
     And component trade change confirmation types comments as 'cancellation for test'
@@ -26,7 +26,9 @@
 @When "^perform cancellation for the trade from trade detail page$"
     When opens trade detail for current trade
     And page trade detail clicks more actions button
-    And trigger cancellation for trade using configured risk engine mode from trade detail page for trade stored as 'createdTradeId'
+    And page trade detail clicks cancel button
+    And component dynamic action dialog is visible
+    And confirm 'cancellation' event form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
     And component trade change confirmation selects reason option 'DEALER_ERROR'
     And component trade change confirmation types comments as 'cancellation for test'
@@ -58,7 +60,7 @@
     And page trade portal search shows trade stored as 'createdTradeId2' with status 'DEAD'
 
 @Then "^the cancellation is submitted successfully$"
-    Then assert toast notification with type 'success' and message 'Cancellation completed successfully'
+    Then assert toast notification with type 'success' and message 'Withdrawal submitted successfully'
 
 @Then "^the cancellation request is rejected with an error$"
     Then assert toast notification with type 'error' and message 'Request failed with status code 500'
