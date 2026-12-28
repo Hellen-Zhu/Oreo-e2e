@@ -294,8 +294,7 @@ path taken from a recording (`suggest <event>`).
 A lifecycle event waits for the checker: its response only says that the request was taken, the trade says what the
 event did once it is approved. So the response is checked lightly (`the '<event>' event is submitted for checker
 approval`: 200, `SUCCESS`, a checker task, stored as `createdTaskId`), and the recording is the trade the event ran on,
-read after the approval (below). The trades it creates exist from the approval on, whose response names them (`the new
-trades of the event are created`: `childTradeId1..n`). The positive row says so with the blocks of `api/common.json`:
+read after the approval (below). The positive row says so with the blocks of `api/common.json`:
 
 ```jsonc
 { "id": "TC-TRADE-ALLOCATION-<product_type>-API-001", "use": ["live-trade-parts", "retrieved-trade"] }
@@ -305,8 +304,8 @@ trades of the event are created`: `childTradeId1..n`). The positive row says so 
 own, the submitted instrument's: "Shared parts", below); `retrieved-trade` gives them their paths (`data.trade.basic`,
 `data.trade.instrument`) and masks the trade ID, the trace's and the Cortex trace's; other values that change from run
 to run go into the row after the first recording (`suggest <event>`). A rejection keeps the event's response, with
-`"dynamicFields": null`. The trades an event creates are not recorded: the event's own snippet checks them against the
-request.
+`"dynamicFields": null`. The trades an event creates are neither recorded nor checked: no
+response names them.
 
 An approval's success (`the trade is booked downstream and becomes '<status>' with all its details`) records the
 same way: the approval is answered at once (200, checked), the trade is found once the downstream booking is back,

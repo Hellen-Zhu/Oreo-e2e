@@ -11,9 +11,7 @@ Feature: Trade PartialNovationRemaining API
     And performs the 'PartialNovationRemaining' event via api
     Then the 'PartialNovationRemaining' event is submitted for checker approval
     When checker approves the pending task
-    Then the new trades of the event are created
-    And the trade is booked downstream and becomes 'Live' with all its details
-    And new trade is created with the correct notional successfully
+    Then the trade is booked downstream and becomes 'Live' with all its details
     And original trade is partially novated successfully
 
     Examples:

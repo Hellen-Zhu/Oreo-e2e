@@ -8,10 +8,9 @@
 # waits for the checker (the '<event>' event is submitted for checker approval, glue: 200, SUCCESS, a checker task),
 # whose decision is api/trade_approval_rejection.snippet: checker approves the pending task, then the trade is booked
 # downstream and becomes '<status>' with all its details, compared with the case's recording: the row uses the blocks
-# live-trade-parts and retrieved-trade (api/common.json). The trades an event creates exist only once it is approved:
-# right after the approval, the new trades of the event are created (glue) stores them as childTradeId1..n for the
-# event's own snippet. A new event needs no snippet here: case data, recordings and the feature. Evidence the
-# recording cannot give (the new trades, a rule of the requirement) stays in the event's own api/<feature>.snippet.
+# live-trade-parts and retrieved-trade (api/common.json). The trades an event creates are not checked: no
+# response names them. A new event needs no snippet here: case data, recordings and the feature. Evidence the recording
+# cannot give (a rule of the requirement) stays in the event's own api/<feature>.snippet.
 
 # ── Build request ───────────────────────────────────────────────────
 

@@ -53,16 +53,10 @@ public class TradeLifecycleEventSteps {
         ctx.clickAndWaitForResponse("trade_change_confirmation.confirm_btn", TradeApiClient.updatePath(tradeId), "POST");
     }
 
-    /**
-     * Clicks Confirm in the trade detail page's checker action dialog, waits for the checker task's answer
-     * ({@code POST /checker/tasks/...}) and stores its body under {@code responseCtxKey}: the approval of an event that
-     * creates trades names them.
-     */
-    @When("^confirm checker action on trade detail and capture response as '([^']*)'$")
-    public void confirmCheckerActionAndCaptureResponse(String responseCtxKey) {
+    @When("^confirm checker action on trade detail and wait for page ready$")
+    public void confirmCheckerActionAndWait() {
         log.info("[TradeLifecycleEventSteps] Confirming checker action on trade detail; waiting for /checker/tasks/ response");
-        ctx.set(responseCtxKey, ctx.clickAndCaptureResponse("trade_detail.checker_confirm_btn",
-                TradeApiClient.CHECKER_TASKS_PATH, "POST"));
+        ctx.clickAndWaitForResponse("trade_detail.checker_confirm_btn", TradeApiClient.CHECKER_TASKS_PATH, "POST");
     }
 
     // ── Lifecycle event steps ───────────────────────────────────────

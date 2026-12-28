@@ -14,7 +14,7 @@ Feature: Trade Partial Novation Remaining Party E2E
     When maker logs out and checker logs in to the trade portal
     And approves the trade from the trade detail page
     Then the trade is approved successfully
-    And trade is partially novated with remaining notional retained and counterparty transferred for '<product_type>'
+    And the trade is Live with the remaining notional and its own counterparty in trade details
 
     Examples:
       | product_type    |

@@ -16,9 +16,7 @@ import org.hamcrest.Matchers;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.math.BigDecimal;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -154,87 +152,6 @@ public class ApiResponseAssertionSteps {
         }
         ctx.set("createdTaskId", result.checkerTaskId());
         ctx.write("[event] createdTaskId = " + result.checkerTaskId());
-    }
-
-    /**
-     * Right after the checker approved an event that creates trades (allocation, novation): they are created by the
-     * approval, whose response names them as {@code data.results[0].childTradeIds}. Stores them as
-     * {@code childTradeId1..n}, with their number as {@code childTradeCount}, for the steps that read them.
-     */
-    @Then("^the new trades of the event are created$")
-    public void newTradesOfTheEventAreCreated() {
-        JsonNode response = Json.parse(ctx.helper().response().statusCode(200).extract().asString());
-        List<String> children = TradeApiClient.eventResults(response, "the event's approval").get(0).childTradeIds();
-        if (children.isEmpty()) {
-            throw new AssertionError("[ApiResponseAssertionSteps] the event's approval created no trade: " + response);
-        }
-        ctx.set("childTradeCount", String.valueOf(children.size()));
-        for (int i = 0; i < children.size(); i++) {
-            ctx.set("childTradeId" + (i + 1), children.get(i));
-        }
-        ctx.write("[event] childTradeIds = " + children);
-    }
-
-    /**
-     * Reads every trade the event created ({@code childTradeId1..n}) as the maker until it is Live, as it is once the
-     * event is approved and booked downstream, and compares the values at {@code responsePath} with the JSON array of
-     * the case request's {@code data} entry {@code dataKey}, in any order (the response does not say which created
-     * trade is which entry); numbers compare by value.
-     */
-    @Then("^the new trades of the event have '([^']*)' as in the request's '([^']*)'$")
-    public void newTradesOfTheEventHaveValuesFromRequest(String responsePath, String dataKey) {
-        List<String> expected = sortedValues(requestDataArray(dataKey));
-        int count = Integer.parseInt(ctx.get("childTradeCount"));
-        List<JsonNode> actualNodes = new ArrayList<>();
-        for (int i = 1; i <= count; i++) {
-            String tradeId = ctx.get("childTradeId" + i);
-            TradeApiClient.waitForStatus(ctx.helper(), tradeId, TradeApiClient.LIVE, "the event's new trade " + i);
-            JsonNode trade = Json.parse(ctx.helper().response().extract().asString());
-            JsonNode value = trade.at("/" + responsePath.replace('.', '/'));
-            if (value.isMissingNode()) {
-                throw new AssertionError("[ApiResponseAssertionSteps] new trade " + tradeId + " has no "
-                        + responsePath + ": " + trade);
-            }
-            actualNodes.add(value);
-        }
-        List<String> actual = sortedValues(actualNodes);
-        if (!expected.equals(actual)) {
-            throw new AssertionError("[ApiResponseAssertionSteps] the new trades' " + responsePath + " are " + actual
-                    + ", the request's " + dataKey + " are " + expected);
-        }
-        ctx.write("[event] new trades' " + responsePath + " = " + actual + " as in the request's " + dataKey);
-    }
-
-    /** The values of the sent request's {@code data} entry {@code key}: its {@code value} is a JSON array as text. */
-    private List<JsonNode> requestDataArray(String key) {
-        // what was sent (shares of the notional resolved to amounts), else the case data
-        String sent = ctx.find("_tc.sentRequest");
-        JsonNode request = Json.parse(sent != null ? sent : TestData.forCase(ctx.find("_tc.key")).request());
-        for (JsonNode entry : request.path("data")) {
-            if (key.equals(entry.path("key").asText())) {
-                JsonNode values = Json.parse(entry.path("value").asText());
-                List<JsonNode> out = new ArrayList<>();
-                values.forEach(out::add);
-                return out;
-            }
-        }
-        throw new AssertionError("[ApiResponseAssertionSteps] the case request has no data entry '" + key + "': "
-                + request);
-    }
-
-    /** Each value as text, a number in its plain form without trailing zeros (35000 = 35000.0), sorted. */
-    private static List<String> sortedValues(List<JsonNode> values) {
-        List<String> out = new ArrayList<>();
-        for (JsonNode value : values) {
-            String text = value.asText();
-            try {
-                out.add(new BigDecimal(text).stripTrailingZeros().toPlainString());
-            } catch (NumberFormatException e) {
-                out.add(text);
-            }
-        }
-        out.sort(null);
-        return out;
     }
 
     private void assertResponseMatches(String expected, String sourceLabel) {

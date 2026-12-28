@@ -13,10 +13,3 @@
     When confirm '$1' event form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
     And page trade portal confirms trade change
-
-# The new trade exists only once the event is approved: its ID comes from the approval's answer.
-@Then "^the original trade is closed as Dead and the new trade is Live in trade details$"
-    Then the trade is closed as Dead in trade details
-    When store e2e response field 'data.results[0].childTradeIds[0]' from stored variable 'checkerActionResponse' as 'newTradeId'
-    And page trade detail reopens trade stored as 'newTradeId'
-    Then page trade detail status badge shows 'LIVE'

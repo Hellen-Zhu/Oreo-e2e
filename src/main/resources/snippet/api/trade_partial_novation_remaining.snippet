@@ -3,14 +3,6 @@
 
 # ── Assertions ──────────────────────────────────────────────────────
 
-# The new trade the event's approval named, Live once it is booked downstream.
-@Then "^new trade is created with the correct notional successfully$"
-    Then maker reads the trade for stored variable 'childTradeId1' until it is 'Live'
-    And attach the response body to the report
-    And response body contains a key 'data.trade.basic.entity_CounterpartyLongName' with stored variable 'data[1].value'
-    And response body contains a key 'data.trade.basic.entity_CounterpartySCIFMID' with stored variable 'data[2].value'
-    And response body contains a key 'data.trade.basic.eventStatus' as 'New'
-
 @Then "^original trade is partially novated successfully$"
     Then maker retrieves the trade for stored variable 'createdTradeId'
     And response body contains a key 'data.trade.basic.notionalAmount' with stored variable 'data[0].value'

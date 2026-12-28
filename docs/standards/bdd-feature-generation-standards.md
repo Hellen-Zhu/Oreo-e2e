@@ -211,8 +211,7 @@ Feature files are business specifications: a reviewer who does not read Java mus
 - Every lifecycle event waits for the checker, so its success goes on after `is submitted for checker approval`:
   `checker approves the pending task`, then `the trade is booked downstream and becomes 'Dead' with all its details`
   (`Live` for an event that keeps the trade). The recording is the trade then, so this already proves its new terms.
-  The trades an event creates (Allocation, a novation) exist only from the approval on; a scenario that checks them has
-  `the new trades of the event are created` right after it.
+  The trades an event creates (Allocation, a novation) are not checked: no response names them.
   An event that only prepares the one under test: `checker approves the pending task and the trade becomes 'Dead'`.
   A rejection needs no case per event, one that creates new trades (Allocation) and one that does not
   (EarlyTermination) stand for them all, with `FX_TRF`: `checker rejects the pending task`, `maker retrieves the
@@ -232,8 +231,7 @@ Feature files are business specifications: a reviewer who does not read Java mus
   response, so neither appears as a step of its own; no feature gets a wrapper step that only renames one of them.
 - Evidence beyond the response (state, persistence, audit, rejection reason) is its own business `Then`, written only
   when the TP asks for it: `maker retrieves the trade`, then `the trade basic status is '<status>'`;
-  `exactly one new audit record exists for action 'SUBMIT' on the created trade`; for the trades an event created,
-  the event's own sentence (`the allocated trades carry the requested notional amounts`).
+  `exactly one new audit record exists for action 'SUBMIT' on the created trade`.
 - Never invent a synonym of an outcome (`should be retrieved`, `is accepted`, `fails with a business rule violation`)
   or a domain step that only renames one. An outcome the vocabulary lacks is listed as a new step, worded like its
   neighbours.

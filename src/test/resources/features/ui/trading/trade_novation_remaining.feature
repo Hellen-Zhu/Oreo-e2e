@@ -5,7 +5,7 @@ Feature: Trade Novation Remaining E2E
   So that I can confirm the trade has been partially novated in the system
 
   @ADO#positive @ADO#smoke @capability#novationRemaining
-  Scenario Outline: [TC-TRADE-NOVATION-REMAINING-<product_type>-UI-001] <product_type> trade novated in the portal is Dead and its new trade Live once the checker approves it
+  Scenario Outline: [TC-TRADE-NOVATION-REMAINING-<product_type>-UI-001] <product_type> trade novated in the portal is Dead once the checker approves it
     Given a Live '<product_type>' trade exists in the blotter
     And maker is logged in to the trade portal
     When perform the Novation Remaining event on the '<product_type>' trade
@@ -14,7 +14,7 @@ Feature: Trade Novation Remaining E2E
     When maker logs out and checker logs in to the trade portal
     And approves the trade from the trade detail page
     Then the trade is approved successfully
-    And the original trade is closed as Dead and the new trade is Live in trade details
+    And the trade is closed as Dead in trade details
 
     Examples:
       | product_type    |

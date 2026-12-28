@@ -30,19 +30,12 @@
     And confirm lifecycle event trade change and wait for page ready
     And page trade detail reopens trade stored as 'createdTradeId'
 
-# The new trade exists only once the event is approved: its ID comes from the approval's answer.
-@Then "^trade is partially novated with remaining notional retained and counterparty transferred for '([^']*)'$"
-    Then trade details show 'LIVE' status with correct notional 'remainingNotional' and counterparty 'basic.entity_CounterpartyLongName' for trade 'createdTradeId'
-    When store e2e response field 'data.results[0].childTradeIds[0]' from stored variable 'checkerActionResponse' as 'newTradeId'
-    And navigate to trade details for stored trade 'newTradeId'
-    Then trade details show 'LIVE' status with correct notional 'newNotional' and counterparty 'newCptyName' for trade 'newTradeId'
-
-@Then "^trade details show '([^']*)' status with correct notional '([^']*)' and counterparty '([^']*)' for trade '([^']*)'$"
-    When navigate to trade details for stored trade '$4'
-    Then page trade detail header card contains from stored variable '$4'
-    And page trade detail status badge shows '$1'
-    And page trade detail basic info notional amount field shows value from stored variable '$2'
-    And page trade detail counterparty field shows value from stored variable '$3'
+# On the detail page the approval left open.
+@Then "^the trade is Live with the remaining notional and its own counterparty in trade details$"
+    Then page trade detail header card contains from stored variable 'createdTradeId'
+    And page trade detail status badge shows 'LIVE'
+    And page trade detail basic info notional amount field shows value from stored variable 'remainingNotional'
+    And page trade detail counterparty field shows value from stored variable 'basic.entity_CounterpartyLongName'
 
 @Then "^the partial novation remaining is submitted successfully$"
     Then assert toast notification with type 'success' and message 'PartialNovationRemaining completed successfully'
