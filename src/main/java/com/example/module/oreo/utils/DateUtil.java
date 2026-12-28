@@ -1,6 +1,5 @@
 package com.example.module.oreo.utils;
 
-import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -55,27 +54,6 @@ public final class DateUtil {
         long seconds = (durationMs % 60_000) / 1_000;
         long millis  = durationMs % 1_000;
         return String.format("%dm %ds %dms (%dms total)", minutes, seconds, millis, durationMs);
-    }
-
-    public static LocalDate nextBusinessDay(LocalDate date) {
-        LocalDate next = date.plusDays(1);
-        while (next.getDayOfWeek() == DayOfWeek.SATURDAY
-                || next.getDayOfWeek() == DayOfWeek.SUNDAY) {
-            next = next.plusDays(1);
-        }
-        return next;
-    }
-
-    public static LocalDate plusBusinessDays(LocalDate date, int days) {
-        if (days < 0) {
-            throw new IllegalArgumentException("days must be >= 0");
-        }
-
-        LocalDate result = date;
-        for (int i = 0; i < days; i++) {
-            result = nextBusinessDay(result);
-        }
-        return result;
     }
 
     public static String format(LocalDate date, String pattern) {

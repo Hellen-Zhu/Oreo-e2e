@@ -8,13 +8,6 @@
 @When "^save amendment and waits for trade update$"
     When trade detail page save trade
 
-@When "^perform amendment for Deal Date on the trade$"
-    When opens trade detail for current trade
-    And store today plus 1 business day as 'dealDate' with format 'yyyy-MM-dd'
-    And store today plus 1 business day as 'actualDate' with format 'dd MMM yyyy'
-    And page trade detail fills deal date from stored variable 'dealDate'
-    And submits amendment change and waits for trade update
-
 @When "^perform amendment for Counterparty for the draft trade$"
     When opens trade detail for current Draft trade
     And page trade detail selects counterparty from stored variable 'newCounterpartyName'
@@ -24,9 +17,6 @@
     When opens trade detail for current trade
     And page trade detail selects counterparty from stored variable 'newCounterpartyName'
     And submits amendment change and waits for trade update
-
-@Then "^Deal Date field shows the amended value in the trade detail page$"
-    Then page trade detail deal date field shows value from stored variable 'actualDate'
 
 @Then "^the trade is amended to the updated Counterparty value for approval$"
     Then the trade is pending checker approval in trade details

@@ -36,18 +36,6 @@ public class TradeLifecycleEventSteps {
 
     // ── Amendment steps ─────────────────────────────────────────────
 
-    /**
-     * React controlled {@code <input type="date">} ignores Playwright {@code fill()} — the save
-     * button's {@code hasChanges} state stays false. {@link PlaywrightServiceResolver.Context#fillDateInput}
-     * handles the workaround.
-     */
-    @When("^fill date field '([^']*)' with stored variable '([^']*)'$")
-    public void fillDateFieldWithStoredVariable(String elementKey, String ctxKey) {
-        String value = ctx.get(ctxKey);
-        log.info("[TradeLifecycleEventSteps] Filling date field '{}' with ctx['{}'] = '{}'", elementKey, ctxKey, value);
-        ctx.fillDateInput(elementKey, value);
-    }
-
     @When("^click amend using configured risk engine mode for trade stored as '([^']*)' from trade details page$")
     public void clickAmendUsingConfiguredRiskEngineModeFromTradeDetails(String ctxKey) {
         ctx.clickUsingRiskEngineMode("trade_detail.amend_btn",

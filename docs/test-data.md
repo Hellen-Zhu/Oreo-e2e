@@ -136,8 +136,8 @@ with the columns `| case | dataset |` (`001`, `002` ...); each case is its own r
     `2026-11-24T08:15:42Z` when the scenario starts then, `"${datetime:T+1 09:00}"` is `2026-11-25T09:00:00Z`.
 
   Any other `${...}` is left for the step that fills it. Another expression (`${date:tomorrow}`,
-  `${datetime:T+1 24:00}`) is a load error. Not business days. Steps that read today themselves (`store today plus N
-  business day as ...`, the fixings check) take the UTC date too, when they run (`DateUtil.today()`).
+  `${datetime:T+1 24:00}`) is a load error. Not business days. The fixings check, which reads today itself, takes the
+  UTC date too, when it runs (`DateUtil.today()`).
 - `${tradeId}`, in a request's text value, alone or in a longer text, at any path: the ID of the trade the request
   is sent on, which the data cannot know (`"tradeId": "${tradeId}"`, never an ID copied from a captured request).
   What sends the request fills it in (`TestData.withTradeId`): the amendment's step `set request body from current

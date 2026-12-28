@@ -66,9 +66,6 @@
 @When "^page trade detail types cancellation comments as '([^']*)'$"
     When type value '$1' into 'trade_detail.cancel_comments_textarea'
 
-@When "^page trade detail fills deal date from stored variable '([^']*)'$"
-    When fill date field 'trade_detail.deal_date_input' with stored variable '$1'
-
 @When "^page trade detail selects counterparty from stored variable '([^']*)'$"
     When type inner value '$1' from stored variable into 'trade_detail.counterparty_combobox'
     And click option from stored variable '$1'
@@ -82,9 +79,6 @@
 
 @Then "^page trade detail basic info notional amount field shows value from stored variable '([^']*)'$"
     Then assert that 'trade_detail.basic_notional_amount' eventually has inner 'input' property value from stored variable '$1'
-
-@Then "^page trade detail deal date field shows value from stored variable '([^']*)'$"
-    Then assert that 'trade_detail.deal_date_input' eventually has inner 'input' property value from stored variable '$1'
 
 @Then "^page trade detail risk portfolio field shows value from stored variable '([^']*)'$"
     Then assert that 'trade_detail.portfolio_combobox' eventually has inner 'input' property value from stored variable '$1'
