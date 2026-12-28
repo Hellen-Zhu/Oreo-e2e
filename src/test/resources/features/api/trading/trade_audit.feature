@@ -26,13 +26,13 @@ Feature: Audit Trail API
 
   @ADO#regression @ADO#positive
   Scenario: [TC-TRADE-AUDIT-API-004] audit_entries records AMENDMENT after a trade is amended
-    When a live 'FX_TRF' trade with a pending Amendment exists
+    When a live 'FX_TRF' trade with a pending Amendment is created via api
     Then exactly one new audit record exists for action 'AMENDMENT' on the created trade
     And the audit_entries record contains all mandatory fields
 
   @ADO#regression @ADO#positive
   Scenario: [TC-TRADE-AUDIT-API-005] audit_entries records CANCELLATION after a trade is cancelled
-    Given a live 'FX_TRF' trade with a pending Cancellation exists
+    Given a live 'FX_TRF' trade with a pending Cancellation is created via api
     When checker approves the pending task
     Then exactly one new audit record exists for action 'CANCELLATION' on the created trade
     And the audit_entries record contains all mandatory fields
@@ -47,6 +47,6 @@ Feature: Audit Trail API
 
   @ADO#smoke @ADO#positive
   Scenario: [TC-TRADE-AUDIT-API-007] All lifecycle events produce audit records for a trade after dual-write removal
-    Given a live 'FX_TRF' trade with a pending Cancellation exists
+    Given a live 'FX_TRF' trade with a pending Cancellation is created via api
     When checker approves the pending task
     Then four lifecycle event audit records exist for the trade

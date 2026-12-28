@@ -6,14 +6,14 @@ Feature: Trade Amendment Approval API
 
   @ADO#negative @ADO#regression
   Scenario: [TC-TRADE-AMENDMENT-APPROVAL-API-001] Maker is blocked from self-approving a trade amendment task
-    Given a live 'FX_TRF' trade with a pending Amendment exists
+    Given a live 'FX_TRF' trade with a pending Amendment is created via api
     When maker has valid data for amendment self-approval
     And performs the approval for the request
     Then the 'amendment self-approval' request is rejected with permission denied
 
   @ADO#positive @ADO#regression
   Scenario: [TC-TRADE-AMENDMENT-APPROVAL-API-002] Checker approval of amendment persists amended fields and returns trade to Live
-    Given a live 'FX_TRF' trade with a pending Amendment exists
+    Given a live 'FX_TRF' trade with a pending Amendment is created via api
     When checker has valid data for amendment approval
     And performs the approval for the request
     When maker retrieves the trade
@@ -21,7 +21,7 @@ Feature: Trade Amendment Approval API
 
   @ADO#positive @ADO#regression
   Scenario: [TC-TRADE-AMENDMENT-APPROVAL-API-003] Checker rejection of amendment transitions trade to Rejected with original fields intact
-    Given a live 'FX_TRF' trade with a pending Amendment exists
+    Given a live 'FX_TRF' trade with a pending Amendment is created via api
     When checker has valid data for amendment rejection
     And performs the rejection for the request
     When maker retrieves the trade

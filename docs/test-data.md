@@ -216,9 +216,9 @@ A changed `byProduct` value that the response echoes (`_shared/basic/<C>`) is re
 The setup trade
 and the API case blocks hold the same values but are kept apart on purpose: what an API case sends must not change
 how a UI case prepares its trade. `trade-amendment` is the body the amendment preconditions (API `a live '<product_type>'
-trade with a pending Amendment exists`, UI `... with an Amendment task exists in the blotter`) post to
+trade with a pending Amendment is created via api`, UI `... with an Amendment task exists in the blotter`) post to
 `/trades/{id}/update` as it is, its fields under `trade.basic`; `trade-cancellation` is the event the preconditions
-that cancel a trade (a pending Cancellation, a dead or a draft trade; API and UI) trigger, its `tradeIds` replaced
+that cancel a trade (a pending or a rejected Cancellation, a dead trade; API and UI) trigger, its `tradeIds` replaced
 with the trade.
 The SIT seed's own setups are `seed/setup/<name>.json`, which only the seed reads (`docs/sit-seed.md`).
 Names are lower case with `-`, after one folder when the file is in one: a product's own file is in the folder of its

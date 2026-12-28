@@ -56,7 +56,7 @@ public class ApiTradeProvisioningSteps {
      * A trade the checker rejected. Its status is Rejected whatever was rejected, so the step names it: the new trade
      * itself (Creation), or the amendment or cancellation the maker submitted on it once live.
      */
-    @Given("^a '([^']*)' trade with a rejected (Creation|Amendment|Cancellation) exists$")
+    @Given("^a '([^']*)' trade with a rejected (Creation|Amendment|Cancellation) is created via api$")
     public void rejectedTrade(String product, String rejected) throws Exception {
         switch (rejected) {
             case "Creation" -> pendingTrade(product);
@@ -66,18 +66,18 @@ public class ApiTradeProvisioningSteps {
         TradeApiClient.rejectTask(ctx.helper(), ctx.get("createdTaskId"), TestUser.CHECKER);
     }
 
-    @Given("^a live '([^']*)' trade with a pending Cancellation exists$")
+    @Given("^a live '([^']*)' trade with a pending Cancellation is created via api$")
     public void pendingCancellation(String product) throws Exception {
         pendingCancellation(product, "createdTradeId", "createdTaskId");
     }
 
-    @Given("^multiple live '([^']*)' trades have pending cancellation requests$")
+    @Given("^multiple live '([^']*)' trades with a pending Cancellation are created via api$")
     public void pendingCancellations(String product) throws Exception {
         pendingCancellation(product, "createdTradeId1", "createdTaskId1");
         pendingCancellation(product, "createdTradeId2", "createdTaskId2");
     }
 
-    @Given("^a live '([^']*)' trade with a pending Amendment exists$")
+    @Given("^a live '([^']*)' trade with a pending Amendment is created via api$")
     public void pendingAmendment(String product) throws Exception {
         CreatedTrade live = live(product, "createdTradeId", "createdTaskId");
         store("createdTradeId", "createdTaskId",

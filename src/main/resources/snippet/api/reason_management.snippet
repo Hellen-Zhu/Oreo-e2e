@@ -1,5 +1,5 @@
 # ── Provisioning ────────────────────────────────────────────────────
-@Given "^a reason exists$"
+@Given "^a reason is created via api$"
     Given build json request with body from test data 'reason-create'
     When post to path '/refdata/reasons'
     Then response status code is '200'

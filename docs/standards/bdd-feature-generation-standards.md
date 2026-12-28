@@ -189,7 +189,10 @@ Feature files are business specifications: a reviewer who does not read Java mus
 ### 6.1 API steps
 
 - Preconditions reuse the provisioning steps: `a live '<product_type>' trade is created via api`,
-  `a '<product_type>' trade is submitted to pending approval via api`, `a draft ...`, `a dead ...`.
+  `a '<product_type>' trade is submitted to pending approval via api`, `a dead ...`, `a live '<product_type>' trade with
+  a pending Cancellation is created via api` (`Amendment`), `a '<product_type>' trade with a rejected Cancellation is
+  created via api` (`Creation`, `Amendment`). An API precondition says what is made, `... is created via api`; `exists`
+  is the UI's word (`... exists in the blotter`).
 - Lifecycle events (`POST /trades/trigger-event`) use one set of steps, the event named as its `eventType`
   (`api/trade_lifecycle_event.snippet`): the data, `maker has valid data for the 'EarlyTermination' event` (also
   `invalid`, `malformed`, `duplicate`, an optional `with '<what>'`, `... on the trade stored as '<key>'`,
