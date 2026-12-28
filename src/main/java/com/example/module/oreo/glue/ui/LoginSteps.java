@@ -40,9 +40,10 @@ public class LoginSteps {
     /**
      * A scenario's first sign-in as a {@link TestUser} role. The first time in this JVM (Genie runs each feature in its
      * own) it is a real one, on the login page, and the local storage it leaves is kept: the portal holds the signed-in
-     * user there. The role's later scenarios write that storage once, on a page of the portal (the login page, as the
-     * storage belongs to the portal's address), then the portal opens signed in. Never by an init script, which runs on
-     * every page load and would sign the user in again after a logout.
+     * user there. The role's later scenarios write that storage once and open the trades page signed in. Never by an
+     * init script, which runs on every page load and would sign the user in again after a logout.
+     * The login page is already open: Genie opens the portal with the browser, before the first step. The storage
+     * belongs to the portal's address, so it is written there.
      * The preferences come from the server: a role that needs the defaults gets them before it signs in
      * ({@code atomic preferences of '<role>' are set to application defaults}).
      * The next user of a scenario signs in after a logout, always on the login page
@@ -54,7 +55,6 @@ public class LoginSteps {
     public void signInOrReuseSession(String role) {
         TestUser user = TestUser.of(role);
         Page page = ctx.service().getPage();
-        ctx.navigateToPath("/login");
         ctx.waitForVisible(ctx.service().getLocator("login.psid"));
         Object session = SESSIONS.get(user);
         if (session == null) {
@@ -64,7 +64,7 @@ public class LoginSteps {
         }
         page.evaluate("entries => { for (const [key, value] of entries) window.localStorage.setItem(key, value); }",
                 session);
-        ctx.navigateToPath("/");
+        ctx.navigateToPath("/trades");
         ctx.write("Signed in as " + user.role() + " (" + user.id() + ") with the session of an earlier login");
     }
 }
