@@ -1,8 +1,8 @@
 # ── FLOW: AUTHENTICATION ────────────────────────────────────────────
 
-# Signed in without filling in the login page (the portal's legacy sign-in is held in the browser)
+# On the login page the first time a feature signs in as the role; its later scenarios reuse that login's session
 @Given "^login in application as '([^']*)'$"
-    Given page login signs in as '$1' through the browser storage
+    Given page login signs in as '$1' or reuses the session of an earlier login
     And page trade portal is displayed
 
 # After a logout, which shows the login page by itself: the page is never opened by its URL
@@ -19,8 +19,8 @@
 @When "^(admin|user) is logged in to the trade portal$"
     When login in application as '$1'
 
-# The checker's turn in a scenario the maker started: as people do it, a logout and the login page, never the browser
-# storage, which would put the checker into the maker's open session
+# The checker's turn in a scenario the maker started: as people do it, a logout and the login page, never a reused
+# session, which would put the checker into the maker's open one
 @When "^maker logs out and checker logs in to the trade portal$"
     Given atomic preferences of 'checker' are set to application defaults
     When page user preference opens settings panel

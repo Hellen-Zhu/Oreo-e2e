@@ -90,6 +90,8 @@ UI primitive and HTTP detail.
   overridden in an environment file; only the `X-User-Id` header and the UI login read them (`TestUser.id()`). The UI
   signs in with `<role> is logged in to the trade portal`; its password is `oreo.user.<role>.password` in
   `genie.properties` (the same in every environment), overridden by `-Doreo.user.<role>.password`.
+  The first such step of a role in a feature signs in on the login page; the feature's later scenarios reuse that
+  login's session (`LoginSteps`).
 
 ### 3.3 Reuse provisioning and outcomes
 

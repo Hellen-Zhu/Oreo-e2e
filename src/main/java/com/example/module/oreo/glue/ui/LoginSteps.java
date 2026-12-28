@@ -1,17 +1,20 @@
 package com.example.module.oreo.glue.ui;
 
 import com.example.module.oreo.config.TestUser;
-import com.example.module.oreo.testdata.Json;
 import com.example.module.oreo.utils.TradeApiClient;
 import com.example.module.oreo.playwright.PlaywrightServiceResolver;
+import com.microsoft.playwright.Page;
 import cucumber.api.Scenario;
 import cucumber.api.java.Before;
 import cucumber.api.java.en.Given;
 
-import java.util.LinkedHashMap;
+import java.util.EnumMap;
 import java.util.Map;
 
 public class LoginSteps {
+
+    /** The local storage each role's first login left, for the scenarios after it in this JVM. */
+    private static final Map<TestUser, Object> SESSIONS = new EnumMap<>(TestUser.class);
 
     private PlaywrightServiceResolver.Context ctx;
 
@@ -35,31 +38,33 @@ public class LoginSteps {
     }
 
     /**
-     * Signs in as a {@link TestUser} role without filling in the login page. The portal's legacy sign-in
-     * ({@code fx-auth-mode=legacy}) is the user held in local storage: it is written once, on a page of the portal (the
-     * login page, as the storage belongs to the portal's address), then the portal opens signed in. Never by an init
-     * script, which runs on every page load and would sign the user in again after a logout.
+     * A scenario's first sign-in as a {@link TestUser} role. The first time in this JVM (Genie runs each feature in its
+     * own) it is a real one, on the login page, and the local storage it leaves is kept: the portal holds the signed-in
+     * user there. The role's later scenarios write that storage once, on a page of the portal (the login page, as the
+     * storage belongs to the portal's address), then the portal opens signed in. Never by an init script, which runs on
+     * every page load and would sign the user in again after a logout.
      * The preferences come from the server: a role that needs the defaults gets them before it signs in
      * ({@code atomic preferences of '<role>' are set to application defaults}).
-     * For a scenario's first sign-in; the next user signs in after a logout, on the login page
+     * The next user of a scenario signs in after a logout, always on the login page
      * ({@code login through the login page as '<role>'}).
      *
-     * <pre>Given page login signs in as 'maker' through the browser storage</pre>
+     * <pre>Given page login signs in as 'maker' or reuses the session of an earlier login</pre>
      */
-    @Given("^page login signs in as '([^']*)' through the browser storage$")
-    public void signInThroughBrowserStorage(String role) {
+    @Given("^page login signs in as '([^']*)' or reuses the session of an earlier login$")
+    public void signInOrReuseSession(String role) {
         TestUser user = TestUser.of(role);
-        String id = user.id();
-        Map<String, String> entries = new LinkedHashMap<>();
-        entries.put("fx-auth-mode", "legacy");
-        entries.put("fx-auth-session-version", "1");
-        entries.put("fx-portal-user", Json.compact(Json.MAPPER.createObjectNode()
-                .put("email", id).put("name", user.role())));
+        Page page = ctx.service().getPage();
         ctx.navigateToPath("/login");
         ctx.waitForVisible(ctx.service().getLocator("login.email"));
-        ctx.service().getPage().evaluate("entries => {"
-                + " for (const key of Object.keys(entries)) window.localStorage.setItem(key, entries[key]); }", entries);
+        Object session = SESSIONS.get(user);
+        if (session == null) {
+            signInAs(role);
+            SESSIONS.put(user, page.evaluate("() => Object.entries(window.localStorage)"));
+            return;
+        }
+        page.evaluate("entries => { for (const [key, value] of entries) window.localStorage.setItem(key, value); }",
+                session);
         ctx.navigateToPath("/");
-        ctx.write("Signed in as " + user.role() + " (" + id + ") through the browser storage");
+        ctx.write("Signed in as " + user.role() + " (" + user.id() + ") with the session of an earlier login");
     }
 }
