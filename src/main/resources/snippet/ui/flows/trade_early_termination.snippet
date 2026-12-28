@@ -2,7 +2,7 @@
     When opens lifecycle action 'early termination' for current trade
     And the share 'feeAmount' of the notional of trade 'createdTradeId' is stored as 'unwindFeeAmount' if it is set
     And component dynamic action types amount from stored variable 'unwindFeeAmount' if it is set
-    And component dynamic action types currency from stored variable 'ccy'
+    And component dynamic action selects currency from stored variable 'ccy' if it is set
     And component dynamic action types settle date from stored variable 'settleDate' if it is set
     And submits 'early termination' lifecycle event and waits for page ready
 
