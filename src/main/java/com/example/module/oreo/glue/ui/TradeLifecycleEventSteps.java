@@ -120,18 +120,18 @@ public class TradeLifecycleEventSteps {
 
     /**
      * Clicks Confirm in the allocation form split into the case's sub-trades and waits for
-     * {@code calculate-allocation-risk}, then calculate-risk. The page rejects an allocation risk whose legs are not
-     * those of the form ("Risk calculation failed"), so MOCK answers with the fixed answer of that many legs: setup
-     * {@code risk-calc-allocation-<legs>-legs-success-mock}, which must exist for the case's number of sub-trades.
+     * {@code calculate-allocation-risk}, then calculate-risk ({@link #andTradeRisk}). The page rejects an allocation
+     * risk whose legs are not those of the form ("Risk calculation failed"), so MOCK answers with the fixed answer of
+     * that many legs: setup {@code risk-calc-allocation-<legs>-legs-success-mock}, which must exist for the case's
+     * number of sub-trades.
      */
     @When("^confirm allocation form using configured risk engine mode for trade stored as '([^']*)'$")
     public void confirmAllocationFormUsingConfiguredRiskEngineMode(String ctxKey) {
         int legs = caseSubTrades().size();
         String tradeId = ctx.get(ctxKey);
-        ctx.clickUsingRiskEngineMode("dynamic_action.confirm_btn", List.of(
+        ctx.clickUsingRiskEngineMode("dynamic_action.confirm_btn", andTradeRisk(tradeId,
                 new RiskCall(TradeApiClient.calculateAllocationRiskPath(tradeId),
-                        "risk-calc-allocation-" + legs + "-legs-success-mock"),
-                calculateRisk(tradeId)));
+                        "risk-calc-allocation-" + legs + "-legs-success-mock")));
     }
 
     /**
@@ -146,20 +146,29 @@ public class TradeLifecycleEventSteps {
     /**
      * The risk calculations the Confirm of an event form causes, in the order the page sends them: each after the
      * previous one is answered (with a {@code GET /trades/<id>} between the event's own calculation and
-     * calculate-risk). A cancellation has no calculation of its own, so it causes calculate-risk only. Novation
-     * remaining sends {@code target-gain} when its form opens, not on Confirm
+     * calculate-risk). A cancellation causes one calculate-risk, wherever it was opened. Novation remaining sends
+     * {@code target-gain} when its form opens, not on Confirm
      * ({@link #clickNovationRemainingActionUsingConfiguredRiskEngineMode}).
      */
-    static List<RiskCall> riskCallsOf(String event, String tradeId) {
+    private List<RiskCall> riskCallsOf(String event, String tradeId) {
         RiskCall risk = calculateRisk(tradeId);
         return switch (event) {
             case "cancellation" -> List.of(risk);
             case "step out full", "step out partial", "early termination", "partial termination",
-                 "portfolio reassignment", "novation remaining" -> List.of(risk, risk);
-            case "partial novation remaining" -> List.of(
-                    new RiskCall(TradeApiClient.calculatePartialRiskPath(tradeId), "risk-calc-partial-success-mock"), risk);
+                 "portfolio reassignment", "novation remaining" -> andTradeRisk(tradeId, risk);
+            case "partial novation remaining" -> andTradeRisk(tradeId,
+                    new RiskCall(TradeApiClient.calculatePartialRiskPath(tradeId), "risk-calc-partial-success-mock"));
             default -> throw new IllegalArgumentException("No risk calculations known for event '" + event + "'");
         };
+    }
+
+    /**
+     * The event's own calculation, then calculate-risk of the trade as it is. An event opened from the trade detail page
+     * does not send the latter: the page has it from its risk metrics.
+     */
+    private List<RiskCall> andTradeRisk(String tradeId, RiskCall ofEvent) {
+        boolean onTradeDetailPage = ctx.service().getPage().url().contains("/trade/" + tradeId);
+        return onTradeDetailPage ? List.of(ofEvent) : List.of(ofEvent, calculateRisk(tradeId));
     }
 
     private static RiskCall calculateRisk(String tradeId) {
