@@ -88,11 +88,18 @@ public class PlaywrightTradeProvisioningSteps {
         TradeApiClient.approveUntilStatus(helper, trade, TradeApiClient.DEAD, "trade-cancellation");
     }
 
-    /** A live trade whose cancellation the checker rejected. */
-    @Given("^a Rejected '([^']*)' trade exists in the blotter$")
-    public void provisionRejectedTrade(String product) throws Exception {
-        CreatedTrade trade = provisionPendingCancellation(product, "createdTradeId", "createdTaskId");
-        TradeApiClient.rejectTask(helper, trade.taskId(), TestUser.CHECKER);
+    /**
+     * A trade the checker rejected. Its status is Rejected whatever was rejected, so the step names it: the new trade
+     * itself (Creation), or the amendment or cancellation the maker submitted on it once live.
+     */
+    @Given("^a '([^']*)' trade with a rejected (Creation|Amendment|Cancellation) exists in the blotter$")
+    public void provisionRejectedTrade(String product, String rejected) throws Exception {
+        switch (rejected) {
+            case "Creation" -> provisionPendingTrade(product);
+            case "Amendment" -> provisionPendingAmendment(product);
+            default -> provisionPendingCancellation(product);
+        }
+        TradeApiClient.rejectTask(helper, ctx.get("createdTaskId"), TestUser.CHECKER);
     }
 
     private void provisionPending(String product, String setupName) throws Exception {

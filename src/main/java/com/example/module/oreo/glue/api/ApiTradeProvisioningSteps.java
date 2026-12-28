@@ -52,11 +52,18 @@ public class ApiTradeProvisioningSteps {
         TradeApiClient.approveUntilStatus(ctx.helper(), trade, TradeApiClient.DEAD, "trade-cancellation");
     }
 
-    /** A live trade whose cancellation the checker rejected. */
-    @Given("^a rejected '([^']*)' trade is created via api$")
-    public void rejectedTrade(String product) throws Exception {
-        CreatedTrade trade = pendingCancellation(product, "createdTradeId", "createdTaskId");
-        TradeApiClient.rejectTask(ctx.helper(), trade.taskId(), TestUser.CHECKER);
+    /**
+     * A trade the checker rejected. Its status is Rejected whatever was rejected, so the step names it: the new trade
+     * itself (Creation), or the amendment or cancellation the maker submitted on it once live.
+     */
+    @Given("^a '([^']*)' trade with a rejected (Creation|Amendment|Cancellation) exists$")
+    public void rejectedTrade(String product, String rejected) throws Exception {
+        switch (rejected) {
+            case "Creation" -> pendingTrade(product);
+            case "Amendment" -> pendingAmendment(product);
+            default -> pendingCancellation(product);
+        }
+        TradeApiClient.rejectTask(ctx.helper(), ctx.get("createdTaskId"), TestUser.CHECKER);
     }
 
     @Given("^a live '([^']*)' trade with a pending Cancellation exists$")
