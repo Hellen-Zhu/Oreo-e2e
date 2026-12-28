@@ -252,9 +252,10 @@ Feature files are business specifications: a reviewer who does not read Java mus
 - One step = one user intent or one business-visible assertion: `creates a new '<product_type>' trade`,
   `the trade is Live`.
 - Outcome wording: `submitted successfully` (into pending approval only: an amendment, a lifecycle event), then `the
-  trade is pending checker approval in trade details` (submitted from there); `approved successfully` / `rejected
-  successfully` (checker decision; a rejected new trade is `Rejected`, a rejected amendment, cancellation or other event
-  leaves the trade as it was, `Live`); `request is rejected with an error` (negative execution).
+  trade is pending checker approval in trade details` (without `in trade details` when submitted from the portal);
+  `approved successfully` / `rejected successfully` (checker decision; a rejected new trade is `Rejected`, a rejected
+  amendment, cancellation or other event leaves the trade as it was, `Live`); `request is rejected with an error`
+  (negative execution).
 
 ### 6.3 Where the detail goes
 

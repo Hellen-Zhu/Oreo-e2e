@@ -3,6 +3,10 @@
 @Then "^the trade has status '([^']*)'$"
     Then page trade portal search shows trade stored as 'createdTradeId' with status '$1'
 
+# An event the maker submitted from the portal, waiting for the checker's decision
+@Then "^the trade is pending checker approval$"
+    Then the trade has status 'PARV'
+
 @Then "^the trade is Live$"
     Then the trade has status 'LIVE'
 

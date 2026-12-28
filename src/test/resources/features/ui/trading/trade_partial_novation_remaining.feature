@@ -32,8 +32,8 @@ Feature: Trade Partial Novation Remaining Party E2E
       | FX_PSCRIPT_VBD  |
 
   @ADO#positive @ADO#smoke
-  Scenario: [TC-TRADE-PARTIAL-NOVATION-REMAINING-UI-002] FX_FSB trade partially novated from the trade detail page is pending checker approval
+  Scenario: [TC-TRADE-PARTIAL-NOVATION-REMAINING-UI-002] FX_FSB trade partially novated from its row in the portal is pending checker approval
     Given a Live 'FX_FSB' trade exists in the blotter
     And maker is logged in to the trade portal
-    When perform the Partial Novation Remaining event on the 'FX_FSB' trade from detail page
-    Then the trade is pending checker approval in trade details
+    When perform the Partial Novation Remaining event on the 'FX_FSB' trade from portal page
+    Then the trade is pending checker approval
