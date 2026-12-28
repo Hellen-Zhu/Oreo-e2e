@@ -8,9 +8,9 @@ Feature: Trade Partial Novation Remaining Party E2E
   Scenario Outline: [TC-TRADE-PARTIAL-NOVATION-REMAINING-<product_type>-UI-001] <product_type> trade partially novated in the portal is Live with the remaining notional once the checker approves it
     Given a Live '<product_type>' trade exists in the blotter
     And maker is logged in to the trade portal
-    When perform the Partial Novation Remaining event on the '<product_type>' trade from portal page
+    When perform the Partial Novation Remaining event on the '<product_type>' trade from detail page
 #    Then the partial novation remaining is submitted successfully
-    Then the trade is pending checker approval
+    Then the trade is pending checker approval in trade details
     When maker logs out and checker logs in to the trade portal
     And approves the trade from the trade detail page
     Then the trade is approved successfully

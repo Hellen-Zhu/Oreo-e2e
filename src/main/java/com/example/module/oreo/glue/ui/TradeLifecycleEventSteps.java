@@ -62,12 +62,13 @@ public class TradeLifecycleEventSteps {
     // ── Lifecycle event steps ───────────────────────────────────────
 
     /**
-     * Opens the Novation Remaining form from the blotter row action and waits for {@code GET /trades/<id>/target-gain},
-     * which the form sends while it loads; MOCK answers it with setup {@code target-gain-success-mock}.
+     * Opens the Novation Remaining form from the trade detail page's Actions menu and waits for
+     * {@code GET /trades/<id>/target-gain}, which the form sends while it loads; MOCK answers it with setup
+     * {@code target-gain-success-mock}.
      */
     @When("^click novation remaining action using configured risk engine mode for trade stored as '([^']*)'$")
     public void clickNovationRemainingActionUsingConfiguredRiskEngineMode(String ctxKey) {
-        ctx.clickUsingRiskEngineMode("trade_portal.row_action_novationremaining", List.of(
+        ctx.clickUsingRiskEngineMode("trade_detail.novationremaining_btn", List.of(
                 new RiskCall("GET", TradeApiClient.targetGainPath(ctx.get(ctxKey)), "target-gain-success-mock")));
     }
 

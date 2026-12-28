@@ -16,7 +16,7 @@
 
 # The page calls a cancellation Withdrawal. Its form holds only the effective time, which the page fills in.
 @When "^perform cancellation for the trade from trade portal$"
-    When opens lifecycle action 'cancellation' for current trade
+    When opens lifecycle action 'cancellation' for current trade from the portal
     And confirm 'cancellation' event form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
     And component trade change confirmation selects reason option 'DEALER_ERROR'
@@ -24,10 +24,7 @@
     And page trade portal confirms trade change
 
 @When "^perform cancellation for the trade from trade detail page$"
-    When opens trade detail for current trade
-    And page trade detail clicks more actions button
-    And page trade detail clicks cancel button
-    And component dynamic action dialog is visible
+    When opens lifecycle action 'cancellation' for current trade
     And confirm 'cancellation' event form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
     And component trade change confirmation selects reason option 'DEALER_ERROR'

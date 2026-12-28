@@ -3,7 +3,15 @@
 # A maker submits the event; it takes effect once the checker approves it (approves the trade from the trade detail
 # page, trade_detail.snippet), so what the event did is checked on the detail page after the approval.
 
+# From the Actions menu of the trade's detail page.
 @When "^opens lifecycle action '(cancellation|allocation|novation remaining|partial novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' for current trade$"
+    When opens trade detail for current trade
+    And page trade detail clicks more actions button
+    And page trade detail clicks $1 button
+    And component dynamic action dialog is visible
+
+# From the action menu of the trade's row in the portal.
+@When "^opens lifecycle action '(cancellation|partial novation remaining)' for current trade from the portal$"
     When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
     And page trade portal $1 action button is visible
     And page trade portal clicks $1 action for current trade
@@ -12,4 +20,4 @@
 @When "^submits '(novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' lifecycle event and waits for page ready$"
     When confirm '$1' event form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
-    And page trade portal confirms trade change
+    And confirm lifecycle event trade change and wait for page ready

@@ -1,13 +1,11 @@
 # Lifecycle event maker action type: Creation, Amendment, Early Termination, Cancellation, etc
 @When "^perform the Partial Novation Remaining event on the '([^']*)' trade from portal page$"
-    When opens lifecycle action 'partial novation remaining' for current trade
+    When opens lifecycle action 'partial novation remaining' for current trade from the portal
     And fills Partial Novation Remaining event form with required values for '$1' product type
     And confirms Partial Novation Remaining event from the blotter
 
 @When "^perform the Partial Novation Remaining event on the '([^']*)' trade from detail page$"
-    When navigate to trade details for stored trade 'createdTradeId'
-    And page trade detail clicks more actions button
-    And page trade detail clicks partial novation remaining button
+    When opens lifecycle action 'partial novation remaining' for current trade
     And fills Partial Novation Remaining event form with required values for '$1' product type
     And confirms Partial Novation Remaining event from trade details
 

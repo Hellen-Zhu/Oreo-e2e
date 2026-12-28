@@ -10,7 +10,7 @@ Feature: Trade Portfolio Reassignment E2E
     And maker is logged in to the trade portal
     When perform Portfolio Reassignment event on the '<product_type>' trade
     Then the portfolio reassignment is submitted successfully
-    And the trade is pending checker approval
+    And the trade is pending checker approval in trade details
     When maker logs out and checker logs in to the trade portal
     And approves the trade from the trade detail page
     Then the trade is approved successfully

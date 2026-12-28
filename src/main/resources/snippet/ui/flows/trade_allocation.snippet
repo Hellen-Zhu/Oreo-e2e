@@ -12,7 +12,7 @@
     When confirm allocation form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
     And component trade change confirmation types comments from stored variable 'comments'
-    And page trade portal confirms trade change
+    And confirm lifecycle event trade change and wait for page ready
 
 @Then "^the allocation is submitted successfully$"
     Then assert toast notification with type 'success' and message from stored variable 'toastMessage'
