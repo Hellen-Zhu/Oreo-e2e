@@ -14,7 +14,7 @@
 
 # On the trade of the precondition (createdTradeId).
 # Example: maker has invalid data with 'an empty sub-trade list' for the 'Allocation' event
-@When "^(maker|checker|outsider) has (?:valid|invalid|malformed|duplicate) data(?: with '[^']*')? for the '([^']*)' event$"
+@When "^(maker|checker) has (?:valid|invalid|malformed|duplicate) data(?: with '[^']*')? for the '([^']*)' event$"
     Given build json request from current scenario with trade id from stored variable 'createdTradeId' as user '$1'
 
 # On another stored trade, e.g. one a precondition stored under its own name.
