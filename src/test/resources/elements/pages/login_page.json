@@ -1,6 +1,6 @@
 [
   {
-    "name": "login.email",
+    "name": "login.psid",
     "lookupDetails": { "findBy": "testId", "value": "login-email-input" }
   },
   {

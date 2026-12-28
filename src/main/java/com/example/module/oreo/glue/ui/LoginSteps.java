@@ -31,7 +31,7 @@ public class LoginSteps {
     public void signInAs(String role) {
         TestUser user = TestUser.of(role);
         String id = user.id();
-        ctx.innerInput("login.email").fill(id);
+        ctx.innerInput("login.psid").fill(id);
         ctx.innerInput("login.password").fill(user.password());
         ctx.clickAndWaitForResponse("login.submit", TradeApiClient.BLOTTER_TRADES_PATH, "POST");
         ctx.write("Signed in as " + user.role() + " (" + id + ")");
@@ -55,7 +55,7 @@ public class LoginSteps {
         TestUser user = TestUser.of(role);
         Page page = ctx.service().getPage();
         ctx.navigateToPath("/login");
-        ctx.waitForVisible(ctx.service().getLocator("login.email"));
+        ctx.waitForVisible(ctx.service().getLocator("login.psid"));
         Object session = SESSIONS.get(user);
         if (session == null) {
             signInAs(role);

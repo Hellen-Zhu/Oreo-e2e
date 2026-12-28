@@ -17,7 +17,7 @@
 # The logout ends on the login page.
 @When "^page user preference clicks logout button$"
     When click 'user_preference.logout_btn'
-    And assert that 'login.email' is eventually visible
+    And assert that 'login.psid' is eventually visible
 
 @When "^page user preference clicks theme toggle button$"
     When click 'user_preference.theme_toggle_btn'
