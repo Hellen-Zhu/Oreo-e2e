@@ -291,10 +291,11 @@ path taken from a recording (`suggest <event>`).
 
 ### Lifecycle events: the retrieved trade
 
-A lifecycle event's success (`the '<event>' event is executed successfully`) records the trade the event ran on,
-retrieved after it, not the event's response: the response says the request was taken, the trade says what the event
-did. The response is checked lightly (200, `SUCCESS`, a result) and its IDs stored (`eventTradeId`,
-`childTradeId1..n`). The positive row says so with the blocks of `api/common.json`:
+A lifecycle event waits for the checker: its response only says that the request was taken, the trade says what the
+event did once it is approved. So the response is checked lightly (`the '<event>' event is submitted for checker
+approval`: 200, `SUCCESS`, a checker task) and its IDs stored (`createdTaskId`, `childTradeId1..n`), and the recording
+is the trade the event ran on, read after the approval (below). The positive row says so with the blocks of
+`api/common.json`:
 
 ```jsonc
 { "id": "TC-TRADE-ALLOCATION-<product_type>-API-001", "use": ["live-trade-parts", "retrieved-trade"] }
@@ -310,7 +311,7 @@ request.
 An approval's success (`the trade is booked downstream and becomes '<status>' with all its details`) records the
 same way: the approval is answered at once (200, checked), the trade is found once the downstream booking is back,
 read until it has the status, and that read is the recording, with the same blocks in its row
-(`api/trade_creation_approval.json`).
+(`api/trade_creation_approval.json`). A rejection's case checks the trade's status only (`@expected#none`).
 
 ## Base and patch
 

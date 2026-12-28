@@ -42,8 +42,8 @@ public final class TradeApiClient {
     /** An amendment's response names its checker task only in its message: "... TaskId: <id>". */
     private static final Pattern TASK_ID_IN_MSG = Pattern.compile("TaskId:\\s*(\\S+)");
     /** {@link #TRADE_STATUS} of a trade whose creation was approved, as the API snippets assert it. */
-    private static final String LIVE = "Live";
-    /** {@link #TRADE_STATUS} of a trade whose cancellation was approved, as the API snippets assert it. */
+    public static final String LIVE = "Live";
+    /** {@link #TRADE_STATUS} of a trade an approved event closed (cancellation, allocation, ...). */
     public static final String DEAD = "Dead";
     /** {@link #TRADE_STATUS} of a submitted trade waiting for its checker, as trade_creation asserts it. */
     private static final String PENDING_APPROVAL = "Pending Approval Draft";
@@ -95,7 +95,7 @@ public final class TradeApiClient {
 
     /**
      * One result of a lifecycle event, in the response's order: the trade it ran on ({@code tradeId}), the checker
-     * task it created ({@code checkerTaskId}, blank when it executed at once) and the trades it created
+     * task it created ({@code checkerTaskId}, blank when it needs no approval) and the trades it created
      * ({@code childTradeIds}: allocation, novation; empty when none).
      */
     public record EventResult(String tradeId, String checkerTaskId, List<String> childTradeIds) {}

@@ -5,12 +5,16 @@ Feature: Trade Allocation E2E
   So that the notional is distributed across sub-trades and submitted for Checker approval
 
   @ADO#positive @ADO#smoke @capability#allocation
-  Scenario Outline: [TC-TRADE-ALLOCATION-<product_type>-UI-001] Live <product_type> trade splits into two equal sub-trades after 50/50 allocation
+  Scenario Outline: [TC-TRADE-ALLOCATION-<product_type>-UI-001] <product_type> trade split into two equal sub-trades in the portal is Dead once the checker approves it
     Given a Live '<product_type>' trade exists in the blotter
     And maker is logged in to the trade portal
     When perform equal allocation for the trade
-    Then the allocation is completed successfully
-    And the trade is allocated to Dead in the trade details
+    Then the allocation is submitted successfully
+    And the trade is pending checker approval
+    When maker logs out and checker logs in to the trade portal
+    And approves the trade from the trade detail page
+    Then the trade is approved successfully
+    And the trade is closed as Dead in trade details
 
     Examples:
       | product_type    |
@@ -35,9 +39,9 @@ Feature: Trade Allocation E2E
       | FX_PSCRIPT_VBD  |
 
   @ADO#positive @ADO#regression
-  Scenario: [TC-TRADE-ALLOCATION-UI-002] Live trade splits into four sub-trades after 30/30/30/10 allocation successfully
+  Scenario: [TC-TRADE-ALLOCATION-UI-002] Live trade split into four sub-trades with a 30/30/30/10 allocation is pending checker approval
     Given a Live 'FX_TRF' trade exists in the blotter
     And maker is logged in to the trade portal
     When perform unequal allocation for the trade
-    Then the allocation is completed successfully
-    And the trade is allocated to Dead in the trade details
+    Then the allocation is submitted successfully
+    And the trade is pending checker approval

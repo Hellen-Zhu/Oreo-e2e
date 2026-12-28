@@ -1,4 +1,4 @@
-# Checker tasks: what a maker's trade creation, amendment or lifecycle event (Cancellation) leaves for a checker,
+# Checker tasks: what a maker's trade creation, amendment or lifecycle event (every one) leaves for a checker,
 # approved or rejected through /checker/tasks. The task kind and the word approval / rejection / self-approval are for
 # the reader; the stored task ID picks the task, the call step picks approve or reject. A new kind of task adds its
 # name to the alternations below, not a step.
@@ -7,6 +7,12 @@
 
 @When "^checker (approve|reject)s the pending task$"
     Given checker $1 a trade by stored taskId 'createdTaskId'
+
+# An earlier event of the case, over before the one under test: the approval is processed downstream, so the trade is
+# read until it has the status.
+@Given "^checker approves the pending task and the trade becomes '([^']*)'$"
+    Given checker approves the pending task
+    And maker reads the trade for stored variable 'createdTradeId' until it is '$1'
 
 @Given "^checker (approve|reject) a trade by stored taskId '([^']*)'$"
     Given build json request with path parameter 'taskId' from stored variable '$2' as user 'checker'

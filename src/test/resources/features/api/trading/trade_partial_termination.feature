@@ -9,7 +9,9 @@ Feature: Trade Partial Termination API
     Given a live '<product_type>' trade is created via api
     When maker has valid data for the 'PartialTermination' event
     And performs the 'PartialTermination' event via api
-    Then the 'PartialTermination' event is executed successfully
+    Then the 'PartialTermination' event is submitted for checker approval
+    When checker approves the pending task
+    Then the trade is booked downstream and becomes 'Live' with all its details
     When maker retrieves the trade
     And the trade notional is reduced by the terminated amount
 

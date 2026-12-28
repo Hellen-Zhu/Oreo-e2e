@@ -9,5 +9,5 @@
     And component dynamic action selects counterparty from stored variable 'counterpartyName'
     And submits 'step out partial' lifecycle event and waits for page ready
 
-@Then "^the step out partial is completed successfully$"
+@Then "^the step out partial is submitted successfully$"
     Then assert toast notification with type 'success' and message 'StepOutPartial completed successfully'

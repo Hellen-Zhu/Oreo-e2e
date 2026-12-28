@@ -9,7 +9,9 @@ Feature: Trade Allocation Event API
     Given a live '<product_type>' trade is created via api
     When maker has valid data with 'a 2-way equal split' for the 'Allocation' event
     And performs the 'Allocation' event via api
-    Then the 'Allocation' event is executed successfully
+    Then the 'Allocation' event is submitted for checker approval
+    When checker approves the pending task
+    Then the trade is booked downstream and becomes 'Dead' with all its details
     And the allocated trades carry the requested notional amounts
 
     Examples:
@@ -39,7 +41,9 @@ Feature: Trade Allocation Event API
     Given a live '<product_type>' trade is created via api
     When maker has valid data with 'a 3-way unequal split' for the 'Allocation' event
     And performs the 'Allocation' event via api
-    Then the 'Allocation' event is executed successfully
+    Then the 'Allocation' event is submitted for checker approval
+    When checker approves the pending task
+    Then the trade is booked downstream and becomes 'Dead' with all its details
     And the allocated trades carry the requested notional amounts
 
     Examples:
@@ -104,3 +108,13 @@ Feature: Trade Allocation Event API
     When maker has invalid data with 'mismatched sub-trade array lengths' for the 'Allocation' event
     And performs the 'Allocation' event via api
     Then the 'Allocation' event is rejected with a validation error
+
+  @ADO#positive @ADO#regression @expected#none
+  Scenario: [TC-TRADE-ALLOCATION-API-009] FX_TRF trade is Rejected when the checker rejects its allocation
+    Given a live 'FX_TRF' trade is created via api
+    When maker has valid data for the 'Allocation' event
+    And performs the 'Allocation' event via api
+    Then the 'Allocation' event is submitted for checker approval
+    When checker rejects the pending task
+    And maker retrieves the trade
+    Then the trade basic status is 'Rejected'

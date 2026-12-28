@@ -1,12 +1,10 @@
 package com.example.module.oreo.glue.api;
 
-import com.example.module.oreo.config.TestUser;
 import com.example.module.oreo.testdata.CaseId;
 import com.example.module.oreo.testdata.ExpectedResponses;
 import com.example.module.oreo.testdata.Json;
 import com.example.module.oreo.testdata.ResponseMasker;
 import com.example.module.oreo.testdata.TestData;
-import com.example.module.oreo.utils.RestApiUtil;
 import com.example.module.oreo.utils.TradeApiClient;
 import com.fasterxml.jackson.databind.JsonNode;
 import cucumber.api.Scenario;
@@ -139,30 +137,36 @@ public class ApiResponseAssertionSteps {
     // ── Lifecycle event outcome ──────────────────────────────────────────
 
     /**
-     * The response of {@code POST /trades/trigger-event}: 200, {@code status} SUCCESS and at least one result. Stores
-     * the trade the event ran on as {@code eventTradeId} and the trades it created as {@code childTradeId1..n}, with
-     * their number as {@code childTradeCount}, for the retrieval that is the case's evidence.
+     * The maker's event {@code event} waits for the checker: the response of {@code POST /trades/trigger-event} is
+     * 200, its {@code status} SUCCESS, and its first result names a checker task. Stores the task as
+     * {@code createdTaskId}, for the checker's decision, and the trades the event creates as
+     * {@code childTradeId1..n}, with their number as {@code childTradeCount}, for the evidence after it.
      */
-    @Then("^the lifecycle event response lists its trades$")
-    public void lifecycleEventResponseListsItsTrades() {
+    @Then("^the '([^']*)' event is submitted for checker approval$")
+    public void eventIsSubmittedForCheckerApproval(String event) {
         JsonNode response = Json.parse(ctx.helper().response().statusCode(200).extract().asString());
         if (!"SUCCESS".equals(response.path("status").asText())) {
-            throw new AssertionError("[ApiResponseAssertionSteps] the event response is not SUCCESS: " + response);
+            throw new AssertionError("[ApiResponseAssertionSteps] the " + event + " event is not SUCCESS: " + response);
         }
-        TradeApiClient.EventResult result = TradeApiClient.eventResults(response, "the event response").get(0);
-        ctx.set("eventTradeId", result.tradeId());
+        TradeApiClient.EventResult result = TradeApiClient.eventResults(response, "the " + event + " event").get(0);
+        if (result.checkerTaskId().isBlank()) {
+            throw new AssertionError("[ApiResponseAssertionSteps] the " + event + " event has no checker task: "
+                    + response);
+        }
+        ctx.set("createdTaskId", result.checkerTaskId());
         List<String> children = result.childTradeIds();
         ctx.set("childTradeCount", String.valueOf(children.size()));
         for (int i = 0; i < children.size(); i++) {
             ctx.set("childTradeId" + (i + 1), children.get(i));
         }
-        ctx.write("[event] eventTradeId = " + result.tradeId() + ", childTradeIds = " + children);
+        ctx.write("[event] createdTaskId = " + result.checkerTaskId() + ", childTradeIds = " + children);
     }
 
     /**
-     * Retrieves every trade the event created ({@code childTradeId1..n}) as the maker and compares the values at
-     * {@code responsePath} with the JSON array of the case request's {@code data} entry {@code dataKey}, in any order
-     * (the response does not say which created trade is which entry); numbers compare by value.
+     * Reads every trade the event created ({@code childTradeId1..n}) as the maker until it is Live, as it is once the
+     * event is approved and booked downstream, and compares the values at {@code responsePath} with the JSON array of
+     * the case request's {@code data} entry {@code dataKey}, in any order (the response does not say which created
+     * trade is which entry); numbers compare by value.
      */
     @Then("^the new trades of the event have '([^']*)' as in the request's '([^']*)'$")
     public void newTradesOfTheEventHaveValuesFromRequest(String responsePath, String dataKey) {
@@ -171,7 +175,8 @@ public class ApiResponseAssertionSteps {
         List<JsonNode> actualNodes = new ArrayList<>();
         for (int i = 1; i <= count; i++) {
             String tradeId = ctx.get("childTradeId" + i);
-            JsonNode trade = RestApiUtil.get(ctx.helper(), TradeApiClient.tradePath(tradeId), TestUser.MAKER);
+            TradeApiClient.waitForStatus(ctx.helper(), tradeId, TradeApiClient.LIVE, "the event's new trade " + i);
+            JsonNode trade = Json.parse(ctx.helper().response().extract().asString());
             JsonNode value = trade.at("/" + responsePath.replace('.', '/'));
             if (value.isMissingNode()) {
                 throw new AssertionError("[ApiResponseAssertionSteps] new trade " + tradeId + " has no "

@@ -1,4 +1,4 @@
-# request.newNotional is a share of the trade's notional ("50%") or an amount; the trade shows it afterwards.
+# request.newNotional is a share of the trade's notional ("50%") or an amount; the trade shows it once approved.
 @When "^perform Partial Termination event on the '([^']*)' trade$"
     When opens lifecycle action 'partial termination' for current trade
     And the share 'newNotional' of the notional of trade 'createdTradeId' is stored as 'newNotionalAmount'
@@ -7,9 +7,8 @@
     And submits 'partial termination' lifecycle event and waits for page ready
 
 @Then "^the trade notional reflects the partial termination reduction in trade detail page$"
-    When opens trade detail for current trade
     Then page trade detail basic info notional amount field shows value from stored variable 'newNotionalAmount.display'
     And page trade detail status badge shows 'LIVE'
 
-@Then "^the partial termination is completed successfully$"
+@Then "^the partial termination is submitted successfully$"
     Then assert toast notification with type 'success' and message '${json-unit.regex}Trade .* updated with new notional .*'

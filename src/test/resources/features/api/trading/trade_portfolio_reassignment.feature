@@ -9,7 +9,9 @@ Feature: Trade Portfolio Reassignment Event API
     Given a live '<product_type>' trade is created via api
     When maker has valid data for the 'PortfolioReassignment' event
     And performs the 'PortfolioReassignment' event via api
-    Then the 'PortfolioReassignment' event is executed successfully
+    Then the 'PortfolioReassignment' event is submitted for checker approval
+    When checker approves the pending task
+    Then the trade is booked downstream and becomes 'Live' with all its details
 
     Examples:
       | product_type    |

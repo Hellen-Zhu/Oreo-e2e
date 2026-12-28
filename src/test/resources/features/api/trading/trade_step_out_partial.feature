@@ -9,7 +9,9 @@ Feature: Trade Step Out Partial API
     Given a live '<product_type>' trade is created via api
     When maker has valid data for the 'StepOutPartial' event
     And performs the 'StepOutPartial' event via api
-    Then the 'StepOutPartial' event is executed successfully
+    Then the 'StepOutPartial' event is submitted for checker approval
+    When checker approves the pending task
+    Then the trade is booked downstream and becomes 'Live' with all its details
     And the original '<product_type>' trade remains Live as Novated after StepOutPartial
 
     Examples:

@@ -9,7 +9,9 @@ Feature: Trade PartialNovationRemaining API
     Given a live '<product_type>' trade is created via api
     When maker has valid data for the 'PartialNovationRemaining' event
     And performs the 'PartialNovationRemaining' event via api
-    Then the 'PartialNovationRemaining' event is executed successfully
+    Then the 'PartialNovationRemaining' event is submitted for checker approval
+    When checker approves the pending task
+    Then the trade is booked downstream and becomes 'Live' with all its details
     And new trade is created with the correct notional successfully
     And original trade is partially novated successfully
 

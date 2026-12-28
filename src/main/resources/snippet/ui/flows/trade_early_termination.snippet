@@ -5,5 +5,5 @@
     And component dynamic action types currency from stored variable 'earlyTermination.ccy'
     And submits 'early termination' lifecycle event and waits for page ready
 
-@Then "^the early termination is completed successfully$"
+@Then "^the early termination is submitted successfully$"
     Then assert toast notification with type 'success' and message 'EarlyTermination completed successfully'

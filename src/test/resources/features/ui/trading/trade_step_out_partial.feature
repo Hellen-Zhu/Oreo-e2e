@@ -5,12 +5,16 @@ Feature: Trade Step Out Partial E2E
   So that I can confirm the trade has been partially stepped out in the system
 
   @ADO#positive @ADO#smoke @capability#stepOutPartial
-  Scenario Outline: [TC-TRADE-STEP-OUT-PARTIAL-<product_type>-UI-001] should able to perform Step Out Partial event for <product_type> trade successfully
+  Scenario Outline: [TC-TRADE-STEP-OUT-PARTIAL-<product_type>-UI-001] <product_type> trade stepped out in part in the portal remains Live once the checker approves it
     Given a Live '<product_type>' trade exists in the blotter
     And maker is logged in to the trade portal
     When perform the Step Out Partial event on the '<product_type>' trade
-    Then the step out partial is completed successfully
-    And the trade remains Live
+    Then the step out partial is submitted successfully
+    And the trade is pending checker approval
+    When maker logs out and checker logs in to the trade portal
+    And approves the trade from the trade detail page
+    Then the trade is approved successfully
+    And the trade remains Live in trade details
 
     Examples:
       | product_type    |

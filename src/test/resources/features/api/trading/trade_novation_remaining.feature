@@ -9,7 +9,9 @@ Feature: Trade NovationRemaining API
     Given a live '<product_type>' trade is created via api
     When maker has valid data for the 'NovationRemaining' event
     And performs the 'NovationRemaining' event via api
-    Then the 'NovationRemaining' event is executed successfully
+    Then the 'NovationRemaining' event is submitted for checker approval
+    When checker approves the pending task
+    Then the trade is booked downstream and becomes 'Dead' with all its details
 
     Examples:
       | product_type    |

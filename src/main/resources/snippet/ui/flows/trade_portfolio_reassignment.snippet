@@ -4,11 +4,10 @@
     And submits 'portfolio reassignment' lifecycle event and waits for page ready
 
 @Then "^the trade details show the updated portfolio assignment$"
-    When opens trade detail for current trade
     Then the trade remains Live in trade details
     And page trade detail portfolio combobox contains from stored variable 'expectedPortfolio'
 
-@Then "^the portfolio reassignment is completed successfully$"
+@Then "^the portfolio reassignment is submitted successfully$"
     Then assert toast notification with type 'success' and message 'PortfolioReassignment completed successfully'
 
 @Then "^the trade details reflect the td_bf value calculated from the configured PortfolioReassignment formula$"

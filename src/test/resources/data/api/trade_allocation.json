@@ -1,5 +1,5 @@
 {
-  "_comment": "features/api/trading/trade_allocation.feature. Body of POST /trades/trigger-event; the step replaces tradeIds with the created trade. A success records the allocated trade retrieved after the event (retrieved-trade); a rejection the event's response. API-001 and API-002 give the amounts as shares of the trade's notional ([60%, 30%, 10%]): the step reads the notional and sends the amounts, each rounded to the cent and the last one the rest, so no product needs data of its own. The defaults and the rejections give amounts for an FX_TRF trade (notional 70000).",
+  "_comment": "features/api/trading/trade_allocation.feature. Body of POST /trades/trigger-event; the step replaces tradeIds with the created trade. A success records the allocated trade once the checker approved the event (retrieved-trade); a refused request the event's response. API-009 (the checker rejects) sends the defaults and records nothing. API-001 and API-002 give the amounts as shares of the trade's notional ([60%, 30%, 10%]): the step reads the notional and sends the amounts, each rounded to the cent and the last one the rest, so no product needs data of its own. The defaults and the rejections give amounts for an FX_TRF trade (notional 70000).",
   "defaults": {
     "expectedBase": "TC-TRADE-ALLOCATION-<product_type>-API-001",
     "request": {
@@ -17,7 +17,7 @@
   "cases": [
     {
       "id": "TC-TRADE-ALLOCATION-<product_type>-API-001",
-      "_comment": "2-way equal split of the trade's notional, whatever the product: 200 ALL_EXECUTED, two child trades; the recording is the allocated trade",
+      "_comment": "2-way equal split of the trade's notional, whatever the product: two child trades; the recording is the allocated trade, approved",
       "use": ["live-trade-parts", "retrieved-trade"],
       "request": {
         "data": [
@@ -29,7 +29,7 @@
     },
     {
       "id": "TC-TRADE-ALLOCATION-<product_type>-API-002",
-      "_comment": "3-way unequal split of the trade's notional, whatever the product: 200 ALL_EXECUTED, three child trades; the recording is the allocated trade",
+      "_comment": "3-way unequal split of the trade's notional, whatever the product: three child trades; the recording is the allocated trade, approved",
       "use": ["live-trade-parts", "retrieved-trade"],
       "request": {
         "data": [
@@ -82,7 +82,7 @@
     },
     {
       "id": "TC-TRADE-ALLOCATION-API-006",
-      "_comment": "The defaults again, on a trade that setup allocation-create allocated: 400",
+      "_comment": "The defaults again, on a trade that setup allocation-create allocated, approved: 400",
       "request": { "comments": "Attempting to re-allocate an already-Allocated trade" },
       "dynamicFields": null
     },

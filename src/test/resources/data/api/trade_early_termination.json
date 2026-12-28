@@ -1,5 +1,5 @@
 {
-  "_comment": "features/api/trading/trade_early_termination.feature. Body of POST /trades/trigger-event; the step replaces tradeIds with the created trade. A success records the trade retrieved after the event (retrieved-trade); a rejection the event's response. No expectedBase: the responses share nothing.",
+  "_comment": "features/api/trading/trade_early_termination.feature. Body of POST /trades/trigger-event; the step replaces tradeIds with the created trade. A success records the trade once the checker approved the event (retrieved-trade); a refused request the event's response. API-004 (the checker rejects) sends the defaults and records nothing. No expectedBase: the responses share nothing.",
   "defaults": {
     "request": {
       "eventType": "EarlyTermination",
@@ -17,7 +17,7 @@
   "cases": [
     {
       "id": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-001",
-      "_comment": "Positive: 200 ALL_EXECUTED; the recording is the terminated trade, retrieved after the event",
+      "_comment": "Positive: the recording is the terminated trade, retrieved once the checker approved the event",
       "use": ["live-trade-parts", "retrieved-trade"]
     },
     {
@@ -27,7 +27,7 @@
     },
     {
       "id": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-003",
-      "_comment": "Duplicate: the defaults sent twice; the second is rejected, the trade being Dead: 400",
+      "_comment": "Duplicate: the defaults sent twice, the first one approved; the second is rejected, the trade being Dead: 400",
       "dynamicFields": { "msg": "regex:.*status 'Dead' does not permit 'EarlyTermination'.*" }
     }
   ]

@@ -9,7 +9,9 @@ Feature: Trade Cancellation API
     Given a live '<product_type>' trade is created via api
     When maker has valid data for the 'Cancellation' event
     And performs the 'Cancellation' event via api
-    Then the 'Cancellation' event is executed successfully
+    Then the 'Cancellation' event is submitted for checker approval
+    When maker retrieves the trade
+    Then the 'trade details' are retrieved successfully
 
     Examples:
       | product_type    |

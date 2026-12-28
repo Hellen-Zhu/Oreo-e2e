@@ -5,11 +5,15 @@ Feature: Trade Partial Termination E2E
   So that I can confirm the trade reflects the correct remaining position
 
   @ADO#positive @ADO#smoke @capability#partialTermination
-  Scenario Outline: [TC-TRADE-PARTIAL-TERMINATION-<product_type>-UI-001] Should able to perform PartialTermination for a live <product_type> trade successfully
+  Scenario Outline: [TC-TRADE-PARTIAL-TERMINATION-<product_type>-UI-001] <product_type> trade partially terminated in the portal is Live with the reduced notional once the checker approves it
     Given a Live '<product_type>' trade exists in the blotter
     And maker is logged in to the trade portal
     When perform Partial Termination event on the '<product_type>' trade
-    Then the partial termination is completed successfully
+    Then the partial termination is submitted successfully
+    And the trade is pending checker approval
+    When maker logs out and checker logs in to the trade portal
+    And approves the trade from the trade detail page
+    Then the trade is approved successfully
     And the trade notional reflects the partial termination reduction in trade detail page
 
     Examples:

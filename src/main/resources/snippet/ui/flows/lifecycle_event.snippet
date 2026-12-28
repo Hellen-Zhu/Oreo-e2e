@@ -1,5 +1,8 @@
 # ── FLOW: LIFECYCLE EVENT (COMMON) ──────────────────────────────────
 
+# A maker submits the event; it takes effect once the checker approves it (approves the trade from the trade detail
+# page, trade_detail.snippet), so what the event did is checked on the detail page after the approval.
+
 @When "^opens lifecycle action '(allocation|novation remaining|partial novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' for current trade$"
     When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
     And page trade portal $1 action button is visible
@@ -17,12 +20,7 @@
     And page trade portal confirms trade change and captures response as 'lifecycleEventResponse'
     And store e2e response field 'data.results[0].childTradeIds[0]' from stored variable 'lifecycleEventResponse' as 'newTradeId'
 
-@Then "^the trade remains Live$"
-    Then the trade has status 'LIVE'
-
-@Then "^the original trade is closed as Dead$"
-    Then the trade has status 'DEAD'
-
-@Then "^the original trade is closed as Dead and the new trade is Live$"
-    Then page trade portal search shows trade stored as 'newTradeId' with status 'LIVE'
-    And the original trade is closed as Dead
+@Then "^the original trade is closed as Dead and the new trade is Live in trade details$"
+    Then the trade is closed as Dead in trade details
+    When page trade detail reopens trade stored as 'newTradeId'
+    Then page trade detail status badge shows 'LIVE'

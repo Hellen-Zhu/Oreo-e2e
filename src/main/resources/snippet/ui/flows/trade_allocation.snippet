@@ -15,9 +15,5 @@
     And page trade portal confirms trade change and captures response as 'allocationResponse'
     And store e2e response list 'data.results[0].childTradeIds' from stored variable 'allocationResponse' as numbered 'allocatedTradeId'
 
-@Then "^the allocation is completed successfully$"
+@Then "^the allocation is submitted successfully$"
     Then assert toast notification with type 'success' and message from stored variable 'toastMessage'
-
-@Then "^the trade is allocated to Dead in the trade details$"
-    When navigate to trade details for stored trade 'createdTradeId'
-    Then page trade detail status badge shows 'DEAD'

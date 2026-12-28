@@ -4,5 +4,5 @@
     And component dynamic action selects counterparty from stored variable 'newCptyName'
     And submits 'novation remaining' lifecycle event and stores the new trade id
 
-@Then "^the novation remaining is completed successfully$"
+@Then "^the novation remaining is submitted successfully$"
     Then assert toast notification with type 'success' and title as '${json-unit.regex}Novation completed. Original trade .* terminated.'

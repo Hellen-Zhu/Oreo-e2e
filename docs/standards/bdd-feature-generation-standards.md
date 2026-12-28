@@ -29,8 +29,10 @@ These decide *how many* scenarios there are and *what each one proves*.
    business object through each actor's action, each with its outcome (`When` ... `Then`, the next actor's login
    starting the next `When`), to the state the business relies on, in 8 steps at most, 9 when it starts from a
    provisioned trade. They are the UI-001 of `trade_creation` (the maker books, the checker approves, the trade is
-   Live), `trade_amendment` (... is Live with the amended value) and `trade_cancellation` (... is Dead). Where a journey
-   covers an action for every product, the action's own UI feature checks it with one representative product.
+   Live), `trade_amendment` (... is Live with the amended value), `trade_cancellation` (... is Dead) and every other
+   lifecycle event (... is Dead, or Live with what the event changed). Where a journey covers an action for every
+   product, the action's own UI feature checks it with one representative product; a variant of the action (another
+   split, another page to start from) ends once the trade is pending checker approval.
 2. **Group test points that share a flow.** Two or more TPs with the same `Given`, the same `When` and the same polarity
    become one scenario with several `Then`, unless they need different data, the result would exceed 8 steps, or their
    evidence types cannot be observed together. Every TP lands in exactly one scenario.
@@ -67,8 +69,9 @@ upper-cased with `_` → `-`, the case-ID prefix (`trade_creation` → `TRADE-CR
   drop product names and generic verbs (`manage`, `handle`, `process`, `validate`, `execute`).
 - **Established stems win.** Reuse the existing name when one exists, even if it breaks the rule above:
   `trade_step_out_full`, `trade_step_out_partial`, `reason_management`, `product_ids_management`,
-  `refdata_sync_management`. Checker decisions have one feature per event, in both layers: `trade_creation_approval`,
-  `trade_amendment_approval`, `trade_cancellation_approval` (`trade_<event>_approval`).
+  `refdata_sync_management`. The checker's decision on a new trade, an amendment and a cancellation has its own
+  feature, in both layers: `trade_creation_approval`, `trade_amendment_approval`, `trade_cancellation_approval`. On any
+  other lifecycle event it stays in the event's own feature: every event is approved and rejected the same way.
 - Never derive the name from a story ID, module, Java class, endpoint or TP number. If the business identity is still
   unclear, report it.
 
@@ -197,14 +200,21 @@ Feature files are business specifications: a reviewer who does not read Java mus
   (`api/trade_lifecycle_event.snippet`): the data, `maker has valid data for the 'EarlyTermination' event` (also
   `invalid`, `malformed`, `duplicate`, an optional `with '<what>'`, `... on the trade stored as '<key>'`,
   `maker has data for the '<event>' event on a trade that does not exist`); the call,
-  `performs the 'EarlyTermination' event via api`; the outcome, `the 'EarlyTermination' event is executed successfully`,
-  `... is rejected with a validation error`, `... with permission denied`, `... as not found`, `... with a conflict`. Data
-  and call stay two steps, as in every API feature: the data step is where two scenarios of a feature differ. The word
+  `performs the 'EarlyTermination' event via api`; the outcome, `the 'EarlyTermination' event is submitted for checker
+  approval`, `... is rejected with a validation error`, `... with permission denied`, `... as not found`,
+  `... with a conflict`. Data and call stay two steps, as in every API feature: the data step is where two scenarios of
+  a feature differ. The word
   before `data` says what the case row holds: `valid`, `invalid` or `malformed` (the input causes the failure),
   `duplicate` (the same event again); when two scenarios would still read the same, `with '<what>'` sets them apart
   (`invalid data with 'an empty sub-trade list'`). A forbidden state, a role or a duplicate comes from a precondition
-  (`a dead ...`, an earlier `has valid data` + `performs`), and the data is then `valid`. A lifecycle event's success
-  is recorded as the trade retrieved after it, so `is executed successfully` already proves the trade's new terms.
+  (`a dead ...`, an earlier `has valid data` + `performs`), and the data is then `valid`.
+- Every lifecycle event waits for the checker, so its success goes on after `is submitted for checker approval`:
+  `checker approves the pending task`, then `the trade is booked downstream and becomes 'Dead' with all its details`
+  (`Live` for an event that keeps the trade). The recording is the trade then, so this already proves its new terms.
+  An event that only prepares the one under test: `checker approves the pending task and the trade becomes 'Dead'`.
+  A rejection needs no case per event, one that creates new trades (Allocation) and one that does not
+  (EarlyTermination) stand for them all, with `FX_TRF`: `checker rejects the pending task`, `maker retrieves the
+  trade`, `the trade basic status is 'Rejected'`, tagged `@expected#none`.
 - Checker tasks (`/checker/tasks`) use `api/trade_approval_rejection.snippet`, the task kind named in the step:
   `checker has valid data for cancellation approval` (`trade creation`, `amendment`; `rejection`; a maker approving
   their own task: `maker has valid data for ... self-approval`), then `performs the approval for the request`
@@ -241,10 +251,10 @@ Feature files are business specifications: a reviewer who does not read Java mus
   the scenario calls directly, listed in the `ui` step index with the flows.
 - One step = one user intent or one business-visible assertion: `creates a new '<product_type>' trade`,
   `the trade is Live`.
-- Outcome wording: `completed successfully` (lifecycle event), `approved successfully` / `rejected successfully`
-  (checker decision; every rejection leaves the trade `Rejected`: a new trade, an amendment, a cancellation, any other
-  event), `submitted successfully` (into pending approval only), `request is rejected with an error` (negative
-  execution).
+- Outcome wording: `submitted successfully` (into pending approval only: an amendment, a lifecycle event), then `the
+  trade is pending checker approval`; `approved successfully` / `rejected successfully` (checker decision; every
+  rejection leaves the trade `Rejected`: a new trade, an amendment, a cancellation, any other event); `request is
+  rejected with an error` (negative execution).
 
 ### 6.3 Where the detail goes
 

@@ -5,12 +5,16 @@ Feature: Trade Step Out Full E2E
   So that I can confirm the trade has been fully stepped out in the system
 
   @ADO#positive @ADO#smoke @capability#stepOutFull
-  Scenario Outline: [TC-TRADE-STEP-OUT-FULL-<product_type>-UI-001] should able to perform Step Out Full event for <product_type> trade successfully
+  Scenario Outline: [TC-TRADE-STEP-OUT-FULL-<product_type>-UI-001] <product_type> trade stepped out in full in the portal is Dead once the checker approves it
     Given a Live '<product_type>' trade exists in the blotter
     And maker is logged in to the trade portal
     When perform the Step Out Full event on the '<product_type>' trade
-    Then the step out full is completed successfully
-    And the original trade is closed as Dead
+    Then the step out full is submitted successfully
+    And the trade is pending checker approval
+    When maker logs out and checker logs in to the trade portal
+    And approves the trade from the trade detail page
+    Then the trade is approved successfully
+    And the trade is closed as Dead in trade details
 
     Examples:
       | product_type    |

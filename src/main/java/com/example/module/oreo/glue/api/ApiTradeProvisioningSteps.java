@@ -8,8 +8,6 @@ import cucumber.api.Scenario;
 import cucumber.api.java.Before;
 import cucumber.api.java.en.Given;
 
-import java.util.List;
-
 /**
  * The trade preconditions of API scenarios, provisioned through {@link TradeApiClient}'s {@code provision...} methods
  * (which the UI provisioning steps share) and stored for the steps that follow: the trade as {@code createdTradeId},
@@ -84,15 +82,16 @@ public class ApiTradeProvisioningSteps {
                 TradeApiClient.provisionPendingAmendment(ctx.helper(), live.tradeId(), "trade-amendment"));
     }
 
-    /** A live FX_TRF trade allocated by setup allocation-create; the allocated trade is {@code allocatedParentTradeId}. */
+    /**
+     * A live FX_TRF trade allocated by setup allocation-create, the allocation approved: Dead. The allocated trade is
+     * {@code allocatedParentTradeId}.
+     */
     @Given("^a trade is allocated with 2-way equal split via api$")
     public void allocatedTrade() throws Exception {
         CreatedTrade live = live("FX_TRF", "createdTradeId", "createdTaskId");
-        TradeApiClient.EventResult result = TradeApiClient.triggerEvent(ctx.helper(),
-                List.of(live.tradeId()), TestUser.MAKER, "allocation-create").get(0);
-        ctx.set("allocatedParentTradeId", result.tradeId());
-        ctx.write(String.format("[provisioned] allocatedParentTradeId = %s, children = %s", result.tradeId(),
-                result.childTradeIds()));
+        CreatedTrade allocated = store("allocatedParentTradeId", "createdTaskId",
+                TradeApiClient.provisionPendingEvent(ctx.helper(), live.tradeId(), "allocation-create"));
+        TradeApiClient.approveUntilStatus(ctx.helper(), allocated, TradeApiClient.DEAD, "allocation-create");
     }
 
     private CreatedTrade live(String product, String tradeKey, String taskKey) throws Exception {

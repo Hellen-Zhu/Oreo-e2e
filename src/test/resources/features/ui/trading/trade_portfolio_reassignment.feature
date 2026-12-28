@@ -5,12 +5,15 @@ Feature: Trade Portfolio Reassignment E2E
   So that portfolio changes for CorrOption trades are accurately reflected in the UI
 
   @ADO#positive @ADO#smoke @capability#portfolioReassignment
-  Scenario Outline: [TC-TRADE-PORTFOLIO-REASSIGNMENT-<product_type>-UI-001] Updated portfolio is displayed for <product_type> trade after maker triggers PortfolioReassignment
+  Scenario Outline: [TC-TRADE-PORTFOLIO-REASSIGNMENT-<product_type>-UI-001] <product_type> trade reassigned in the portal is Live in the new portfolio once the checker approves it
     Given a Live '<product_type>' trade exists in the blotter
     And maker is logged in to the trade portal
     When perform Portfolio Reassignment event on the '<product_type>' trade
-    Then the portfolio reassignment is completed successfully
-    And the trade remains Live
+    Then the portfolio reassignment is submitted successfully
+    And the trade is pending checker approval
+    When maker logs out and checker logs in to the trade portal
+    And approves the trade from the trade detail page
+    Then the trade is approved successfully
     And the trade details show the updated portfolio assignment
 
     Examples:

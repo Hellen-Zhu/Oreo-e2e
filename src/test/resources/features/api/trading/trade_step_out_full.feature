@@ -9,7 +9,9 @@ Feature: Trade Step Out Full API
     Given a live '<product_type>' trade is created via api
     When maker has valid data for the 'StepOutFull' event
     And performs the 'StepOutFull' event via api
-    Then the 'StepOutFull' event is executed successfully
+    Then the 'StepOutFull' event is submitted for checker approval
+    When checker approves the pending task
+    Then the trade is booked downstream and becomes 'Dead' with all its details
     And the original trade is closed as Novated after StepOutFull
 
     Examples:
