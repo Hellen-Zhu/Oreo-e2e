@@ -89,8 +89,8 @@ public class PlaywrightTradeProvisioningSteps {
     }
 
     /** A live trade whose cancellation the checker rejected. */
-    @Given("^a Draft '([^']*)' trade exists in the blotter$")
-    public void provisionRejectedDraftTrade(String product) throws Exception {
+    @Given("^a Rejected '([^']*)' trade exists in the blotter$")
+    public void provisionRejectedTrade(String product) throws Exception {
         CreatedTrade trade = provisionPendingCancellation(product, "createdTradeId", "createdTaskId");
         TradeApiClient.rejectTask(helper, trade.taskId(), TestUser.CHECKER);
     }
