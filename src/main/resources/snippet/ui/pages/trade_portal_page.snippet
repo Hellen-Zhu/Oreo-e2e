@@ -22,9 +22,6 @@
 @When "^page trade portal confirms trade change$"
     When confirm lifecycle event trade change and wait for page ready
 
-@When "^page trade portal confirms trade change and captures response as '([^']*)'$"
-    When confirm lifecycle event trade change and capture response as '$1'
-
 @When "^page trade portal navigates to Trade Portal page$"
     When click 'trade_portal.nav_trades_tab'
     And atomic refresh webpage and wait for page ready

@@ -12,8 +12,9 @@
 @And "^page trade detail cancel dialog is hidden$"
     And assert that inner '[slot="header"]' property of 'trade_detail.cancel_dialog' is eventually hidden
 
+# The answer stays as checkerActionResponse: the approval of an event that creates trades names them.
 @When "^page trade detail confirms checker action and waits for page ready$"
-    When confirm checker action on trade detail and wait for page ready
+    When confirm checker action on trade detail and capture response as 'checkerActionResponse'
     And page trade detail confirm checker dialog is hidden
 
 @Then "^page trade detail container is visible$"

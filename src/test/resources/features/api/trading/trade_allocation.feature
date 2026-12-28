@@ -11,7 +11,8 @@ Feature: Trade Allocation Event API
     And performs the 'Allocation' event via api
     Then the 'Allocation' event is submitted for checker approval
     When checker approves the pending task
-    Then the trade is booked downstream and becomes 'Dead' with all its details
+    Then the new trades of the event are created
+    And the trade is booked downstream and becomes 'Dead' with all its details
     And the allocated trades carry the requested notional amounts
 
     Examples:
@@ -43,7 +44,8 @@ Feature: Trade Allocation Event API
     And performs the 'Allocation' event via api
     Then the 'Allocation' event is submitted for checker approval
     When checker approves the pending task
-    Then the trade is booked downstream and becomes 'Dead' with all its details
+    Then the new trades of the event are created
+    And the trade is booked downstream and becomes 'Dead' with all its details
     And the allocated trades carry the requested notional amounts
 
     Examples:

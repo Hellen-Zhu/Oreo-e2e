@@ -53,10 +53,16 @@ public class TradeLifecycleEventSteps {
         ctx.clickAndWaitForResponse("trade_change_confirmation.confirm_btn", TradeApiClient.updatePath(tradeId), "POST");
     }
 
-    @When("^confirm checker action on trade detail and wait for page ready$")
-    public void confirmCheckerActionAndWait() {
+    /**
+     * Clicks Confirm in the trade detail page's checker action dialog, waits for the checker task's answer
+     * ({@code POST /checker/tasks/...}) and stores its body under {@code responseCtxKey}: the approval of an event that
+     * creates trades names them.
+     */
+    @When("^confirm checker action on trade detail and capture response as '([^']*)'$")
+    public void confirmCheckerActionAndCaptureResponse(String responseCtxKey) {
         log.info("[TradeLifecycleEventSteps] Confirming checker action on trade detail; waiting for /checker/tasks/ response");
-        ctx.clickAndWaitForResponse("trade_detail.checker_confirm_btn", TradeApiClient.CHECKER_TASKS_PATH, "POST");
+        ctx.set(responseCtxKey, ctx.clickAndCaptureResponse("trade_detail.checker_confirm_btn",
+                TradeApiClient.CHECKER_TASKS_PATH, "POST"));
     }
 
     // ── Lifecycle event steps ───────────────────────────────────────
@@ -209,22 +215,6 @@ public class TradeLifecycleEventSteps {
     public void confirmCheckerActionFromBlotter() {
         log.info("[TradeLifecycleEventSteps] Confirming checker action from the blotter; waiting for /checker/tasks/");
         ctx.clickAndWaitForResponse("checker_action.confirm_btn", TradeApiClient.CHECKER_TASKS_PATH, "POST");
-    }
-
-    /**
-     * Clicks Confirm & Save in the TradeChangeConfirmation dialog, waits for
-     * {@code POST /trades/trigger-event} to complete, and stores the response body
-     * in scenario context under {@code responseCtxKey}.
-     */
-    @When("^confirm lifecycle event trade change and capture response as '([^']*)'$")
-    public void confirmLifecycleEventTradeChangeAndCaptureResponse(String responseCtxKey) {
-        log.info("[TradeLifecycleEventSteps] Confirming trade change confirmation; capturing trigger-event response as '{}'", responseCtxKey);
-        String responseBody = ctx.clickAndCaptureResponse(
-                "trade_change_confirmation.confirm_btn",
-                TradeApiClient.TRIGGER_EVENT_PATH,
-                "POST"
-        );
-        ctx.set(responseCtxKey, responseBody);
     }
 
     // ── Event amounts from the trade's notional ───────────────────

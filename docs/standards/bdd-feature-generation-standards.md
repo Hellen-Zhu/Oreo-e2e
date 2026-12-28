@@ -211,6 +211,8 @@ Feature files are business specifications: a reviewer who does not read Java mus
 - Every lifecycle event waits for the checker, so its success goes on after `is submitted for checker approval`:
   `checker approves the pending task`, then `the trade is booked downstream and becomes 'Dead' with all its details`
   (`Live` for an event that keeps the trade). The recording is the trade then, so this already proves its new terms.
+  The trades an event creates (Allocation, a novation) exist only from the approval on; a scenario that checks them has
+  `the new trades of the event are created` right after it.
   An event that only prepares the one under test: `checker approves the pending task and the trade becomes 'Dead'`.
   A rejection needs no case per event, one that creates new trades (Allocation) and one that does not
   (EarlyTermination) stand for them all, with `FX_TRF`: `checker rejects the pending task`, `maker retrieves the

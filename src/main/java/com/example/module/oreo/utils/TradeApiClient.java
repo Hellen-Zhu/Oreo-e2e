@@ -94,9 +94,9 @@ public final class TradeApiClient {
     public record CreatedTrade(String tradeId, String taskId) {}
 
     /**
-     * One result of a lifecycle event, in the response's order: the trade it ran on ({@code tradeId}), the checker
-     * task it created ({@code checkerTaskId}, blank when it needs no approval) and the trades it created
-     * ({@code childTradeIds}: allocation, novation; empty when none).
+     * One result of a lifecycle event or of its approval, in the response's order: the trade it ran on
+     * ({@code tradeId}), the checker task it created ({@code checkerTaskId}, blank when it needs no approval) and the
+     * trades it created ({@code childTradeIds}: allocation, novation; the approval names them, empty when none).
      */
     public record EventResult(String tradeId, String checkerTaskId, List<String> childTradeIds) {}
 
@@ -330,7 +330,8 @@ public final class TradeApiClient {
     }
 
     /**
-     * The results of a lifecycle event's response, in its order; {@code what} names the event in the error.
+     * The results of the response of a lifecycle event or of its approval, in its order; {@code what} names it in the
+     * error.
      *
      * @throws AssertionError when the response has no result
      */

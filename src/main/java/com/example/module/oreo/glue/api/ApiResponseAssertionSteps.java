@@ -138,9 +138,8 @@ public class ApiResponseAssertionSteps {
 
     /**
      * The maker's event {@code event} waits for the checker: the response of {@code POST /trades/trigger-event} is
-     * 200, its {@code status} SUCCESS, and its first result names a checker task. Stores the task as
-     * {@code createdTaskId}, for the checker's decision, and the trades the event creates as
-     * {@code childTradeId1..n}, with their number as {@code childTradeCount}, for the evidence after it.
+     * 200, its {@code status} SUCCESS, and its first result names a checker task, stored as {@code createdTaskId} for
+     * the checker's decision.
      */
     @Then("^the '([^']*)' event is submitted for checker approval$")
     public void eventIsSubmittedForCheckerApproval(String event) {
@@ -154,12 +153,26 @@ public class ApiResponseAssertionSteps {
                     + response);
         }
         ctx.set("createdTaskId", result.checkerTaskId());
-        List<String> children = result.childTradeIds();
+        ctx.write("[event] createdTaskId = " + result.checkerTaskId());
+    }
+
+    /**
+     * Right after the checker approved an event that creates trades (allocation, novation): they are created by the
+     * approval, whose response names them as {@code data.results[0].childTradeIds}. Stores them as
+     * {@code childTradeId1..n}, with their number as {@code childTradeCount}, for the steps that read them.
+     */
+    @Then("^the new trades of the event are created$")
+    public void newTradesOfTheEventAreCreated() {
+        JsonNode response = Json.parse(ctx.helper().response().statusCode(200).extract().asString());
+        List<String> children = TradeApiClient.eventResults(response, "the event's approval").get(0).childTradeIds();
+        if (children.isEmpty()) {
+            throw new AssertionError("[ApiResponseAssertionSteps] the event's approval created no trade: " + response);
+        }
         ctx.set("childTradeCount", String.valueOf(children.size()));
         for (int i = 0; i < children.size(); i++) {
             ctx.set("childTradeId" + (i + 1), children.get(i));
         }
-        ctx.write("[event] createdTaskId = " + result.checkerTaskId() + ", childTradeIds = " + children);
+        ctx.write("[event] childTradeIds = " + children);
     }
 
     /**

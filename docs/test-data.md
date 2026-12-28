@@ -293,9 +293,9 @@ path taken from a recording (`suggest <event>`).
 
 A lifecycle event waits for the checker: its response only says that the request was taken, the trade says what the
 event did once it is approved. So the response is checked lightly (`the '<event>' event is submitted for checker
-approval`: 200, `SUCCESS`, a checker task) and its IDs stored (`createdTaskId`, `childTradeId1..n`), and the recording
-is the trade the event ran on, read after the approval (below). The positive row says so with the blocks of
-`api/common.json`:
+approval`: 200, `SUCCESS`, a checker task, stored as `createdTaskId`), and the recording is the trade the event ran on,
+read after the approval (below). The trades it creates exist from the approval on, whose response names them (`the new
+trades of the event are created`: `childTradeId1..n`). The positive row says so with the blocks of `api/common.json`:
 
 ```jsonc
 { "id": "TC-TRADE-ALLOCATION-<product_type>-API-001", "use": ["live-trade-parts", "retrieved-trade"] }

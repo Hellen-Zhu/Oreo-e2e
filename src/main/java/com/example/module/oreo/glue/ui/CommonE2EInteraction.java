@@ -75,7 +75,7 @@ public class CommonE2EInteraction {
      * {@code responseCtxKey} as {@code <prefix>1}, {@code <prefix>2}, ... and their number as
      * {@code <prefix>Count}. Fails when the field is not a non-empty array.
      *
-     * <pre>And store e2e response list 'data.results[0].childTradeIds' from stored variable 'allocationResponse' as numbered 'allocatedTradeId'</pre>
+     * <pre>And store e2e response list 'data.results[0].childTradeIds' from stored variable 'checkerActionResponse' as numbered 'allocatedTradeId'</pre>
      */
     @When("^store e2e response list '([^']*)' from stored variable '([^']*)' as numbered '([^']*)'$")
     public void storeResponseListFromStoredVariable(String jsonPath, String responseCtxKey, String prefix) {

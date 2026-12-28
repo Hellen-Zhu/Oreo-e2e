@@ -3,7 +3,7 @@
 
 # ── Assertions ──────────────────────────────────────────────────────
 
-# The new trade the event's submission named, Live once the event is approved and booked downstream.
+# The new trade the event's approval named, Live once it is booked downstream.
 @Then "^new trade is created with the correct notional successfully$"
     Then maker reads the trade for stored variable 'childTradeId1' until it is 'Live'
     And attach the response body to the report
