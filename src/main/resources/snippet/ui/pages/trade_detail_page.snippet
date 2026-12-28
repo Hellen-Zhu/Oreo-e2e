@@ -48,34 +48,6 @@
 @When "^page trade detail clicks more actions button$"
     When click 'trade_detail.more_actions_btn'
 
-@When "^page trade detail clicks cancellation button$"
-    When click 'trade_detail.cancel_btn'
-
-@When "^page trade detail clicks partial novation remaining button$"
-    When click 'trade_detail.partialnovationremaining_btn'
-
-@When "^page trade detail clicks allocation button$"
-    When click 'trade_detail.allocation_btn'
-
-# The form loads its target gain (GET target-gain) as it opens: mocked in MOCK mode, awaited in both.
-@When "^page trade detail clicks novation remaining button$"
-    When click novation remaining action using configured risk engine mode for trade stored as 'createdTradeId'
-
-@When "^page trade detail clicks step out full button$"
-    When click 'trade_detail.stepoutfull_btn'
-
-@When "^page trade detail clicks step out partial button$"
-    When click 'trade_detail.stepoutpartial_btn'
-
-@When "^page trade detail clicks early termination button$"
-    When click 'trade_detail.earlytermination_btn'
-
-@When "^page trade detail clicks partial termination button$"
-    When click 'trade_detail.partialtermination_btn'
-
-@When "^page trade detail clicks portfolio reassignment button$"
-    When click 'trade_detail.portfolioreassignment_btn'
-
 @When "^page trade detail selects cancellation reason option '([^']*)'$"
     When click 'trade_detail.cancel_reason_select'
     And click option '$1'

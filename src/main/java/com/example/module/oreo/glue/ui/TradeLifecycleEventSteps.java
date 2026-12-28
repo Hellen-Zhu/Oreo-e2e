@@ -62,14 +62,19 @@ public class TradeLifecycleEventSteps {
     // ── Lifecycle event steps ───────────────────────────────────────
 
     /**
-     * Opens the Novation Remaining form from the trade detail page's Actions menu and waits for
-     * {@code GET /trades/<id>/target-gain}, which the form sends while it loads; MOCK answers it with setup
-     * {@code target-gain-success-mock}.
+     * Opens the form of {@code event} from the open Actions menu of the trade detail page. A menu item's test ID holds
+     * the event's name without spaces. The Novation Remaining form sends {@code GET /trades/<id>/target-gain} while it
+     * loads, which is waited for; MOCK answers it with setup {@code target-gain-success-mock}.
      */
-    @When("^click novation remaining action using configured risk engine mode for trade stored as '([^']*)'$")
-    public void clickNovationRemainingActionUsingConfiguredRiskEngineMode(String ctxKey) {
-        ctx.clickUsingRiskEngineMode("trade_detail.novationremaining_btn", List.of(
-                new RiskCall("GET", TradeApiClient.targetGainPath(ctx.get(ctxKey)), "target-gain-success-mock")));
+    @When("^click '(cancellation|allocation|novation remaining|partial novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' event in trade detail actions menu using configured risk engine mode for trade stored as '([^']*)'$")
+    public void clickEventInTradeDetailActionsMenuUsingConfiguredRiskEngineMode(String event, String ctxKey) {
+        Locator item = ctx.getLocatorWithParam("trade_detail.event_btn", event.replace(" ", ""));
+        if (event.equals("novation remaining")) {
+            ctx.clickUsingRiskEngineMode(item, List.of(
+                    new RiskCall("GET", TradeApiClient.targetGainPath(ctx.get(ctxKey)), "target-gain-success-mock")));
+        } else {
+            item.click();
+        }
     }
 
     /** The number of the case's sub-trades ({@code subTrades} of its data): the allocation dialog's split number. */
@@ -149,7 +154,7 @@ public class TradeLifecycleEventSteps {
      * previous one is answered (with a {@code GET /trades/<id>} between the event's own calculation and
      * calculate-risk). A cancellation causes one calculate-risk, wherever it was opened. Novation remaining sends
      * {@code target-gain} when its form opens, not on Confirm
-     * ({@link #clickNovationRemainingActionUsingConfiguredRiskEngineMode}).
+     * ({@link #clickEventInTradeDetailActionsMenuUsingConfiguredRiskEngineMode}).
      */
     private List<RiskCall> riskCallsOf(String event, String tradeId) {
         RiskCall risk = calculateRisk(tradeId);

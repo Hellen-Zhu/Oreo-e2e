@@ -7,7 +7,7 @@
 @When "^opens lifecycle action '(cancellation|allocation|novation remaining|partial novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' for current trade$"
     When opens trade detail for current trade
     And page trade detail clicks more actions button
-    And page trade detail clicks $1 button
+    And click '$1' event in trade detail actions menu using configured risk engine mode for trade stored as 'createdTradeId'
     And component dynamic action dialog is visible
 
 # From the action menu of the trade's row in the portal.

@@ -203,7 +203,12 @@ public final class PlaywrightServiceResolver {
          * MOCK answers each URL that has a setup file with it until all are answered.
          */
         public void clickUsingRiskEngineMode(String locatorKey, List<RiskCall> riskCalls) {
-            usingRiskEngineMode(() -> service.getLocator(locatorKey).click(), riskCalls);
+            clickUsingRiskEngineMode(service.getLocator(locatorKey), riskCalls);
+        }
+
+        /** {@link #clickUsingRiskEngineMode(String, List)} on a located element (a parameterized one). */
+        public void clickUsingRiskEngineMode(Locator locator, List<RiskCall> riskCalls) {
+            usingRiskEngineMode(locator::click, riskCalls);
         }
 
         /** {@link #clickUsingRiskEngineMode(String, List)} with a double click (a blotter row opening its trade). */
