@@ -41,3 +41,13 @@ Feature: Trade Portfolio Reassignment Event API
     When maker has invalid data for the 'PortfolioReassignment' event
     And performs the 'PortfolioReassignment' event via api
     Then the 'PortfolioReassignment' event is rejected with a validation error
+
+  @ADO#positive @ADO#regression @expected#none
+  Scenario: [TC-TRADE-PORTFOLIO-REASSIGNMENT-API-003] FX_TRF trade is Live again when the checker rejects its portfolio reassignment
+    Given a live 'FX_TRF' trade is created via api
+    When maker has valid data for the 'PortfolioReassignment' event
+    And performs the 'PortfolioReassignment' event via api
+    Then the 'PortfolioReassignment' event is submitted for checker approval
+    When checker rejects the pending task
+    And maker retrieves the trade
+    Then the trade basic status is 'Live'

@@ -42,3 +42,13 @@ Feature: Trade PartialNovationRemaining API
     When maker has invalid data with 'a missing remaining notional' for the 'PartialNovationRemaining' event
     And performs the 'PartialNovationRemaining' event via api
     Then the 'PartialNovationRemaining' event is rejected with a validation error
+
+  @ADO#positive @ADO#regression @expected#none
+  Scenario: [TC-TRADE-PARTIAL-NOVATION-REMAINING-API-004] FX_TRF trade is Live again when the checker rejects its partial novation remaining
+    Given a live 'FX_TRF' trade is created via api
+    When maker has valid data for the 'PartialNovationRemaining' event
+    And performs the 'PartialNovationRemaining' event via api
+    Then the 'PartialNovationRemaining' event is submitted for checker approval
+    When checker rejects the pending task
+    And maker retrieves the trade
+    Then the trade basic status is 'Live'

@@ -34,3 +34,13 @@ Feature: Trade NovationRemaining API
       | FX_PSCRIPT_BOBO |
       | FX_PSCRIPT_CCK  |
       | FX_PSCRIPT_VBD  |
+
+  @ADO#positive @ADO#regression @expected#none
+  Scenario: [TC-TRADE-NOVATION-REMAINING-API-002] FX_TRF trade is Live again when the checker rejects its novation remaining
+    Given a live 'FX_TRF' trade is created via api
+    When maker has valid data for the 'NovationRemaining' event
+    And performs the 'NovationRemaining' event via api
+    Then the 'NovationRemaining' event is submitted for checker approval
+    When checker rejects the pending task
+    And maker retrieves the trade
+    Then the trade basic status is 'Live'

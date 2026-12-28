@@ -46,3 +46,13 @@ Feature: Trade Partial Termination API
     When maker has invalid data with 'newNotional exceeding the original notional' for the 'PartialTermination' event
     And performs the 'PartialTermination' event via api
     Then the 'PartialTermination' event is rejected with a validation error
+
+  @ADO#positive @ADO#regression @expected#none
+  Scenario: [TC-TRADE-PARTIAL-TERMINATION-API-004] FX_TRF trade is Live again when the checker rejects its partial termination
+    Given a live 'FX_TRF' trade is created via api
+    When maker has valid data for the 'PartialTermination' event
+    And performs the 'PartialTermination' event via api
+    Then the 'PartialTermination' event is submitted for checker approval
+    When checker rejects the pending task
+    And maker retrieves the trade
+    Then the trade basic status is 'Live'
