@@ -63,7 +63,7 @@ Collect, from the run and the repository:
 | Request sent (API) | `mvn -Ptest-data process-test-classes "-Dexec.args=case <case ID>"` |
 | Trade or task the run created | The run's log (`createdTradeId`); it goes into the Bug, never into the repository |
 | Screenshot / trace (UI) | `target/traces/*.zip` and the failure screenshot: named in the Bug as local files; the user attaches them |
-| Environment | The environment's name (`qa`), browser and mode from `genie.properties` (`oreo.risk.engine.mode`), the commit (`git rev-parse --short HEAD`), the date and the exact run command |
+| Environment | The environment's name (`qa`), browser and mode from `genie.properties` (`oreo.risk.engine.mode`, and that of a single call where it is set), the commit (`git rev-parse --short HEAD`), the date and the exact run command |
 
 Remove from every value: `Authorization` / cookie headers, tokens, passwords, user credentials. A server address only
 when the user wants it in the Bug.

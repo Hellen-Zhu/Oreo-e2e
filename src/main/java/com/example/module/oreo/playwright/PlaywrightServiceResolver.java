@@ -69,13 +69,6 @@ public final class PlaywrightServiceResolver {
         public PlaywrightService service() { return service; }
 
         /**
-         * Returns the configured risk engine mode, allowing a scenario attribute to override it.
-         */
-        public OreoModuleConfiguration.RiskEngineMode riskEngineMode() {
-            return OreoConfigurationResolver.riskEngineMode(genieScenario);
-        }
-
-        /**
          * Default timeout used by Context helpers, aligned with playwright.timeout.
          */
         public long timeoutMillis() {
@@ -190,6 +183,9 @@ public final class PlaywrightServiceResolver {
          */
         public record RiskCall(String httpMethod, String urlFragment, String mockSetup) {
             public RiskCall(String urlFragment, String mockSetup) { this("POST", urlFragment, mockSetup); }
+
+            /** The last part of its path ({@code calculate-risk}), which its mode is configured by. */
+            String name() { return urlFragment.substring(urlFragment.lastIndexOf('/') + 1); }
         }
 
         /** {@link #clickUsingRiskEngineMode(String, List)} for an action that causes one risk calculation. */
@@ -199,8 +195,9 @@ public final class PlaywrightServiceResolver {
 
         /**
          * Clicks {@code locatorKey} and waits for the risk calculations of {@code riskCalls} in their order, each sent
-         * after the previous one was answered (a URL listed twice is awaited twice): REAL lets the risk engine answer,
-         * MOCK answers each URL that has a setup file with it until all are answered.
+         * after the previous one was answered (a URL listed twice is awaited twice). Each call has its own mode
+         * ({@link OreoConfigurationResolver#riskEngineMode}): REAL lets the risk engine answer it, MOCK answers it
+         * with its setup file, if it has one, until all are answered.
          */
         public void clickUsingRiskEngineMode(String locatorKey, List<RiskCall> riskCalls) {
             clickUsingRiskEngineMode(service.getLocator(locatorKey), riskCalls);
@@ -227,29 +224,24 @@ public final class PlaywrightServiceResolver {
         }
 
         private void usingRiskEngineMode(Runnable action, List<RiskCall> riskCalls) {
-            OreoModuleConfiguration.RiskEngineMode mode = riskEngineMode();
-            log.info("[PlaywrightServiceResolver] risk engine mode='{}', calls={}", mode, riskCalls);
+            Map<String, String> mockByUrl = new LinkedHashMap<>();
+            riskCalls.stream().filter(this::isMocked)
+                    .forEach(c -> mockByUrl.putIfAbsent(c.urlFragment(), c.mockSetup()));
+            log.info("[PlaywrightServiceResolver] risk calls={}, mocked={}", riskCalls, mockByUrl);
             ResponseWaiter.Call[] calls = riskCalls.stream()
                     .map(c -> new ResponseWaiter.Call(c.httpMethod(), c.urlFragment()))
                     .toArray(ResponseWaiter.Call[]::new);
-            switch (mode) {
-                case MOCK:
-                    Map<String, String> mockByUrl = new LinkedHashMap<>();
-                    riskCalls.stream().filter(c -> c.mockSetup() != null)
-                            .forEach(c -> mockByUrl.putIfAbsent(c.urlFragment(), c.mockSetup()));
-                    mockByUrl.forEach((url, setup) -> mocks.mockRoute(url, 200, TestData.setup(setup).response()));
-                    try {
-                        responses.await(action, calls);
-                    } finally {
-                        mockByUrl.keySet().forEach(mocks::clearMockRoute);
-                    }
-                    return;
-                case REAL:
-                    responses.await(action, calls);
-                    return;
-                default:
-                    throw new IllegalStateException("Unhandled risk engine mode: " + mode);
+            mockByUrl.forEach((url, setup) -> mocks.mockRoute(url, 200, TestData.setup(setup).response()));
+            try {
+                responses.await(action, calls);
+            } finally {
+                mockByUrl.keySet().forEach(mocks::clearMockRoute);
             }
+        }
+
+        private boolean isMocked(RiskCall call) {
+            return call.mockSetup() != null && OreoConfigurationResolver.riskEngineMode(genieScenario, call.name())
+                    == OreoModuleConfiguration.RiskEngineMode.MOCK;
         }
 
         // ── Assertions (EventualAssertions) ────────────────────────────

@@ -183,10 +183,14 @@ Every element is registered in JSON and reached through it:
   the view's loading state to go. The login waits for the trade portal, not for `blotter/trades`.
 - An action that makes the page call the risk engine (save, book, an event's confirm, opening the trade detail page,
   which loads `/trades/{id}/risk-metrics`) goes through `ctx.clickUsingRiskEngineMode`,
-  `ctx.doubleClickUsingRiskEngineMode` or `ctx.navigateUsingRiskEngineMode` with a `List<RiskCall>`: in `MOCK` mode
-  each call with a mock name is answered from `data/setup/<name>.json`, a `null` mock only waits; in `REAL` mode they
-  are only awaited, in order. Paths come from `TradeApiClient` (`calculateRiskPath`, `riskMetricsPath`), never a
-  literal. Open the detail page with `TradePortalSteps.navigateToTradeDetail` (View Details),
+  `ctx.doubleClickUsingRiskEngineMode` or `ctx.navigateUsingRiskEngineMode` with a `List<RiskCall>`, awaited in order:
+  a call in `MOCK` mode is answered from `data/setup/<name>.json`, one in `REAL` mode or with a `null` mock by the
+  backend. Paths come from `TradeApiClient` (`calculateRiskPath`, `riskMetricsPath`), never a literal.
+- Each risk call has its own mode, named by the last part of its path (`calculate-risk`). The first one set counts:
+  `risk.engine.mode.<call>`, then `risk.engine.mode` in the case's `request` (`data/ui/<event>.json`), then
+  `oreo.risk.engine.mode.<call>`, then `oreo.risk.engine.mode` in the properties files. A new risk call gets its
+  setting in `OreoModuleConfiguration.RISK_CALLS` and its line in `genie.properties`.
+- Open the detail page with `TradePortalSteps.navigateToTradeDetail` (View Details),
   `TradePortalSteps.doubleClickToViewTradeDetail` or `TradeDetailSteps.navigateToTradeDetails` (URL); a new way to
   open it waits for `TradeDetailSteps.openingCalls(tradeId)`.
 - A flaky step (passes on retry) lacks a wait condition: find it; never add a sleep or a retry.

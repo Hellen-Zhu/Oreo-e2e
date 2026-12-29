@@ -6,7 +6,15 @@ import com.example.genie.module.configuration.ConfigurationDescriptor;
 import com.example.genie.module.configuration.DefaultConfigurationDescriptor;
 import com.example.genie.type.ValueConverter;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 public final class OreoModuleConfiguration extends BaseGenieModuleConfiguration {
+
+    /** The risk calls of the UI, each named by the last part of its path: what {@link #RISK_CALL_MODES} configures. */
+    private static final List<String> RISK_CALLS = List.of("calculate-risk-for-new", "calculate-risk",
+            "calculate-partial-novation-risk", "calculate-allocation-risk", "target-gain", "risk-metrics");
 
     public final ConfigurationDescriptor<RiskEngineMode> RISK_ENGINE_MODE = new DefaultConfigurationDescriptor<>(
             getGenieModule(),
@@ -15,6 +23,9 @@ public final class OreoModuleConfiguration extends BaseGenieModuleConfiguration 
             "Risk engine mode. Use MOCK to call mock APIs.",
             ValueConverter.createEnum(RiskEngineMode.class)
     );
+
+    /** By risk call, its own mode ({@code risk.engine.mode.<call>}); empty: {@link #RISK_ENGINE_MODE}. */
+    public final Map<String, ConfigurationDescriptor<String>> RISK_CALL_MODES = new LinkedHashMap<>();
 
     public final ConfigurationDescriptor<TraceMode> PLAYWRIGHT_TRACE_MODE = new DefaultConfigurationDescriptor<>(
             getGenieModule(),
@@ -91,6 +102,17 @@ public final class OreoModuleConfiguration extends BaseGenieModuleConfiguration 
     public OreoModuleConfiguration(GenieModule genieModule) {
         super(genieModule);
         addDescriptor(RISK_ENGINE_MODE);
+        for (String call : RISK_CALLS) {
+            ConfigurationDescriptor<String> mode = new DefaultConfigurationDescriptor<>(
+                    getGenieModule(),
+                    "risk.engine.mode." + call,
+                    "",
+                    "Risk engine mode of the call " + call + " alone: MOCK or REAL. Empty: risk.engine.mode.",
+                    ValueConverter.STRING
+            );
+            RISK_CALL_MODES.put(call, mode);
+            addDescriptor(mode);
+        }
         addDescriptor(PLAYWRIGHT_TRACE_MODE);
         addDescriptor(MAKER_ID);
         addDescriptor(CHECKER_ID);
