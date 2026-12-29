@@ -14,7 +14,7 @@ Feature: Trade Step Out Partial E2E
     When maker logs out and checker logs in to the trade portal
     And approves the trade from the trade detail page
     Then the trade is approved successfully
-    And the trade remains Live in trade details
+    And the trade is Live with the notional left after the step out in trade details
 
     Examples:
       | product_type    |

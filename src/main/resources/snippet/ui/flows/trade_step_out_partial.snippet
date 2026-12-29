@@ -1,4 +1,6 @@
-# request.newNotional is a share of the trade's notional ("50%") or an amount; amount is the fee, as given.
+# request.newNotional, the notional stepped out, and request.expectedNotional, what the trade has left of its own once the
+# event is approved, are shares of the trade's notional ("10%" and "90%") or amounts. Both are worked out here, while the
+# trade still has its whole notional. amount is the fee, as given.
 @When "^perform the Step Out Partial event on the '([^']*)' trade$"
     When opens lifecycle action 'step out partial' for current trade
     And component dynamic action selects direction from stored variable 'direction' if it is set
@@ -6,8 +8,14 @@
     And component dynamic action selects currency from stored variable 'currency' if it is set
     And the share 'newNotional' of the notional of trade 'createdTradeId' is stored as 'newNotionalAmount'
     And component dynamic action types new notional from stored variable 'newNotionalAmount'
+    And the share 'expectedNotional' of the notional of trade 'createdTradeId' is stored as 'expectedNotionalAmount'
     And component dynamic action selects counterparty from stored variable 'counterpartyName'
     And component dynamic action types settle date from stored variable 'settleDate' if it is set
     And component dynamic action types novation date from stored variable 'novationDate' if it is set
     And component dynamic action types effective from time from stored variable 'effectiveFrom' if it is set
     And submits 'step out partial' lifecycle event and waits for page ready
+
+# On the detail page the approval left open.
+@Then "^the trade is Live with the notional left after the step out in trade details$"
+    Then page trade detail status badge shows 'LIVE'
+    And page trade detail basic info notional amount field shows value from stored variable 'expectedNotionalAmount.display'

@@ -78,10 +78,12 @@ or an amount as it is (`"50%"`, `"5000"`); the flow turns it into the amount wit
 of trade '<trade var>' is stored as '<amount var>'`, which stores `<amount var>` as typed into a form (`3468.75`)
 and `<amount var>.display` as the portal shows it (`3,468.75`), and fails when the case has no value; with
 `... if it is set` it stores nothing instead, for a value only some products give (`newNotional` of a partial termination
-or a step out partial). A partial novation remaining gives the notional that stays (`remainingNotional`); the flow computes
-the novated one with `the novated notional of trade '<trade var>' is computed from the remaining notional '<key>'`
-(`originalNotional`, `newNotional`, `equationLineValue`). Both steps are in `TradeLifecycleEventSteps` and read the
-trade's `basic.notionalAmount` through the API. Example, `api/trade_early_termination.json`:
+or a step out partial). A step out partial also gives what the trade has left, `expectedNotional` (`"90%"` beside a
+`newNotional` of `"10%"`), which the case compares with the approved trade. A partial novation remaining gives the
+notional that stays (`remainingNotional`); the flow computes the novated one with `the novated notional of trade
+'<trade var>' is computed from the remaining notional '<key>'` (`originalNotional`, `newNotional`,
+`equationLineValue`). Both steps are in `TradeLifecycleEventSteps` and read the trade's `basic.notionalAmount` through
+the API. Example, `api/trade_early_termination.json`:
 the event body is in `defaults`; API-001 (success) has a row only to `use` the retrieved-trade blocks; API-002
 (malformed) a row that empties `data`; API-003 (duplicate) a row with a message rule.
 
