@@ -15,3 +15,7 @@
 
 @When "^component trade change confirmation types comments from stored variable '([^']*)'$"
     When type inner value '$1' from stored variable into 'trade_change_confirmation.comments_textarea'
+
+# Effective From (UTC) of an amendment; the other events have theirs on their own form (dynamic_action_component.snippet).
+@When "^component trade change confirmation types effective from time from stored variable '([^']*)' if it is set$"
+    When type inner value '$1' from stored variable into 'trade_change_confirmation.effective_from_input' if it is set

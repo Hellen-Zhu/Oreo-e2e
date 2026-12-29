@@ -1,6 +1,7 @@
 @When "^perform Portfolio Reassignment event on the '([^']*)' trade$"
     When opens lifecycle action 'portfolio reassignment' for current trade
     And component dynamic action selects portfolio from stored variable 'portfolioReassignment.newPortfolio'
+    And component dynamic action types effective from time from stored variable 'effectiveFrom' if it is set
     And submits 'portfolio reassignment' lifecycle event and waits for page ready
 
 @Then "^the trade details show the updated portfolio assignment$"

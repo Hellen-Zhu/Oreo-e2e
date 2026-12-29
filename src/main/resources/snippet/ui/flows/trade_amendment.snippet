@@ -2,6 +2,7 @@
     When click amend using configured risk engine mode for trade stored as 'createdTradeId' from trade details page
     Then component trade change confirmation dialog is visible
     And component trade change confirmation selects reason option 'NON_ECON_CHANGE'
+    And component trade change confirmation types effective from time from stored variable 'effectiveFrom' if it is set
     And click amendment confirm and wait for trade update for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is hidden
 
