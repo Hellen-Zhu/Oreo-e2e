@@ -25,7 +25,7 @@
 @Then "^the trade is rejected successfully$"
     Then assert toast notification with type 'success' and title as 'Trade rejected successfully'
 
-# An approval is booked downstream: it succeeds when Stella acknowledged the booking (component stella
-# acknowledgement), which the approving flow waited for.
+# An approval is booked downstream: it succeeds when Stella acknowledged the booking, which the approving flow waited for,
+# or is late with it (component stella acknowledgement): the trade's status, asserted next, then decides.
 @Then "^the trade is approved successfully$"
-    Then assert toast notification with type 'success' and title as 'Stella ACK'
+    Then assert that Stella acknowledged the approval or left it unconfirmed

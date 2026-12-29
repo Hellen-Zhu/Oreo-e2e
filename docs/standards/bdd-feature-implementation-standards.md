@@ -119,13 +119,21 @@ asserts the same wait as its outcome, `the trade is booked downstream and become
 the case's recording; never `maker retrieves the trade` right after an approval. A lifecycle event's approval is asserted
 the same way.
 
-In the UI an approval, from the search results or the trade detail page, is done once the page shows the success toast
-`Stella ACK`, never once the checker task is answered. The wait (`component stella acknowledgement toast is shown`)
-follows the page, never a time of its own: the progress dialog (`Submitting approval`, then `Waiting for Stella`) shows
-and closes, then the toast `Stella ACK` comes, each within the Playwright timeout; it leaves the toast to `the trade is
-approved successfully`. The API has no such progress, so its waits keep their own limit. The detail page does not yet
-show the new status by itself after it (`Trade refresh failed`), so its approval reopens the page: a workaround, dropped
-once the page updates itself. A rejection is synchronous: done once the checker task is answered.
+In the UI an approval, from the search results or the trade detail page, is done once the page says what became of it in
+Stella, never once the checker task is answered. The wait (`component stella acknowledgement is awaited`) follows the
+page, never a time of its own: the progress dialog (`Submitting approval`, then `Waiting for Stella`) shows, then within
+the Playwright timeout comes one of
+
+- the toast `Stella ACK`;
+- the dialog `Stella status unconfirmed`: no ACK or NACK within the page's own time (10 s). Stella is late, the approval
+  has not failed: the wait refreshes the trade by the dialog's link and says so in the report;
+- neither (a NACK, say): the case fails, with the toasts shown.
+
+`the trade is approved successfully` accepts the first two, so an approving case always asserts the trade's status or
+details after it. A trade is Live before Stella acknowledges it: a case that passes unconfirmed proves the approval, not
+Stella's booking. The API has no such progress, so its waits keep their own limit. The detail page does not yet show the
+new status by itself after an acknowledgement (`Trade refresh failed`), so its approval reopens the page: a workaround,
+dropped once the page updates itself. A rejection is synchronous: done once the checker task is answered.
 
 ### 3.4 Shape of a snippet file
 

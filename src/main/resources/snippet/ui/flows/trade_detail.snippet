@@ -8,13 +8,14 @@
     When navigate to trade details for stored trade 'createdTradeId'
     And page trade detail container is visible
 
-# Done once Stella acknowledged the booking. Workaround: after the acknowledgement the page does not show the trade's
-# new status by itself ('Trade refresh failed'), so it is reopened; drop the reopen once the page updates itself.
+# Done once Stella acknowledged the booking, or the page stopped waiting for it. Workaround: after the acknowledgement the
+# page does not show the trade's new status by itself ('Trade refresh failed'), so it is reopened; drop the reopen once
+# the page updates itself.
 @When "^approves the trade from the trade detail page$"
     When opens trade detail for current trade
     And page trade detail clicks approve button
     And page trade detail confirms checker action and waits for page ready
-    And component stella acknowledgement toast is shown
+    And component stella acknowledgement is awaited
     And page trade detail reopens trade stored as 'createdTradeId'
 
 @When "^rejects the trade from the trade detail page$"

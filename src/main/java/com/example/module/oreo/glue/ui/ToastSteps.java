@@ -2,6 +2,7 @@ package com.example.module.oreo.glue.ui;
 
 import com.example.module.oreo.playwright.PlaywrightServiceResolver;
 import com.example.module.oreo.playwright.ToastRecorder;
+import com.microsoft.playwright.Locator;
 import cucumber.api.Scenario;
 import cucumber.api.java.Before;
 import cucumber.api.java.en.Then;
@@ -19,6 +20,8 @@ public class ToastSteps {
     private static final Logger log = LoggerFactory.getLogger(ToastSteps.class);
     private static final String JSON_UNIT_REGEX_PREFIX = "${json-unit.regex}";
     private static final long POLL_INTERVAL_MILLIS = 200L;
+    /** Scenario variable: {@code true} once the page left the last approval unconfirmed by Stella. */
+    private static final String STELLA_UNCONFIRMED = "stella.unconfirmed";
 
     private PlaywrightServiceResolver.Context ctx;
 
@@ -73,13 +76,38 @@ public class ToastSteps {
     }
 
     /**
-     * Waits up to the Playwright timeout until a toast with that type and title was shown in this scenario, and leaves
-     * it to the assertion that checks it: a flow that is done once the page reports its result (Stella's
-     * acknowledgement of an approval). A toast with the title but another type fails at once.
+     * Waits up to the Playwright timeout for what the page says about an approval's booking in Stella:
+     * <ul>
+     *   <li>the success toast {@code Stella ACK}: left to {@link #assertStellaAcknowledgedOrUnconfirmed}</li>
+     *   <li>the dialog {@code Stella status unconfirmed}: no ACK or NACK within the page's own time. Stella is late,
+     *       which fails no case: refreshes the trade by the dialog's link and says so in the report. The trade's status,
+     *       which the case asserts next, tells whether the approval took effect</li>
+     *   <li>neither (a NACK, say): fails with the toasts shown</li>
+     * </ul>
      */
-    @When("^wait for a toast with type '([^']*)' and title '([^']*)'$")
-    public void waitForToastWithTypeAndTitle(String expectedType, String expectedTitle) {
-        awaitToast(expectedType, expectedTitle, ToastRecorder.Toast::title, "title", false);
+    @When("^wait for the Stella acknowledgement, or refresh the trade if it stays unconfirmed$")
+    public void waitForStellaAcknowledgement() {
+        boolean acknowledged = awaitToast("success", "Stella ACK", ToastRecorder.Toast::title, "title", false,
+                ctx.service().getLocator("stella_progress.unconfirmed_title"));
+        ctx.set(STELLA_UNCONFIRMED, String.valueOf(!acknowledged));
+        if (!acknowledged) {
+            ctx.write("[stella] no ACK or NACK within the page's time ('Stella status unconfirmed'): refreshing the trade");
+            log.warn("[ToastSteps] Stella status unconfirmed: refreshing the trade");
+            ctx.service().getLocator("stella_progress.refresh_trade_link").click();
+        }
+    }
+
+    /**
+     * Asserts the success toast {@code Stella ACK}, unless {@link #waitForStellaAcknowledgement} found the status
+     * unconfirmed: the report then says that this approval passes without Stella's ACK.
+     */
+    @Then("^assert that Stella acknowledged the approval or left it unconfirmed$")
+    public void assertStellaAcknowledgedOrUnconfirmed() {
+        if ("true".equals(ctx.find(STELLA_UNCONFIRMED))) {
+            ctx.write("[stella] approved without Stella's ACK: its status stayed unconfirmed");
+            return;
+        }
+        assertToastField("success", "Stella ACK", ToastRecorder.Toast::title, "title");
     }
 
     /**
@@ -89,16 +117,17 @@ public class ToastSteps {
      */
     private void assertToastField(String expectedType, String expectedValue,
                                   Function<ToastRecorder.Toast, String> field, String fieldName) {
-        awaitToast(expectedType, expectedValue, field, fieldName, true);
+        awaitToast(expectedType, expectedValue, field, fieldName, true, null);
     }
 
     /**
      * Waits up to the Playwright timeout for a toast with that type and field that no assertion took yet.
      * {@code take}: the toast answers this step and no later one ({@link ToastRecorder#take}); otherwise it stays for
-     * the assertion that checks it ({@link ToastRecorder#find}).
+     * the assertion that checks it ({@link ToastRecorder#find}). Returns true with the toast, false when
+     * {@code instead} (null: nothing) is visible first.
      */
-    private void awaitToast(String expectedType, String expectedValue, Function<ToastRecorder.Toast, String> field,
-                            String fieldName, boolean take) {
+    private boolean awaitToast(String expectedType, String expectedValue, Function<ToastRecorder.Toast, String> field,
+                               String fieldName, boolean take, Locator instead) {
         ToastRecorder recorder = ctx.toastRecorder();
         Predicate<ToastRecorder.Toast> fieldMatches =
                 toast -> messageMatches(normalizeWhitespace(field.apply(toast)), expectedValue);
@@ -113,7 +142,10 @@ public class ToastSteps {
                 ctx.write("[toast] " + (take ? "matched" : "shown") + " toast: " + matched.get());
                 log.info("[ToastSteps] {} toast with {} after {} ms: {}", take ? "matched" : "shown", expected,
                         System.currentTimeMillis() - start, matched.get());
-                return;
+                return true;
+            }
+            if (instead != null && instead.isVisible()) {
+                return false;
             }
 
             Optional<ToastRecorder.Toast> otherType = recorder.find(fieldMatches);
