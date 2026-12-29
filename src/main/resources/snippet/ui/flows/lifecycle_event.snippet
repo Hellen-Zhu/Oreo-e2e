@@ -11,10 +11,16 @@
     And component dynamic action dialog is visible
 
 # From the action menu of the trade's row in the portal.
-@When "^opens lifecycle action '(cancellation|partial novation remaining)' for current trade from the portal$"
+@When "^opens lifecycle action 'cancellation' for current trade from the portal$"
     When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
-    And page trade portal $1 action button is visible
-    And page trade portal clicks $1 action for current trade
+    And page trade portal cancellation action button is visible
+    And page trade portal clicks cancellation action for current trade
+    And component dynamic action dialog is visible
+
+@When "^opens lifecycle action 'partial novation remaining' for current trade from the portal$"
+    When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
+    And page trade portal partial novation remaining action button is visible
+    And page trade portal clicks partial novation remaining action for current trade
     And component dynamic action dialog is visible
 
 @When "^submits '(novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' lifecycle event and waits for page ready$"
