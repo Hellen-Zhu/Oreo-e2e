@@ -9,7 +9,7 @@ Feature: Trade Step Out Full E2E
     Given a Live '<product_type>' trade exists in the blotter
     And maker is logged in to the trade portal
     When perform the Step Out Full event on the '<product_type>' trade
-    Then the step out full is submitted successfully
+    Then the 'StepOutFull' event is submitted successfully
     And the trade is pending checker approval in trade details
     When maker logs out and checker logs in to the trade portal
     And approves the trade from the trade detail page

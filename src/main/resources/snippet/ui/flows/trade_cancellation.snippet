@@ -4,7 +4,7 @@
     Given a Live '$1' trade exists in the blotter
     And maker is logged in to the trade portal
     And perform cancellation for the trade from trade portal
-    And the cancellation is submitted successfully
+    And the 'Withdrawal' event is submitted successfully
 
 # Product param is a composition registered in ProductDatFiles (FX_TRF, FX_CO, ...): its dat folder and product ID
 
@@ -57,9 +57,6 @@
 @Then "^all selected trades are closed as Dead$"
     Then page trade portal search shows trade stored as 'createdTradeId1' with status 'DEAD'
     And page trade portal search shows trade stored as 'createdTradeId2' with status 'DEAD'
-
-@Then "^the cancellation is submitted successfully$"
-    Then assert toast notification with type 'success' and message 'Withdrawal submitted successfully'
 
 @Then "^the cancellation request is rejected with an error$"
     Then assert toast notification with type 'error' and message 'Request failed with status code 500'

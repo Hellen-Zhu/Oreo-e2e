@@ -12,6 +12,3 @@
 @Then "^the trade notional reflects the partial termination reduction in trade detail page$"
     Then page trade detail basic info notional amount field shows value from stored variable 'newNotionalAmount.display'
     And page trade detail status badge shows 'LIVE'
-
-@Then "^the partial termination is submitted successfully$"
-    Then assert toast notification with type 'success' and message 'PartialTermination submitted successfully'

@@ -9,7 +9,7 @@ Feature: Trade Cancellation E2E
     Given a Live '<product_type>' trade exists in the blotter
     And maker is logged in to the trade portal
     When perform cancellation for the trade from trade detail page
-    Then the cancellation is submitted successfully
+    Then the 'Withdrawal' event is submitted successfully
     And the cancellation request is pending checker approval in trade details
     When maker logs out and checker logs in to the trade portal
     And approves the trade from the trade detail page

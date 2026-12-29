@@ -9,7 +9,7 @@ Feature: Trade Partial Novation Remaining Party E2E
     Given a Live '<product_type>' trade exists in the blotter
     And maker is logged in to the trade portal
     When perform the Partial Novation Remaining event on the '<product_type>' trade from detail page
-#    Then the partial novation remaining is submitted successfully
+#    Then the 'RemainingPartyPartial' event is submitted successfully
     Then the trade is pending checker approval in trade details
     When maker logs out and checker logs in to the trade portal
     And approves the trade from the trade detail page

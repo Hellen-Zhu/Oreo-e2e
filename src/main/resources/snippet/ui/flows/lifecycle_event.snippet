@@ -21,3 +21,8 @@
     When confirm '$1' event form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
     And confirm lifecycle event trade change and wait for page ready
+
+# The event's name as the page shows it in the Actions menu and in the toast: Withdrawal (cancellation), Termination
+# (early termination), RemainingPartyFull / RemainingPartyPartial (novation remaining, full / partial), Allocation, ...
+@Then "^the '([^']*)' event is submitted successfully$"
+    Then assert toast notification with type 'success' and message '$1 submitted successfully'
