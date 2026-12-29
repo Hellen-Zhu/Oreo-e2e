@@ -135,10 +135,8 @@ once the page updates itself. A rejection is synchronous: done once the checker 
 - Three or more `Then` lines on the same business object become one aggregated `@Then` built from built-in assertions.
 - Step names state business intent (`approves the pending trade`), not mechanics; for new UI wording, role names only in
   login steps.
-- A step another snippet passes `$n` to takes any text: `'([^']*)'` in quotes, `([^']+)` without
-  (`in the ([^']+) Blotter`), never `(early termination|...)` or `([A-Za-z ]+)`. The IDE compares `$1` as written and
-  would mark the line undefined; a run fills it in first. List the options only in the step a feature or flow calls
-  with the word itself.
+- A free-text parameter without quotes is `([^']+)` (`in the ([^']+) Blotter`), not `([A-Za-z ]+)`: a snippet that
+  passes it on writes `$2` there, which the IDE compares as written and would mark undefined. A run fills it in first.
 
 ## 4. Java Glue
 

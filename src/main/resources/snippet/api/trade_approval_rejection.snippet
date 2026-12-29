@@ -14,7 +14,7 @@
     Given checker approves the pending task
     And maker reads the trade for stored variable 'createdTradeId' until it is '$1'
 
-@Given "^checker ([^']+) a trade by stored taskId '([^']*)'$"
+@Given "^checker (approve|reject) a trade by stored taskId '([^']*)'$"
     Given build json request with path parameter 'taskId' from stored variable '$2' as user 'checker'
     When post to path '/checker/tasks/{taskId}/$1'
     Then response status code is '200'
