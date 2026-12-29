@@ -31,8 +31,8 @@ Feature: Audit Trail API
     And the audit_entries record contains all mandatory fields
 
   @ADO#regression @ADO#positive
-  Scenario: [TC-TRADE-AUDIT-API-005] audit_entries records CANCELLATION after a trade is cancelled
-    Given a live 'FX_TRF' trade with a pending Cancellation is created via api
+  Scenario: [TC-TRADE-AUDIT-API-005] audit_entries records CANCELLATION after a trade is withdrawn
+    Given a live 'FX_TRF' trade with a pending Withdrawal is created via api
     When checker approves the pending task
     Then exactly one new audit record exists for action 'CANCELLATION' on the created trade
     And the audit_entries record contains all mandatory fields
@@ -40,13 +40,13 @@ Feature: Audit Trail API
   @ADO#regression @ADO#negative
   Scenario: [TC-TRADE-AUDIT-API-006] Batch event rejected when a trade ID is invalid, audit_entries unchanged
     Given a live 'FX_TRF' trade is created via api
-    When checker has data for the 'Cancellation' event on a trade that does not exist
-    And performs the 'Cancellation' event via api
-    And no cancellation record is written to audit_entries for that trade
+    When checker has data for the 'Withdrawal' event on a trade that does not exist
+    And performs the 'Withdrawal' event via api
+    And no withdrawal record is written to audit_entries for that trade
     And the live trade state is preserved in the database
 
   @ADO#smoke @ADO#positive
   Scenario: [TC-TRADE-AUDIT-API-007] All lifecycle events produce audit records for a trade after dual-write removal
-    Given a live 'FX_TRF' trade with a pending Cancellation is created via api
+    Given a live 'FX_TRF' trade with a pending Withdrawal is created via api
     When checker approves the pending task
     Then four lifecycle event audit records exist for the trade

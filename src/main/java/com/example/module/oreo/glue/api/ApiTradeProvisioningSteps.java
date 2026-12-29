@@ -46,33 +46,33 @@ public class ApiTradeProvisioningSteps {
 
     @Given("^a dead '([^']*)' trade is created via api$")
     public void deadTrade(String product) throws Exception {
-        CreatedTrade trade = pendingCancellation(product, "createdTradeId", "createdTaskId");
-        TradeApiClient.approveUntilStatus(ctx.helper(), trade, TradeApiClient.DEAD, "trade-cancellation");
+        CreatedTrade trade = pendingWithdrawal(product, "createdTradeId", "createdTaskId");
+        TradeApiClient.approveUntilStatus(ctx.helper(), trade, TradeApiClient.DEAD, "trade-withdrawal");
     }
 
     /**
      * A trade the checker rejected: the new trade itself (Creation), which is Rejected then, or the amendment or
-     * cancellation the maker submitted on it once live, which leaves it Live.
+     * withdrawal the maker submitted on it once live, which leaves it Live.
      */
-    @Given("^a '([^']*)' trade with a rejected (Creation|Amendment|Cancellation) is created via api$")
+    @Given("^a '([^']*)' trade with a rejected (Creation|Amendment|Withdrawal) is created via api$")
     public void rejectedTrade(String product, String rejected) throws Exception {
         switch (rejected) {
             case "Creation" -> pendingTrade(product);
             case "Amendment" -> pendingAmendment(product);
-            default -> pendingCancellation(product);
+            default -> pendingWithdrawal(product);
         }
         TradeApiClient.rejectTask(ctx.helper(), ctx.get("createdTaskId"), TestUser.CHECKER);
     }
 
-    @Given("^a live '([^']*)' trade with a pending Cancellation is created via api$")
-    public void pendingCancellation(String product) throws Exception {
-        pendingCancellation(product, "createdTradeId", "createdTaskId");
+    @Given("^a live '([^']*)' trade with a pending Withdrawal is created via api$")
+    public void pendingWithdrawal(String product) throws Exception {
+        pendingWithdrawal(product, "createdTradeId", "createdTaskId");
     }
 
-    @Given("^multiple live '([^']*)' trades with a pending Cancellation are created via api$")
-    public void pendingCancellations(String product) throws Exception {
-        pendingCancellation(product, "createdTradeId1", "createdTaskId1");
-        pendingCancellation(product, "createdTradeId2", "createdTaskId2");
+    @Given("^multiple live '([^']*)' trades with a pending Withdrawal are created via api$")
+    public void pendingWithdrawals(String product) throws Exception {
+        pendingWithdrawal(product, "createdTradeId1", "createdTaskId1");
+        pendingWithdrawal(product, "createdTradeId2", "createdTaskId2");
     }
 
     @Given("^a live '([^']*)' trade with a pending Amendment is created via api$")
@@ -100,10 +100,10 @@ public class ApiTradeProvisioningSteps {
                 TradeApiClient.provisionLiveTrade(ctx.helper(), "trade-create", p.name(), productId(p), datPath(p)));
     }
 
-    private CreatedTrade pendingCancellation(String product, String tradeKey, String taskKey) throws Exception {
+    private CreatedTrade pendingWithdrawal(String product, String tradeKey, String taskKey) throws Exception {
         CreatedTrade live = live(product, tradeKey, taskKey);
         return store(tradeKey, taskKey,
-                TradeApiClient.provisionPendingEvent(ctx.helper(), live.tradeId(), "trade-cancellation"));
+                TradeApiClient.provisionPendingEvent(ctx.helper(), live.tradeId(), "trade-withdrawal"));
     }
 
     /** The registered composition, written to the report with the product ID the case sends. */

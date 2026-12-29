@@ -12,7 +12,7 @@
     And page trade portal clicks reject action for current trade
     And page trade portal confirms approval or rejection
 
-@When "^selects all pending cancellation trades and submits a bulk approval$"
+@When "^selects all pending withdrawal trades and submits a bulk approval$"
     When page trade portal filters trade by product type as 'FX_TRF'
     And page trade portal filters trade by trade status as 'Pending Approval'
     And page trade portal filters trade by event status as 'Cancelled'
@@ -26,7 +26,7 @@
     Then page trade portal approve action is not available for current trade
     And page trade portal reject action is not available for current trade
     And page trade portal view details action is available for current trade
-    And page trade portal cancel action is available for current trade
+    And page trade portal withdrawal action is available for current trade
     And page trade portal lifecycle event actions are not available for current trade
 
 @Then "^can perform lifecycle actions on the Live trade$"

@@ -22,10 +22,10 @@
 # ── Build request ───────────────────────────────────────────────────
 
 # The task of the precondition (createdTaskId).
-@When "^(maker|checker) has (?:valid|invalid) data for (?:trade creation|amendment|cancellation) (?:approval|rejection|self-approval)$"
+@When "^(maker|checker) has (?:valid|invalid) data for (?:trade creation|amendment|withdrawal) (?:approval|rejection|self-approval)$"
     Given build json request with path parameter 'taskId' from stored variable 'createdTaskId' as user '$1'
 
-@When "^checker has valid data for bulk cancellation approval$"
+@When "^checker has valid data for bulk withdrawal approval$"
     Given build json request from current scenario with task ids from stored variables 'createdTaskId1' and 'createdTaskId2' as user 'checker'
 
 # ── Make api call ───────────────────────────────────────────────────

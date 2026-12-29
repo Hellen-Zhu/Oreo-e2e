@@ -347,7 +347,7 @@ footer { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--lin
         <p>Prove the OREO FX trade management portal end to end before each release: every in-scope trade lifecycle event, for every live product, at the API layer (business rules) and on the critical UI paths. Provide UAT with ready-to-use SIT trades.</p>
         <h4>Scope: in</h4>
         <ul>
-          <li>Trade lifecycle (API + UI): creation (incl. step-in full/partial), creation approval, amendment and its approval, cancellation and its approval, early termination, partial termination, allocation, fixings, novation (remaining party, full and partial), portfolio reassignment, step-out full/partial, trade query, audit trail.</li>
+          <li>Trade lifecycle (API + UI): creation (incl. step-in full/partial), creation approval, amendment and its approval, withdrawal and its approval, early termination, partial termination, allocation, fixings, novation (remaining party, full and partial), portfolio reassignment, step-out full/partial, trade query, audit trail.</li>
           <li>Supporting areas: trade blotter (API + UI), risk metrics retrieval, reference data (currency, marketer, portfolio, product IDs, reasons), refdata sync, Cortex formula management, product compose and schema upload (UI), WebSocket notifications, user preferences.</li>
           <li>Products: 19 compositions registered in E2E (see the attached coverage matrix). New products are onboarded one at a time with the "Onboard product &lt;X&gt; to E2E" story.</li>
           <li>SIT seed for UAT: bulk booking of live trades and lifecycle events, with a report for UAT.</li>
@@ -406,7 +406,7 @@ footer { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--lin
       <tbody>
         <tr><td>E2E framework, parallel run, environments, offline data checks</td><td><span class="pill done">Done</span></td><td>Genie + Cucumber，每次 3 个 feature 并行</td></tr>
         <tr><td>API regression: trade lifecycle × products</td><td><span class="pill done">Done</span></td><td>新产品按行加入</td></tr>
-        <tr><td>UI critical paths: trade lifecycle × products</td><td><span class="pill done">Done</span></td><td>UI cancellation approval 里有 1 个 <code>@wip</code></td></tr>
+        <tr><td>UI critical paths: trade lifecycle × products</td><td><span class="pill done">Done</span></td><td>UI withdrawal approval 里有 1 个 <code>@wip</code></td></tr>
         <tr><td>Blotter, risk metrics, reference data, product management</td><td><span class="pill done">Done</span></td><td></td></tr>
         <tr><td>SIT seed for UAT (manifest + report)</td><td><span class="pill done">Done</span></td><td>每个 sprint 或 SIT 刷新后重跑</td></tr>
         <tr><td>Onboard product &lt;X&gt; to E2E</td><td><span class="pill repeat">每个产品一份</span></td><td>用下面的模板</td></tr>
@@ -505,8 +505,8 @@ footer { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--lin
         <tr><td>Creation approval</td><td class="num">9</td><td class="num">12</td><td></td></tr>
         <tr><td>Amendment</td><td class="num">9</td><td class="num">6</td><td></td></tr>
         <tr><td>Amendment approval</td><td class="num">3</td><td class="num">2</td><td></td></tr>
-        <tr><td>Cancellation</td><td class="num">10</td><td class="num">8</td><td></td></tr>
-        <tr><td>Cancellation approval</td><td class="num">10</td><td class="num">2</td><td>UI 另有 1 个 <code>@wip</code></td></tr>
+        <tr><td>Withdrawal</td><td class="num">10</td><td class="num">8</td><td></td></tr>
+        <tr><td>Withdrawal approval</td><td class="num">10</td><td class="num">2</td><td>UI 另有 1 个 <code>@wip</code></td></tr>
         <tr><td>Early termination</td><td class="num">5</td><td class="num">4</td><td></td></tr>
         <tr><td>Partial termination</td><td class="num">6</td><td class="num">4</td><td></td></tr>
         <tr><td>Allocation</td><td class="num">14</td><td class="num">5</td><td></td></tr>

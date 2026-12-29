@@ -29,7 +29,7 @@ These decide *how many* scenarios there are and *what each one proves*.
    business object through each actor's action, each with its outcome (`When` ... `Then`, the next actor's login
    starting the next `When`), to the state the business relies on, in 8 steps at most, 9 when it starts from a
    provisioned trade. They are the UI-001 of `trade_creation` (the maker books, the checker approves, the trade is
-   Live), `trade_amendment` (... is Live with the amended value), `trade_cancellation` (... is Dead) and every other
+   Live), `trade_amendment` (... is Live with the amended value), `trade_withdrawal` (... is Dead) and every other
    lifecycle event (... is Dead, or Live with what the event changed). Where a journey covers an action for every
    product, the action's own UI feature checks it with one representative product; a variant of the action (another
    split, another page to start from) ends once the trade is pending checker approval.
@@ -64,13 +64,13 @@ These decide *how many* scenarios there are and *what each one proves*.
 upper-cased with `_` → `-`, the case-ID prefix (`trade_creation` → `TRADE-CREATION`).
 
 - **Object**: the stable domain entity, singular (`trade`, `portfolio`, `reason`). Every trade lifecycle event uses `trade`.
-- **Action**: the canonical business noun (`creation`, `cancellation`, `allocation`, `early_termination`,
+- **Action**: the canonical business noun (`creation`, `withdrawal`, `allocation`, `early_termination`,
   `partial_novation_remaining`, `portfolio_reassignment`). Keep meaningful qualifiers (`partial`, `early`, `remaining`);
   drop product names and generic verbs (`manage`, `handle`, `process`, `validate`, `execute`).
 - **Established stems win.** Reuse the existing name when one exists, even if it breaks the rule above:
   `trade_step_out_full`, `trade_step_out_partial`, `reason_management`, `product_ids_management`,
-  `refdata_sync_management`. The checker's decision on a new trade, an amendment and a cancellation has its own
-  feature, in both layers: `trade_creation_approval`, `trade_amendment_approval`, `trade_cancellation_approval`. On any
+  `refdata_sync_management`. The checker's decision on a new trade, an amendment and a withdrawal has its own
+  feature, in both layers: `trade_creation_approval`, `trade_amendment_approval`, `trade_withdrawal_approval`. On any
   other lifecycle event it stays in the event's own feature: every event is approved and rejected the same way.
 - Never derive the name from a story ID, module, Java class, endpoint or TP number. If the business identity is still
   unclear, report it.
@@ -111,7 +111,7 @@ A feature file is one fork's unit of work: one JVM runs all its cases serially (
   every feature above its limit; a warning does not fail it.
 - **Before appending**, count the file with the new cases. Over the limit: create a new feature instead and report it.
 - **Split by business behavior**: one event or sub-flow per file (`trade_creation_approval`,
-  `trade_amendment_approval`, `trade_cancellation_approval`). Never by product (products are `Examples` rows), by
+  `trade_amendment_approval`, `trade_withdrawal_approval`). Never by product (products are `Examples` rows), by
   polarity, or into `_part1` / `_part2`. The new name follows §3.1.
 - **Split early.** The file name is the case-ID prefix and the `@ADO#` feature tag, so a split renames every case it
   moves. Splitting a file that already ran is the user's decision; report the warning and propose the split.
@@ -193,10 +193,11 @@ Feature files are business specifications: a reviewer who does not read Java mus
 
 - Preconditions reuse the provisioning steps: `a live '<product_type>' trade is created via api`,
   `a '<product_type>' trade is submitted to pending approval via api`, `a dead ...`, `a live '<product_type>' trade with
-  a pending Cancellation is created via api` (`Amendment`), `a '<product_type>' trade with a rejected Cancellation is
+  a pending Withdrawal is created via api` (`Amendment`), `a '<product_type>' trade with a rejected Withdrawal is
   created via api` (`Creation`, `Amendment`). An API precondition says what is made, `... is created via api`; `exists`
   is the UI's word (`... exists in the blotter`).
-- Lifecycle events (`POST /trades/trigger-event`) use one set of steps, the event named as its `eventType`
+- Lifecycle events (`POST /trades/trigger-event`) use one set of steps, the event named as its `eventType`,
+  but `Withdrawal`, the portal's name, whose `eventType` is still `Cancellation`
   (`api/trade_lifecycle_event.snippet`): the data, `maker has valid data for the 'EarlyTermination' event` (also
   `invalid`, `malformed`, `duplicate`, an optional `with '<what>'`, `... on the trade stored as '<key>'`,
   `maker has data for the '<event>' event on a trade that does not exist`); the call,
@@ -218,10 +219,10 @@ Feature files are business specifications: a reviewer who does not read Java mus
   An event that keeps the trade Live once approved also proves that nothing changed: `the original notional of the trade
   is noted` before the event, `the trade is Live with its original notional` after the rejection (`portfolio`).
 - Checker tasks (`/checker/tasks`) use `api/trade_approval_rejection.snippet`, the task kind named in the step:
-  `checker has valid data for cancellation approval` (`trade creation`, `amendment`; `rejection`; a maker approving
+  `checker has valid data for withdrawal approval` (`trade creation`, `amendment`; `rejection`; a maker approving
   their own task: `maker has valid data for ... self-approval`), then `performs the approval for the request`
-  (`rejection`, `bulk approval`), then `the 'cancellation approval' request is processed successfully` or
-  `the 'cancellation self-approval' request is rejected with permission denied`.
+  (`rejection`, `bulk approval`), then `the 'withdrawal approval' request is processed successfully` or
+  `the 'withdrawal self-approval' request is rejected with permission denied`.
 - Shared outcomes (`api/common_api.snippet`), one vocabulary for every API, the quoted subject for the reader and the
   outcome fixing the status: `the '<subject>' [request] is|are retrieved / created / updated / approved / processed /
   executed successfully` (200); `... is|are saved / published / re-published / imported successfully` (201, a new
@@ -245,8 +246,8 @@ Feature files are business specifications: a reviewer who does not read Java mus
   second `is logged in`).
 - Preconditions: `a Live '<product_type>' trade exists in the blotter` (also `Draft Pending Approval`, `Dead`,
   `saved Draft`: saved and never submitted), `a '<product_type>' trade in Pending Approval status with an Amendment
-  task exists in the blotter` (also `a Cancellation task`; `multiple '<product_type>' trades in Pending Approval status
-  with Cancellation tasks exist in the blotter`), `a '<product_type>' trade with a rejected Cancellation exists in the
+  task exists in the blotter` (also `a Withdrawal task`; `multiple '<product_type>' trades in Pending Approval status
+  with Withdrawal tasks exist in the blotter`), `a '<product_type>' trade with a rejected Withdrawal exists in the
   blotter` (also `Creation`, `Amendment`: the step names what was rejected). They provision through the API and
   neither log in nor navigate; they are Java steps the scenario calls directly, listed in the `ui` step index with the
   flows.
@@ -257,7 +258,7 @@ Feature files are business specifications: a reviewer who does not read Java mus
   `Termination`), then `the trade is pending checker approval in trade details` (without `in trade details` when
   submitted from the portal);
   `approved successfully` / `rejected successfully` (checker decision; a rejected new trade is `Rejected`, a rejected
-  amendment, cancellation or other event leaves the trade as it was, `Live`); `request is rejected with an error`
+  amendment, withdrawal or other event leaves the trade as it was, `Live`); `request is rejected with an error`
   (negative execution).
 
 ### 6.3 Where the detail goes

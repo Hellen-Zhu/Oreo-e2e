@@ -26,7 +26,7 @@ Work through each AC in this order; each step can add test points.
    partitioning), the edges between them (boundary values: 0, minimum, maximum, just outside), and missing / empty /
    wrong type.
 3. **Walk the state model.** For lifecycle behavior: every allowed transition, and the most likely forbidden ones (an
-   event on a Dead or Pending Approval trade, a second approval, an action after cancellation).
+   event on a Dead or Pending Approval trade, a second approval, an action after withdrawal).
 4. **Cover the roles.** Maker-checker: who may act, who must be refused (checker submitting, maker approving, self-
    approval), and what an unauthorized user gets.
 5. **Decide the product scope.** Does the behavior hold for every product that supports the capability, for one

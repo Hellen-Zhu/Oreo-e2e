@@ -1,6 +1,6 @@
 ---
 name: qa-e2e-test-authoring
-description: Use when the scenarios of an oreo-e2e @playwright feature file have to be made executable - flow, page and component snippets, element repository entries, UI case data, rarely Java glue - or repaired after a failed run. Called by test-agent from /codetestcases; also "implement the new UI cases of trade_cancellation.feature", "the locator for ... is wrong".
+description: Use when the scenarios of an oreo-e2e @playwright feature file have to be made executable - flow, page and component snippets, element repository entries, UI case data, rarely Java glue - or repaired after a failed run. Called by test-agent from /codetestcases; also "implement the new UI cases of trade_withdrawal.feature", "the locator for ... is wrong".
 ---
 
 # QA E2E (Playwright) test authoring (oreo-e2e)

@@ -20,7 +20,7 @@ this part: they would be refused for their role, which proves nothing about the 
 |---|---|---|---|---|---|
 | 1 | Book a new trade in the portfolio | outsider | `POST /trades/create` | rejected | negative |
 | 2 | Amend a live trade of the portfolio | outsider | `/trades/{tradeId}/update` | rejected; the trade is still Live, its values unchanged | negative |
-| 3 | Trigger a lifecycle event (Cancellation) on a live trade of the portfolio | outsider | `POST /trades/trigger-event` | rejected; the trade is still Live | negative |
+| 3 | Trigger a lifecycle event (Withdrawal) on a live trade of the portfolio | outsider | `POST /trades/trigger-event` | rejected; the trade is still Live | negative |
 | 4 | Reassign a live trade to a portfolio the maker has no entitlement to | maker | `POST /trades/trigger-event` (Portfolio Reassignment) | rejected; the trade is still Live, in its old portfolio | negative |
 | 5 | View the details of a trade of the portfolio | outsider | `GET /trades/{id}` | refused | negative |
 | 6 | Query the blotter | outsider | `POST /blotter/trades` | the portfolio's trades are not listed | negative |

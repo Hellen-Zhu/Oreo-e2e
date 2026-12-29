@@ -8,7 +8,7 @@ Rules and details stay in the repository: these pages summarize them and link to
 # Page: OREO E2E automation framework overview (parent page)
 
 oreo-e2e is the end-to-end test automation project of the OREO FX trade management portal, built on the company's
-Genie framework (Java + Cucumber). It covers the whole trade lifecycle: creation, approval, amendment, cancellation,
+Genie framework (Java + Cucumber). It covers the whole trade lifecycle: creation, approval, amendment, withdrawal,
 early termination, allocation, fixing and more.
 
 **Core design: events are files, products are rows.** Each lifecycle event has its own feature file. A new product is

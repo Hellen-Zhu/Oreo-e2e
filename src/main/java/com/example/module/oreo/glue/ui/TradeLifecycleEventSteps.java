@@ -64,11 +64,13 @@ public class TradeLifecycleEventSteps {
     /**
      * Opens the form of {@code event} from the open Actions menu of the trade detail page. A menu item's test ID holds
      * the event's name without spaces. The Novation Remaining form sends {@code GET /trades/<id>/target-gain} while it
-     * loads, which is waited for; MOCK answers it with setup {@code target-gain-success-mock}.
+     * loads, which is waited for; MOCK answers it with setup {@code target-gain-success-mock}. The test ID of the
+     * withdrawal still holds the event's former name, {@code cancellation}.
      */
-    @When("^click '(cancellation|allocation|novation remaining|partial novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' event in trade detail actions menu using configured risk engine mode for trade stored as '([^']*)'$")
+    @When("^click '(withdrawal|allocation|novation remaining|partial novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' event in trade detail actions menu using configured risk engine mode for trade stored as '([^']*)'$")
     public void clickEventInTradeDetailActionsMenuUsingConfiguredRiskEngineMode(String event, String ctxKey) {
-        Locator item = ctx.getLocatorWithParam("trade_detail.event_btn", event.replace(" ", ""));
+        String testIdName = event.equals("withdrawal") ? "cancellation" : event.replace(" ", "");
+        Locator item = ctx.getLocatorWithParam("trade_detail.event_btn", testIdName);
         if (event.equals("novation remaining")) {
             ctx.clickUsingRiskEngineMode(item, List.of(
                     new RiskCall("GET", TradeApiClient.targetGainPath(ctx.get(ctxKey)), "target-gain-success-mock")));
@@ -144,7 +146,7 @@ public class TradeLifecycleEventSteps {
      * Clicks Confirm in the dynamic-action form of {@code event} and waits for the risk calculations it causes, in
      * order, before the TradeChangeConfirmation dialog is used ({@link #riskCallsOf}). MOCK answers those it can.
      */
-    @When("^confirm '(cancellation|novation remaining|partial novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' event form using configured risk engine mode for trade stored as '([^']*)'$")
+    @When("^confirm '(withdrawal|novation remaining|partial novation remaining|step out full|step out partial|early termination|partial termination|portfolio reassignment)' event form using configured risk engine mode for trade stored as '([^']*)'$")
     public void confirmEventFormUsingConfiguredRiskEngineMode(String event, String ctxKey) {
         ctx.clickUsingRiskEngineMode("dynamic_action.confirm_btn", riskCallsOf(event, ctx.get(ctxKey)));
     }
@@ -152,14 +154,14 @@ public class TradeLifecycleEventSteps {
     /**
      * The risk calculations the Confirm of an event form causes, in the order the page sends them: each after the
      * previous one is answered (with a {@code GET /trades/<id>} between the event's own calculation and
-     * calculate-risk). A cancellation causes one calculate-risk, wherever it was opened. Novation remaining sends
+     * calculate-risk). A withdrawal causes one calculate-risk, wherever it was opened. Novation remaining sends
      * {@code target-gain} when its form opens, not on Confirm
      * ({@link #clickEventInTradeDetailActionsMenuUsingConfiguredRiskEngineMode}).
      */
     private List<RiskCall> riskCallsOf(String event, String tradeId) {
         RiskCall risk = calculateRisk(tradeId);
         return switch (event) {
-            case "cancellation" -> List.of(risk);
+            case "withdrawal" -> List.of(risk);
             case "step out full", "step out partial", "early termination", "partial termination",
                  "portfolio reassignment", "novation remaining" -> andTradeRisk(tradeId, risk);
             case "partial novation remaining" -> andTradeRisk(tradeId,

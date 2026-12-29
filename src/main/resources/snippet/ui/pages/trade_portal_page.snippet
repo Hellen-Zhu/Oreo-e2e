@@ -98,16 +98,16 @@
 @When "^page trade portal clicks view details action for current trade$"
     When click 'trade_portal.row_action_view_details'
 
-@Then "^page trade portal cancellation action button is visible$"
+@Then "^page trade portal withdrawal action button is visible$"
     Then assert that 'trade_portal.row_action_cancel' is eventually visible
 
-@Then "^page trade portal cancellation action button is hidden$"
+@Then "^page trade portal withdrawal action button is hidden$"
     Then assert that 'trade_portal.row_action_cancel' is eventually hidden
 
 @Then "^page trade portal partial novation remaining action button is visible$"
     Then assert that 'trade_portal.row_action_partialnovationremaining' is eventually visible
 
-@When "^page trade portal clicks cancellation action for current trade$"
+@When "^page trade portal clicks withdrawal action for current trade$"
     When click 'trade_portal.row_action_cancel'
 
 @When "^page trade portal clicks partial novation remaining action for current trade$"
@@ -176,7 +176,7 @@
 @Then "^page trade portal view details action is available for current trade$"
     Then assert that 'trade_portal.row_action_view_details' is eventually visible
 
-@Then "^page trade portal cancel action is available for current trade$"
+@Then "^page trade portal withdrawal action is available for current trade$"
     Then assert that 'trade_portal.row_action_cancel' is eventually visible
 
 @Then "^page trade portal lifecycle event actions are not available for current trade$"

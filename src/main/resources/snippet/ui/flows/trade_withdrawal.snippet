@@ -1,47 +1,48 @@
-# ── FLOW: CANCELLATION ──────────────────────────────────────────────────────────
+# ── FLOW: WITHDRAWAL ──────────────────────────────────────────────────────────
 
-@Given "^a '([^']*)' trade in Pending Approval status with a Cancellation task is visible in the blotter$"
+@Given "^a '([^']*)' trade in Pending Approval status with a Withdrawal task is visible in the blotter$"
     Given a Live '$1' trade exists in the blotter
     And maker is logged in to the trade portal
-    And perform cancellation for the trade from trade portal
+    And perform withdrawal for the trade from trade portal
     And the 'Withdrawal' event is submitted successfully
 
 # Product param is a composition registered in ProductDatFiles (FX_TRF, FX_CO, ...): its dat folder and product ID
 
-@Given "^multiple '([^']*)' trades in Pending Approval status with Cancellation tasks are visible in the blotter$"
-    Given multiple '$1' trades in Pending Approval status with Cancellation tasks exist in the blotter
+@Given "^multiple '([^']*)' trades in Pending Approval status with Withdrawal tasks are visible in the blotter$"
+    Given multiple '$1' trades in Pending Approval status with Withdrawal tasks exist in the blotter
     And page trade portal clicks refresh button
 
 # ── MAKER ACTIONS ──────────────────────────────────────────────────────────────
 
-# The page calls a cancellation Withdrawal. Its form holds only the effective time.
-@When "^perform cancellation for the trade from trade portal$"
-    When opens lifecycle action 'cancellation' for current trade from the portal
+# Withdrawal is the event's name on the page; the API's eventType, the audit action and the page's test IDs still say
+# cancellation. Its form holds only the effective time.
+@When "^perform withdrawal for the trade from trade portal$"
+    When opens lifecycle action 'withdrawal' for current trade from the portal
     And component dynamic action types effective from time from stored variable 'effectiveFrom' if it is set
-    And confirm 'cancellation' event form using configured risk engine mode for trade stored as 'createdTradeId'
+    And confirm 'withdrawal' event form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
     And component trade change confirmation selects reason option 'DEALER_ERROR'
-    And component trade change confirmation types comments as 'cancellation for test'
+    And component trade change confirmation types comments as 'withdrawal for test'
     And page trade portal confirms trade change
 
-@When "^perform cancellation for the trade from trade detail page$"
-    When opens lifecycle action 'cancellation' for current trade
+@When "^perform withdrawal for the trade from trade detail page$"
+    When opens lifecycle action 'withdrawal' for current trade
     And component dynamic action types effective from time from stored variable 'effectiveFrom' if it is set
-    And confirm 'cancellation' event form using configured risk engine mode for trade stored as 'createdTradeId'
+    And confirm 'withdrawal' event form using configured risk engine mode for trade stored as 'createdTradeId'
     And component trade change confirmation dialog is visible
     And component trade change confirmation selects reason option 'DEALER_ERROR'
-    And component trade change confirmation types comments as 'cancellation for test'
+    And component trade change confirmation types comments as 'withdrawal for test'
     And confirm lifecycle event trade change and wait for page ready
 
-@Then "^the Cancellation option is available for the Pending Approval trade$"
+@Then "^the Withdrawal option is available for the Pending Approval trade$"
     When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
     And page trade portal row action menu shows view details
-    And page trade portal cancellation action button is visible
+    And page trade portal withdrawal action button is visible
 
-@Then "^the Cancellation option is not available for the Dead trade$"
+@Then "^the Withdrawal option is not available for the Dead trade$"
     When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
     And page trade portal row action menu shows view details
-    And page trade portal cancellation action button is hidden
+    And page trade portal withdrawal action button is hidden
 
 @Then "^the Approve and Reject option is available for the trade$"
     When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
@@ -58,8 +59,8 @@
     Then page trade portal search shows trade stored as 'createdTradeId1' with status 'DEAD'
     And page trade portal search shows trade stored as 'createdTradeId2' with status 'DEAD'
 
-@Then "^the cancellation request is rejected with an error$"
+@Then "^the withdrawal request is rejected with an error$"
     Then assert toast notification with type 'error' and message 'Request failed with status code 500'
 
-@Then "^the cancellation request is pending checker approval in trade details$"
+@Then "^the withdrawal request is pending checker approval in trade details$"
     Then page trade detail status badge shows 'PARV'

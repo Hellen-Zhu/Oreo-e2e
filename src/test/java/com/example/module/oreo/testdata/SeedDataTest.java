@@ -234,7 +234,7 @@ public class SeedDataTest {
         SeedData catalog = SeedData.fromJson("t.json", Json.parse("""
                 {"itradeableTypes": {"FX_X": "T.X", "FXBO": "T.FXBO", "FX_TRF": "Cortex.Finance.Tradeable.TRF"},
                  "events": {"termination": {"request": "seed-termination-request"},
-                            "withdrawal": {"request": "trade-cancellation"}}}"""));
+                            "withdrawal": {"request": "trade-withdrawal"}}}"""));
         String own = SeedData.setup("seed-termination-request").request();
         assertEquals("an unregistered composition too", own,
                 SeedData.eventRequest(catalog.event("termination"), catalog.trade("FX_X", "FX_X1", null)));
@@ -243,7 +243,7 @@ public class SeedDataTest {
             SeedData.eventRequest(catalog.event("withdrawal"), catalog.trade("FX_TRF", "FX_TRF", null));
             fail("an E2E setup is never the seed's");
         } catch (IllegalStateException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("seed/setup/trade-cancellation.json not found"));
+            assertTrue(e.getMessage(), e.getMessage().contains("seed/setup/trade-withdrawal.json not found"));
         }
     }
 

@@ -1,15 +1,15 @@
-@api @ADO#trade_cancellation @ADO#trade_lifecycle
-Feature: Trade Cancellation API
+@api @ADO#trade_withdrawal @ADO#trade_lifecycle
+Feature: Trade Withdrawal API
   As a Trader
-  I want to trigger a cancellation event on a trade via the API
-  So that the cancellation is accepted by the backend and the trade transitions to the correct state
+  I want to trigger a withdrawal event on a trade via the API
+  So that the withdrawal is accepted by the backend and the trade transitions to the correct state
 
   @ADO#positive @ADO#smoke @capability#cancellation
-  Scenario Outline: [TC-TRADE-CANCELLATION-<product_type>-API-001] Cancellation event is accepted for a live <product_type> trade
+  Scenario Outline: [TC-TRADE-WITHDRAWAL-<product_type>-API-001] Withdrawal event is accepted for a live <product_type> trade
     Given a live '<product_type>' trade is created via api
-    When maker has valid data for the 'Cancellation' event
-    And performs the 'Cancellation' event via api
-    Then the 'Cancellation' event is submitted for checker approval
+    When maker has valid data for the 'Withdrawal' event
+    And performs the 'Withdrawal' event via api
+    Then the 'Withdrawal' event is submitted for checker approval
     When maker retrieves the trade
     Then the 'trade details' are retrieved successfully
 
@@ -36,18 +36,18 @@ Feature: Trade Cancellation API
       | FX_PSCRIPT_VBD  |
 
   @ADO#negative @ADO#smoke
-  Scenario: [TC-TRADE-CANCELLATION-API-002] Backend rejects a cancel request submitted by a checker for FX_TRF trade
+  Scenario: [TC-TRADE-WITHDRAWAL-API-002] Backend rejects a withdrawal request submitted by a checker for FX_TRF trade
     Given a live 'FX_TRF' trade is created via api
-    When checker has valid data for the 'Cancellation' event
-    And performs the 'Cancellation' event via api
-    Then the 'Cancellation' event is rejected with permission denied
+    When checker has valid data for the 'Withdrawal' event
+    And performs the 'Withdrawal' event via api
+    Then the 'Withdrawal' event is rejected with permission denied
 
   @ADO#negative @ADO#regression @capability#cancellation
-  Scenario Outline: [TC-TRADE-CANCELLATION-<product_type>-API-003] Cancellation is rejected for a Draft Pending Approval <product_type> trade
+  Scenario Outline: [TC-TRADE-WITHDRAWAL-<product_type>-API-003] Withdrawal is rejected for a Draft Pending Approval <product_type> trade
     Given a '<product_type>' trade is submitted to pending approval via api
-    When maker has valid data for the 'Cancellation' event
-    And performs the 'Cancellation' event via api
-    Then the 'Cancellation' event is rejected with a validation error
+    When maker has valid data for the 'Withdrawal' event
+    And performs the 'Withdrawal' event via api
+    Then the 'Withdrawal' event is rejected with a validation error
 
     Examples:
       | product_type    |
@@ -72,8 +72,8 @@ Feature: Trade Cancellation API
       | FX_PSCRIPT_VBD  |
 
   @ADO#negative @ADO#regression
-  Scenario: [TC-TRADE-CANCELLATION-API-004] Cancellation is rejected for a dead FX_TRF trade
+  Scenario: [TC-TRADE-WITHDRAWAL-API-004] Withdrawal is rejected for a dead FX_TRF trade
     Given a dead 'FX_TRF' trade is created via api
-    When maker has valid data for the 'Cancellation' event
-    And performs the 'Cancellation' event via api
-    Then the 'Cancellation' event is rejected with a validation error
+    When maker has valid data for the 'Withdrawal' event
+    And performs the 'Withdrawal' event via api
+    Then the 'Withdrawal' event is rejected with a validation error

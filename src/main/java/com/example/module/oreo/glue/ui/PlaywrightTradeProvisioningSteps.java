@@ -57,17 +57,17 @@ public class PlaywrightTradeProvisioningSteps {
         provisionLive(product, "createdTradeId", "createdTaskId");
     }
 
-    /** A live trade whose cancellation the maker submitted: pending the checker's approval. */
-    @Given("^a '([^']*)' trade in Pending Approval status with a Cancellation task exists in the blotter$")
-    public void provisionPendingCancellation(String product) throws Exception {
-        provisionPendingCancellation(product, "createdTradeId", "createdTaskId");
+    /** A live trade whose withdrawal the maker submitted: pending the checker's approval. */
+    @Given("^a '([^']*)' trade in Pending Approval status with a Withdrawal task exists in the blotter$")
+    public void provisionPendingWithdrawal(String product) throws Exception {
+        provisionPendingWithdrawal(product, "createdTradeId", "createdTaskId");
     }
 
     /** Two of them, stored as createdTradeId1 / createdTaskId1 and createdTradeId2 / createdTaskId2. */
-    @Given("^multiple '([^']*)' trades in Pending Approval status with Cancellation tasks exist in the blotter$")
-    public void provisionMultiplePendingCancellation(String product) throws Exception {
-        provisionPendingCancellation(product, "createdTradeId1", "createdTaskId1");
-        provisionPendingCancellation(product, "createdTradeId2", "createdTaskId2");
+    @Given("^multiple '([^']*)' trades in Pending Approval status with Withdrawal tasks exist in the blotter$")
+    public void provisionMultiplePendingWithdrawal(String product) throws Exception {
+        provisionPendingWithdrawal(product, "createdTradeId1", "createdTaskId1");
+        provisionPendingWithdrawal(product, "createdTradeId2", "createdTaskId2");
     }
 
     /**
@@ -81,23 +81,23 @@ public class PlaywrightTradeProvisioningSteps {
                 TradeApiClient.provisionPendingAmendment(helper, live.tradeId(), "trade-amendment"));
     }
 
-    /** A live trade whose cancellation the checker approved. */
+    /** A live trade whose withdrawal the checker approved. */
     @Given("^a Dead '([^']*)' trade exists in the blotter$")
     public void provisionDeadTrade(String product) throws Exception {
-        CreatedTrade trade = provisionPendingCancellation(product, "createdTradeId", "createdTaskId");
-        TradeApiClient.approveUntilStatus(helper, trade, TradeApiClient.DEAD, "trade-cancellation");
+        CreatedTrade trade = provisionPendingWithdrawal(product, "createdTradeId", "createdTaskId");
+        TradeApiClient.approveUntilStatus(helper, trade, TradeApiClient.DEAD, "trade-withdrawal");
     }
 
     /**
      * A trade the checker rejected: the new trade itself (Creation), which is Rejected then, or the amendment or
-     * cancellation the maker submitted on it once live, which leaves it Live.
+     * withdrawal the maker submitted on it once live, which leaves it Live.
      */
-    @Given("^a '([^']*)' trade with a rejected (Creation|Amendment|Cancellation) exists in the blotter$")
+    @Given("^a '([^']*)' trade with a rejected (Creation|Amendment|Withdrawal) exists in the blotter$")
     public void provisionRejectedTrade(String product, String rejected) throws Exception {
         switch (rejected) {
             case "Creation" -> provisionPendingTrade(product);
             case "Amendment" -> provisionPendingAmendment(product);
-            default -> provisionPendingCancellation(product);
+            default -> provisionPendingWithdrawal(product);
         }
         TradeApiClient.rejectTask(helper, ctx.get("createdTaskId"), TestUser.CHECKER);
     }
@@ -114,11 +114,11 @@ public class PlaywrightTradeProvisioningSteps {
                 TradeApiClient.provisionLiveTrade(helper, "trade-create", p.name(), productId(p), datPath(p)));
     }
 
-    private CreatedTrade provisionPendingCancellation(String product, String tradeKey, String taskKey)
+    private CreatedTrade provisionPendingWithdrawal(String product, String tradeKey, String taskKey)
             throws Exception {
         CreatedTrade live = provisionLive(product, tradeKey, taskKey);
         return store(tradeKey, taskKey,
-                TradeApiClient.provisionPendingEvent(helper, live.tradeId(), "trade-cancellation"));
+                TradeApiClient.provisionPendingEvent(helper, live.tradeId(), "trade-withdrawal"));
     }
 
     private CreatedTrade store(String tradeKey, String taskKey, CreatedTrade trade) {
