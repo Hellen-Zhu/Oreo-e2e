@@ -7,4 +7,4 @@
     And submits 'novation remaining' lifecycle event and waits for page ready
 
 @Then "^the novation remaining is submitted successfully$"
-    Then assert toast notification with type 'success' and title as '${json-unit.regex}Novation completed. Original trade .* terminated.'
+    Then assert toast notification with type 'success' and message 'RemainingPartyFull submitted successfully'

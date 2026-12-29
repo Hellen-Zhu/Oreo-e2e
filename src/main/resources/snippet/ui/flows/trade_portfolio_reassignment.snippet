@@ -9,7 +9,7 @@
     And page trade detail portfolio combobox contains from stored variable 'expectedPortfolio'
 
 @Then "^the portfolio reassignment is submitted successfully$"
-    Then assert toast notification with type 'success' and message 'PortfolioReassignment completed successfully'
+    Then assert toast notification with type 'success' and message 'PortfolioReassignment submitted successfully'
 
 @Then "^the trade details reflect the td_bf value calculated from the configured PortfolioReassignment formula$"
     When opens trade detail for current trade

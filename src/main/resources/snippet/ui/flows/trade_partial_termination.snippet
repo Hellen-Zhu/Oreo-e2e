@@ -3,7 +3,8 @@
     When opens lifecycle action 'partial termination' for current trade
     And the share 'newNotional' of the notional of trade 'createdTradeId' is stored as 'newNotionalAmount'
     And component dynamic action types new notional from stored variable 'newNotionalAmount'
-    And component dynamic action types amount from stored variable 'partialTermination.unwindFeeAmount'
+    And the share 'feeAmount' of the notional of trade 'createdTradeId' is stored as 'unwindFeeAmount' if it is set
+    And component dynamic action types amount from stored variable 'unwindFeeAmount' if it is set
     And component dynamic action types settle date from stored variable 'settleDate' if it is set
     And component dynamic action types effective from time from stored variable 'effectiveFrom' if it is set
     And submits 'partial termination' lifecycle event and waits for page ready
@@ -13,4 +14,4 @@
     And page trade detail status badge shows 'LIVE'
 
 @Then "^the partial termination is submitted successfully$"
-    Then assert toast notification with type 'success' and message '${json-unit.regex}Trade .* updated with new notional .*'
+    Then assert toast notification with type 'success' and message 'PartialTermination submitted successfully'
