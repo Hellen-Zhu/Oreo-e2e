@@ -41,10 +41,12 @@ public class PlaywrightTradeProvisioningSteps {
         provisionPending(product, "trade-create");
     }
 
-    /** The same with today's trade date. */
-    @Given("^a Draft Pending Approval '([^']*)' trade with trade date today exists in the blotter$")
-    public void provisionPendingTradeOfToday(String product) throws Exception {
-        provisionPending(product, "trade-create-today");
+    /** The same with the request of the case's row as the trade, for a case whose trade needs values of its own. */
+    @Given("^a Draft Pending Approval '([^']*)' trade with the case's own data exists in the blotter$")
+    public void provisionPendingTradeOfCase(String product) throws Exception {
+        ProductDatFiles p = composition(product);
+        store("createdTradeId", "createdTaskId", TradeApiClient.provisionPendingTradeWithBody(helper,
+                ctx.get("_tc.request"), productId(p), datPath(p), ctx.get("_tc.key")));
     }
 
     @Given("^a Draft Pending Approval '([^']*)' StepIn Full trade exists in the blotter$")

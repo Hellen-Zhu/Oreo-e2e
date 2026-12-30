@@ -362,6 +362,17 @@ public final class TradeApiClient {
     }
 
     /**
+     * {@link #provisionPendingTrade} with the trade body {@code requestJson} instead of a setup body; {@code what}
+     * names the body in the log and the error.
+     */
+    public static CreatedTrade provisionPendingTradeWithBody(RequestResponseHelper helper, String requestJson,
+                                                             String productId, String datPath, String what)
+            throws URISyntaxException {
+        return submittedTrade(createTradeWithBody(helper, SUBMIT_TRADE_PATH, TestUser.MAKER, requestJson, productId,
+                datPath, what), what);
+    }
+
+    /**
      * The setup body {@code testDataKey} of composition {@code composition} and product ID {@code productId} saved
      * by the maker: a draft.
      */
