@@ -223,7 +223,8 @@ one (`ui/trade_creation_approval.json`, UI-008).
 The preconditions store what they sent: the trade's request as `tradeRequest` (the product ID included), the event's as
 `eventRequest`, each value by its path: `'tradeRequest.basic.entity_CounterpartyLongName'`,
 `'eventRequest.trade.basic.entity_CounterpartyLongName'`. An outcome that compares with the trade as it was created reads
-these and needs no case data; `basic.<field>` is the case's own data only. A scenario that makes several trades keeps the
+these and needs no case data; `basic.<field>` is the case's own data only. The report shows both bodies (`[tradeRequest]`,
+`[eventRequest]`), the log each value too (`ctx[tradeRequest.basic...]`). A scenario that makes several trades keeps the
 last one's.
 The setup trade
 and the API case blocks hold the same values but are kept apart on purpose: what an API case sends must not change
