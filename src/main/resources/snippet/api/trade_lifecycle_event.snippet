@@ -1,6 +1,7 @@
 # Every lifecycle event sent through POST /trades/trigger-event, the event named as a parameter. As in the other API
 # snippets the request is built in one step and sent in the next. The request is the case's own row
-# (data/api/<event>.json, chosen by the case ID) with its tradeIds replaced by a stored trade. The event name, the word
+# (data/api/<event>.json, chosen by the case ID) with its tradeIds replaced by a stored trade and a new
+# idempotencyKey, which the API requires: the request's own ID, never a value of the row. The event name, the word
 # before "data" (valid, invalid, malformed, duplicate) and the optional "with '<what>'" are for the reader: they say
 # what the row holds, so that the scenarios of a feature differ in their steps; the row is what is sent. A rejection
 # is an outcome of api/common_api.snippet (the '<event>' event is rejected with a validation error, with permission
@@ -25,7 +26,7 @@
 
 # The row's own tradeIds, which name no trade.
 @When "^(maker|checker) has data for the '([^']*)' event on a trade that does not exist$"
-    Given build json request with body from current scenario as user '$1'
+    Given build json request with body from current scenario at json path 'idempotencyKey' from stored variable 'requestId' as user '$1'
 
 # ── Make api call ───────────────────────────────────────────────────
 

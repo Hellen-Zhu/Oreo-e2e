@@ -68,7 +68,8 @@ Ask in order; stop at the first yes.
 5. **For one case and one product?** → the row's `byProduct.<P>`.
 
 A value a step fills keeps its placeholder (`"tradeIds": ["PLACEHOLDER"]`) or a `${...}` the step resolves; never a
-real trade or task ID, credentials, an address or a real counterparty. An amount that depends on the trade's
+real trade or task ID, credentials, an address or a real counterparty. The `idempotencyKey` an event needs is not data
+either: what sends the event sets a new UUID each time. An amount that depends on the trade's
 notional is a share of it, never a `byProduct` value per product: an event's `data` value `"50%"` or
 `"[60%, 30%, 10%]"` is sent as the amounts of the trade's `basic.notionalAmount` (each rounded to the cent; in a
 list whose shares sum to 100%, the last one is the rest), when the request is built with `build json request from

@@ -152,7 +152,7 @@ case sends of its own:
   creates one. `setup` is the body of the new trade every case of the event books, in every composition (with the
   setup's `byProduct`): one place, over the pair's `trades` entry, a case's own `setup` winning; none books the pair's.
   `dat` is the dat file of each of its cases that names none, in its composition's folder (`termination.dat`). It is
-  sent to `POST /trades/trigger-event`, its `tradeIds` replaced and, when its request gives
+  sent to `POST /trades/trigger-event`, its `tradeIds` replaced, a new `idempotencyKey` set and, when its request gives
   `tradeLinkIdsBySourceTradeId` (the seed case's `eventRequest`, a placeholder: `{"PLACEHOLDER": "PLACEHOLDER"}`), that
   link decided by Stella (below): `{"<trade ID>": "<Stella trade ID>"}`, the trade's `ReferenceLeg`, on a back-to-back
   trade, none on a single-leg one. A request that gives none is sent without, and its trade's Stella read is only

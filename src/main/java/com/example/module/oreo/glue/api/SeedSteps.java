@@ -275,7 +275,7 @@ public class SeedSteps {
 
     /**
      * The event body as sent, for the manifest: {@code request} with its {@code tradeIds} replaced by the trade's, as
-     * {@link TradeApiClient#triggerEvent} does.
+     * {@link TradeApiClient#triggerEvent} does (it sets the {@code idempotencyKey} too, which is not shown).
      */
     private static JsonNode sentEvent(String request, String tradeId) {
         JsonNode body = Json.parse(request);

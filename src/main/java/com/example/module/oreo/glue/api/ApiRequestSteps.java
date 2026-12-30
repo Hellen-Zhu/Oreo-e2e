@@ -428,6 +428,8 @@ public class ApiRequestSteps {
         try {
             ObjectNode body = (ObjectNode) MAPPER.readTree(TestData.withTradeId(requestBody, tradeId));
             body.putArray("tradeIds").add(tradeId);
+            // a new UUID per request, set with its header (set a new request id header)
+            body.put(TradeApiClient.IDEMPOTENCY_KEY, ctx.<String>get("requestId"));
             if (hasShares(body)) {
                 String notional = ctx.find(notionalKey(tradeId));
                 if (notional == null) {

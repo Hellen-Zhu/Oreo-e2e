@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
@@ -71,6 +72,12 @@ public final class TradeApiClient {
     public static final String CHECKER_TASKS_PATH = "/checker/tasks/";
     /** Triggers a lifecycle event (cancellation, allocation, novation, ...) on one or more trades. */
     public static final String TRIGGER_EVENT_PATH = "/trades/trigger-event";
+
+    /**
+     * The field of a {@link #TRIGGER_EVENT_PATH} body that names the submission, required: a new UUID each time the
+     * event is sent, never a value of the data (one sent before stands for the same submission).
+     */
+    public static final String IDEMPOTENCY_KEY = "idempotencyKey";
     /**
      * The messages OREO sent Stella for a trade, {@code ?tradeId=<OREO's trade ID>}, each with Stella's
      * acknowledgements ({@code ack_history}), which name the trades Stella booked: {@link #stellaTrades}. The SIT seed
@@ -264,8 +271,8 @@ public final class TradeApiClient {
     // ── Lifecycle events ─────────────────────────────────────────────────
 
     /**
-     * Triggers the event of {@code requestJson} on {@code tradeIds} as {@code user}: its {@code tradeIds} replaced;
-     * {@code what} names the body in the log and the error.
+     * Triggers the event of {@code requestJson} on {@code tradeIds} as {@code user}: its {@code tradeIds} replaced
+     * and a new {@link #IDEMPOTENCY_KEY} set; {@code what} names the body in the log and the error.
      *
      * @throws AssertionError when the response has no result
      */
@@ -275,6 +282,7 @@ public final class TradeApiClient {
         ArrayNode ids = OBJECT_MAPPER.createArrayNode();
         tradeIds.forEach(ids::add);
         body.set("tradeIds", ids);
+        body.put(IDEMPOTENCY_KEY, UUID.randomUUID().toString());
         log.info("[TradeApiClient] triggerEvent: tradeIds='{}', user='{}', body='{}'", tradeIds, user, what);
         JsonNode response = RestApiUtil.post(helper, TRIGGER_EVENT_PATH, user, OBJECT_MAPPER.writeValueAsString(body));
         return eventResults(response, what + " on " + tradeIds);
