@@ -10,5 +10,5 @@
     And submits 'partial termination' lifecycle event and waits for page ready
 
 @Then "^the trade notional reflects the partial termination reduction in trade detail page$"
-    Then page trade detail basic info notional amount field shows value from stored variable 'newNotionalAmount.display'
-    And page trade detail status badge shows 'LIVE'
+    Then page trade detail status badge shows 'LIVE'
+    And page trade detail basic info notional amount field shows value from stored variable 'newNotionalAmount.display'

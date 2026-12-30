@@ -31,18 +31,10 @@ public class TradeDetailSteps {
                 new RiskCall("GET", TradeApiClient.riskMetricsPath(tradeId), "risk-metrics-success-mock"));
     }
 
-    /**
-     * Opens the trade detail page by its URL and waits for {@link #openingCalls}. With {@code unless the trade was
-     * refreshed} it does nothing after an approval whose wait refreshed the trade ({@link ToastSteps}): the page shows
-     * the trade's details anew already.
-     */
-    @When("^navigate to trade details for stored trade '([^']*)'(, unless the trade was refreshed)?$")
-    public void navigateToTradeDetails(String ctxKey, String unlessRefreshed) {
+    /** Opens the trade detail page by its URL and waits for {@link #openingCalls}. */
+    @When("^navigate to trade details for stored trade '([^']*)'$")
+    public void navigateToTradeDetails(String ctxKey){
         String tradeId = ctx.get(ctxKey);
-        if (unlessRefreshed != null && "true".equals(ctx.find(ToastSteps.STELLA_REFRESHED))) {
-            ctx.write("Trade details of tradeId " + tradeId + " not opened again: the refresh shows them");
-            return;
-        }
         ctx.write("Navigating to trade details for tradeId: " + tradeId);
         log.info("Navigating to trade details for tradeId: {}", tradeId);
         ctx.navigateUsingRiskEngineMode("/trade/" + tradeId, openingCalls(tradeId));

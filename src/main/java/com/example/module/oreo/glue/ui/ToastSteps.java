@@ -21,7 +21,7 @@ public class ToastSteps {
     private static final String JSON_UNIT_REGEX_PREFIX = "${json-unit.regex}";
     private static final long POLL_INTERVAL_MILLIS = 200L;
     /** Scenario variable: {@code true} when the trade was refreshed after the last approval, for want of an ACK. */
-    static final String STELLA_REFRESHED = "stella.refreshed";
+    private static final String STELLA_REFRESHED = "stella.refreshed";
 
     private PlaywrightServiceResolver.Context ctx;
 
