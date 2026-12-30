@@ -1,10 +1,9 @@
 {
-  "_comment": "features/ui/trading/trade_creation_approval.feature. A row is read by the precondition 'a Draft Pending Approval ... trade with the case's own data exists in the blotter' only, which submits the row's request as the trade: the body the other preconditions submit (setup/trade-create and its product's file; the ID names no product, so the row does), then the case's own values over it.",
+  "_comment": "features/ui/trading/trade_creation_approval.feature. The trade of 'a Draft Pending Approval ... trade exists in the blotter' is setup/trade-create with its product's file; the values a case gives in request.basic go over it. A row gives only what differs.",
   "cases": [
     {
       "id": "TC-TRADE-CREATION-APPROVAL-UI-008",
-      "_comment": "FX_TRF trade with today's trade date (UTC)",
-      "use": ["setup/trade-create", "setup/trade-creation/fx-trf"],
+      "_comment": "Today's trade date (UTC)",
       "request": { "basic": { "tradeDate": "${date:T}" } }
     }
   ]

@@ -3,10 +3,14 @@ package com.example.module.oreo.glue.ui;
 import com.example.genie.module.rest.service.RequestResponseHelper;
 import com.example.module.oreo.config.TestUser;
 import com.example.module.oreo.playwright.PlaywrightServiceResolver;
+import com.example.module.oreo.testdata.Json;
+import com.example.module.oreo.testdata.JsonLayers;
 import com.example.module.oreo.testdata.ProductDatFiles;
+import com.example.module.oreo.testdata.TestData;
 import com.example.module.oreo.utils.RestApiUtil;
 import com.example.module.oreo.utils.TradeApiClient;
 import com.example.module.oreo.utils.TradeApiClient.CreatedTrade;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import cucumber.api.Scenario;
 import cucumber.api.java.Before;
 import cucumber.api.java.en.Given;
@@ -39,14 +43,6 @@ public class PlaywrightTradeProvisioningSteps {
     @Given("^a Draft Pending Approval '([^']*)' trade exists in the blotter$")
     public void provisionPendingTrade(String product) throws Exception {
         provisionPending(product, "trade-create");
-    }
-
-    /** The same with the request of the case's row as the trade, for a case whose trade needs values of its own. */
-    @Given("^a Draft Pending Approval '([^']*)' trade with the case's own data exists in the blotter$")
-    public void provisionPendingTradeOfCase(String product) throws Exception {
-        ProductDatFiles p = composition(product);
-        store("createdTradeId", "createdTaskId", TradeApiClient.provisionPendingTradeWithBody(helper,
-                ctx.get("_tc.request"), productId(p), datPath(p), ctx.get("_tc.key")));
     }
 
     @Given("^a Draft Pending Approval '([^']*)' StepIn Full trade exists in the blotter$")
@@ -110,10 +106,16 @@ public class PlaywrightTradeProvisioningSteps {
         TradeApiClient.rejectTask(helper, ctx.get("createdTaskId"), TestUser.CHECKER);
     }
 
+    /** The product's trade of setup {@code setupName}, with the case's own {@code basic} values, if any, over it. */
     private void provisionPending(String product, String setupName) throws Exception {
         ProductDatFiles p = composition(product);
-        store("createdTradeId", "createdTaskId",
-                TradeApiClient.provisionPendingTrade(helper, setupName, p.name(), productId(p), datPath(p)));
+        ObjectNode trade = (ObjectNode) Json.parse(TestData.setup(setupName).forProduct(p.name()).request());
+        ObjectNode ownBasic = ctx.find("_tc.request.basic");
+        if (ownBasic != null) {
+            trade = JsonLayers.merge(trade, Json.MAPPER.createObjectNode().set("basic", ownBasic));
+        }
+        store("createdTradeId", "createdTaskId", TradeApiClient.provisionPendingTradeWithBody(helper,
+                Json.compact(trade), productId(p), datPath(p), setupName));
     }
 
     private CreatedTrade provisionLive(String product, String tradeKey, String taskKey) throws Exception {
