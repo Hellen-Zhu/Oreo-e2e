@@ -100,12 +100,10 @@ final class ElementActions {
         // UI WebKit: ui-dropdown-input renders sl-menu-item elements inside its shadow DOM.
         // ui-dropdown-option elements exist in light DOM but have zero bounding rect and
         // cannot be clicked directly. We must traverse the shadow DOM to find sl-menu-item.
-        Locator option = service.getPage().getByRole(
-                AriaRole.MENUITEM,
-                new Page.GetByRoleOptions()
-                        .setName(name)
-                        .setExact(exact)
-        );
+        // An option with a checkbox (a dropdown that takes several) has the role menuitemcheckbox.
+        Page.GetByRoleOptions named = new Page.GetByRoleOptions().setName(name).setExact(exact);
+        Locator option = service.getPage().getByRole(AriaRole.MENUITEM, named)
+                .or(service.getPage().getByRole(AriaRole.MENUITEMCHECKBOX, named));
 
         waitForVisible(option);
         option.click();

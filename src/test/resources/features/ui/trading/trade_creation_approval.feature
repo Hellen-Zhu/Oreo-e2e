@@ -57,3 +57,13 @@ Feature: Trade Creation Approval E2E
     When checker is logged in to the trade portal
     And approves the trade from the trade detail page
     Then the trade booking is acknowledged by Stella
+
+  # About the blotters themselves: the other cases find the trade by the portal's search, whichever blotter lists it.
+  @ADO#positive @ADO#regression
+  Scenario: [TC-TRADE-CREATION-APPROVAL-UI-008] Approved trade moves from the Pending Approval Blotter to the Validation Blotter
+    Given a Draft Pending Approval 'FX_TRF' trade exists in the blotter
+    When checker is logged in to the trade portal
+    And filters and approves the pending trade in the Pending Approval Blotter
+    Then the trade is approved successfully
+    And the trade is no longer in the Pending Approval Blotter
+    And the trade can be filtered in the Validation Blotter

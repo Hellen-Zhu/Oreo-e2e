@@ -20,6 +20,8 @@
   {"name": "trade_portal.type_filter_select","lookupDetails": {"findBy": "testId","value": "transaction-type-filter-select"}},
   {"name": "trade_portal.status_filter_btn","lookupDetails": {"findBy": "testId","value": "ui-data-grid-table-trade.basic.status-filter-btn"}},
   {"name": "trade_portal.status_select_input","lookupDetails": {"findBy": "testId","value": "ui-data-grid-table-trade.basic.status-filter-select"}},
+  {"name": "trade_portal.blotter_column_filter_btn","lookupDetails": {"findBy": "testId","value": "ui-data-grid-table-{0}-filter-btn"}},
+  {"name": "trade_portal.blotter_column_filter_select","lookupDetails": {"findBy": "locator","value": "[data-testid='ui-data-grid-table-{0}-filter-select']:visible"}},
   {"name": "trade_portal.event_status_filter_select","lookupDetails": {"findBy": "testId","value": "transaction-event-status-filter-select"}},
   {"name": "trade_portal.blotter_view_live","lookupDetails": {"findBy": "testId","value": "blotter-view-BLT-DEFAULT-VALIDATION"}},
   {"name": "trade_portal.blotter_view_live_swap_down_left_btn","lookupDetails": {"findBy": "testId","value": "blotter-view-BLT-DEFAULT-VALIDATION-swap-down-left-btn"}},

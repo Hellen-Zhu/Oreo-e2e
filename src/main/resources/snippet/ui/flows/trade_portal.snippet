@@ -8,6 +8,28 @@
     And component stella acknowledgement is awaited
     And page trade detail navigates back to the trade portal
 
+# From the Pending Approval blotter itself, where the trade is found by the Trade ID column's filter, not by the
+# portal's search: for the case whose subject is the blotters an approved trade leaves and enters.
+@When "^filters and approves the pending trade in the Pending Approval Blotter$"
+    When filter blotter 'Pending Approval' by trade stored as 'createdTradeId'
+    And page trade portal opens action menu for trade stored as 'createdTradeId' in the Pending Approval Blotter
+    And page trade portal approve action button is visible
+    And page trade portal clicks approve action for current trade
+    And page trade portal confirms approval or rejection
+    And component stella acknowledgement is awaited
+    And page trade detail navigates back to the trade portal
+
+@Then "^the trade is no longer in the Pending Approval Blotter$"
+    Then page trade portal Pending Approval Blotter view is visible
+    And trade stored as 'createdTradeId' is not in blotter 'Pending Approval'
+
+# The default preferences leave the Validation blotter closed: opened now, it loads the trades as they are after the
+# approval.
+@Then "^the trade can be filtered in the Validation Blotter$"
+    When page trade portal clicks Validation Blotter button
+    And page trade portal Validation Blotter view is visible
+    Then filter blotter 'Validation' by trade stored as 'createdTradeId'
+
 @When "^rejects the pending trade from trade portal$"
     When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
     And page trade portal reject action button is visible

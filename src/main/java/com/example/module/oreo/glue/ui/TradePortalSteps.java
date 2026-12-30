@@ -127,6 +127,33 @@ public class TradePortalSteps {
     }
 
     /**
+     * Filters blotter {@code blotter} by the trade's exact ID, as a user does: opens the filter of its Trade ID column,
+     * types the ID and picks it from the list. The list holds the trades the blotter has loaded, so its rows are awaited
+     * first. Waits until the blotter shows this trade alone.
+     */
+    @When("^filter blotter '([^']*)' by trade stored as '([^']*)'$")
+    public void filterBlotterByTrade(String blotter, String ctxKey) {
+        String tradeId = ctx.get(ctxKey);
+        ctx.write("Filtering the " + blotter + " blotter by trade ctx['" + ctxKey + "'] = '" + tradeId + "'.");
+        Locator rows = ctx.service().getLocator(rowElement(blotter));
+        ctx.waitForVisible(rows.first());
+        ctx.getLocatorWithParam("trade_portal.custom_blotter_container", blotterId(blotter))
+                .locator(ctx.getLocatorWithParam("trade_portal.blotter_column_filter_btn", "id")).click();
+        ctx.innerInput(ctx.getLocatorWithParam("trade_portal.blotter_column_filter_select", "id")).fill(tradeId);
+        ctx.clickOption(tradeId);
+        ctx.assertEventuallyCount(rows, 1);
+        ctx.waitForVisible(tradeRow(blotter, tradeId));
+    }
+
+    /** Asserts that blotter {@code blotter} eventually has no row of the trade: once it reloaded after an action. */
+    @Then("^trade stored as '([^']*)' is not in blotter '([^']*)'$")
+    public void assertTradeNotInBlotter(String ctxKey, String blotter) {
+        String tradeId = ctx.get(ctxKey);
+        ctx.write(blotter + " blotter: no row of trade '" + tradeId + "' is expected");
+        ctx.assertEventuallyCount(tradeRow(blotter, tradeId), 0);
+    }
+
+    /**
      * Asserts that cell {@code column} ({@code data-col}: {@code trade.basic.physicalStatus}, ...) of the trade's row
      * in blotter {@code blotter} eventually shows exactly {@code expected}: a blotter still reloading after an action
      * shows the new value once it has redrawn.

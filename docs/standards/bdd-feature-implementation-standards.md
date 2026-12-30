@@ -68,7 +68,9 @@ UI primitive and HTTP detail.
   opens (`page trade portal searches ...`), whatever the trade's status: which blotter lists the trade is not part of an
   event's or an approval's outcome. The outcome after an action searches again, so no blotter is refreshed or awaited.
   Search Results shows the status and no event status: the UI cases check the status only. The event status is part of
-  the API responses and needs no case or step of its own.
+  the API responses and needs no case or step of its own. One case covers the blotters,
+  `TC-TRADE-CREATION-APPROVAL-UI-008`: an approved trade leaves Pending Approval and enters Validation, found in each by
+  its Trade ID column's filter (`filter blotter '<blotter>' by trade stored as '<key>'`).
 - A step about a blotter itself (its columns, a bulk action) names it: Pending Approval lists `PARV`, Draft lists `DRFT`,
   Validation every other status. Names, IDs and row elements (each blotter has its own row test ID): `TradePortalSteps`.
   The default preferences of maker and checker (setup `user-preference-defaults`, the same for every scenario, so
