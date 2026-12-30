@@ -126,7 +126,9 @@ the Playwright timeout comes one of
 
 - the toast `Stella ACK`;
 - the dialog `Stella status unconfirmed`: no ACK or NACK within the page's own time (10 s). It is not an outcome to
-  check: the wait refreshes the trade once by the dialog's link and says so in the report;
+  check: the wait refreshes the trade once by the dialog's link and says so in the report. Once the trade's status
+  changed, the page closes the dialog and shows the trade's details, from the portal too; a dialog that stays open fails
+  the case;
 - neither (a NACK, say): the case fails, with the toasts shown.
 
 `the trade is approved successfully` checks the ACK when it came and nothing after a refresh, so an approving case
@@ -136,8 +138,9 @@ after a refresh proves the approval, not Stella's booking. Two cases prove that 
 outcome, `the trade booking is acknowledged by Stella`, accepts only the toast, so they fail when no ACK ever comes, and
 also when Stella takes longer than the page's 10 s: run them again to tell the two apart, a missing ACK fails every
 time. The API has no such progress, so its waits keep their own limit. The detail page does not yet show the new status
-by itself after an acknowledgement (`Trade refresh failed`), so its approval reopens the page: a workaround, dropped
-once the page updates itself. A rejection is synchronous: done once the checker task is answered.
+by itself after an acknowledgement (`Trade refresh failed`), so its approval reopens the page, unless the trade was
+refreshed: a workaround, dropped once the page updates itself. A rejection is synchronous: done once the checker task is
+answered.
 
 ### 3.4 Shape of a snippet file
 

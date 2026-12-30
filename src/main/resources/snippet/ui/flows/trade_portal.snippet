@@ -1,10 +1,12 @@
-# Done once Stella acknowledged the booking, or the page stopped waiting for it.
+# Done once Stella acknowledged the booking, or the page stopped waiting for it and the trade was refreshed. A refresh
+# leaves the portal for the trade's details, so the portal is opened again (it stays as it is without a refresh).
 @When "^approves the pending trade from trade portal$"
     When page trade portal searches and opens action menu for trade stored as 'createdTradeId'
     And page trade portal approve action button is visible
     And page trade portal clicks approve action for current trade
     And page trade portal confirms approval or rejection
     And component stella acknowledgement is awaited
+    And page trade detail navigates back to the trade portal
 
 @When "^rejects the pending trade from trade portal$"
     When page trade portal searches and opens action menu for trade stored as 'createdTradeId'

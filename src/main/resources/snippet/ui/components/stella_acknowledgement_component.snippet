@@ -3,7 +3,8 @@
 # a dialog ('Submitting approval' while it sends the approval, 'Waiting for Stella' until Stella answered), then one of:
 #   - Stella's answer, the success toast 'Stella ACK'
 #   - 'Stella status unconfirmed', a dialog that stays open: no answer within the page's own time (10 s). Nothing to
-#     check in it: the trade is refreshed once by the dialog's link, and its status, which the case asserts next, decides
+#     check in it: the trade is refreshed once by the dialog's link. Once its status changed, the dialog closes and the
+#     page shows the trade's details; the status, which the case asserts next, decides
 # The page's progress, not a time of the suite's, says how long Stella takes. With neither, the error lists the toasts the
 # scenario recorded (a NACK, say).
 
