@@ -3,6 +3,7 @@ package com.example.module.oreo.glue.ui;
 import com.example.genie.module.rest.service.RequestResponseHelper;
 import com.example.module.oreo.config.TestUser;
 import com.example.module.oreo.playwright.PlaywrightServiceResolver;
+import com.example.module.oreo.testdata.CaseData;
 import com.example.module.oreo.testdata.Json;
 import com.example.module.oreo.testdata.JsonLayers;
 import com.example.module.oreo.testdata.ProductDatFiles;
@@ -118,8 +119,10 @@ public class PlaywrightTradeProvisioningSteps {
                 Json.compact(trade), productId(p), datPath(p), setupName));
     }
 
+    /** Stores the values the trade is booked with too ({@code basic.entity_CounterpartyLongName}), for the outcomes. */
     private CreatedTrade provisionLive(String product, String tradeKey, String taskKey) throws Exception {
         ProductDatFiles p = composition(product);
+        CaseData.flatten(Json.parse(TestData.setup("trade-create").forProduct(p.name()).request())).forEach(ctx::set);
         return store(tradeKey, taskKey,
                 TradeApiClient.provisionLiveTrade(helper, "trade-create", p.name(), productId(p), datPath(p)));
     }

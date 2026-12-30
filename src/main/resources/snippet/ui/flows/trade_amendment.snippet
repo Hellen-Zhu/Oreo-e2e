@@ -34,7 +34,7 @@
 @Then "^the trade details show the amended Counterparty value$"
     Then page trade detail counterparty field shows value from stored variable 'newCounterpartyName'
 
-# The counterparty the trade was created with (setup trade-create, which the case's data uses)
+# The counterparty the precondition booked the trade with: it stores the trade's values
 @Then "^the trade details show the original Counterparty value$"
     Then page trade detail counterparty field shows value from stored variable 'basic.entity_CounterpartyLongName'
 
