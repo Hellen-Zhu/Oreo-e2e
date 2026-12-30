@@ -1,0 +1,9 @@
+{
+  "_comment": "A trade with today's trade date, submitted before a case (PlaywrightTradeProvisioningSteps): trade-create and its product's file, plus the date. Today is the UTC date when the scenario starts. A product's file that gives tradeDate itself wins over this one.",
+  "extends": "trade-create",
+  "request": {
+    "basic": {
+      "tradeDate": "${date:T}"
+    }
+  }
+}

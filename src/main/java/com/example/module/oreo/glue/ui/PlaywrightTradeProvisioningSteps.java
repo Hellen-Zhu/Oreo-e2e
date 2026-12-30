@@ -41,6 +41,12 @@ public class PlaywrightTradeProvisioningSteps {
         provisionPending(product, "trade-create");
     }
 
+    /** The same with today's trade date. */
+    @Given("^a Draft Pending Approval '([^']*)' trade with trade date today exists in the blotter$")
+    public void provisionPendingTradeOfToday(String product) throws Exception {
+        provisionPending(product, "trade-create-today");
+    }
+
     @Given("^a Draft Pending Approval '([^']*)' StepIn Full trade exists in the blotter$")
     public void provisionPendingStepInFullTrade(String product) throws Exception {
         provisionPending(product, "trade-create-stepin-full");
