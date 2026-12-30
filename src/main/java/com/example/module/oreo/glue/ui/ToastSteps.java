@@ -148,7 +148,8 @@ public class ToastSteps {
                 return false;
             }
 
-            Optional<ToastRecorder.Toast> otherType = recorder.find(fieldMatches);
+            // Not just fieldMatches: the expected toast may have come since the look above, while isVisible ran
+            Optional<ToastRecorder.Toast> otherType = recorder.find(fieldMatches.and(toastMatches.negate()));
             if (otherType.isPresent()) {
                 throw new AssertionError(
                         "[ToastSteps] Found toast containing expected " + fieldName + ", but type mismatch."
