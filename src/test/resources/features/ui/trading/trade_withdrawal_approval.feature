@@ -29,7 +29,7 @@ Feature: Trade Withdrawal Approval E2E
     When selects all pending withdrawal trades and submits a bulk approval
     Then all selected trades are closed as Dead
 
-  # Needs Stella's ACK for an event; the other approving cases also pass when the page leaves it unconfirmed.
+  # Needs Stella's ACK for an event; the other approving cases go by the trade's status when it does not come in time.
   @ADO#positive @ADO#regression
   Scenario: [TC-TRADE-WITHDRAWAL-APPROVAL-UI-004] Stella acknowledges the booking of an approved withdrawal
     Given a 'FX_TRF' trade in Pending Approval status with a Withdrawal task exists in the blotter

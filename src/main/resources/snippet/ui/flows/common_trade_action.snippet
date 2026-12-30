@@ -26,9 +26,10 @@
     Then assert toast notification with type 'success' and title as 'Trade rejected successfully'
 
 # An approval is booked downstream: it succeeds when Stella acknowledged the booking, which the approving flow waited for,
-# or is late with it (component stella acknowledgement): the trade's status, asserted next, then decides.
+# or, without an answer in time, the trade was refreshed once instead (component stella acknowledgement): the trade's
+# status, asserted next, then decides.
 @Then "^the trade is approved successfully$"
-    Then assert that Stella acknowledged the approval or left it unconfirmed
+    Then assert that Stella acknowledged the approval, unless the trade was refreshed instead
 
 # Only Stella's ACK passes, shown within the page's own time (10 s): an approval left unconfirmed fails. For the cases
 # whose subject is the acknowledgement (a new trade's, an event's); every other approving case asserts 'the trade is

@@ -125,19 +125,19 @@ page, never a time of its own: the progress dialog (`Submitting approval`, then 
 the Playwright timeout comes one of
 
 - the toast `Stella ACK`;
-- the dialog `Stella status unconfirmed`: no ACK or NACK within the page's own time (10 s). Stella is late, the approval
-  has not failed: the wait refreshes the trade by the dialog's link and says so in the report;
+- the dialog `Stella status unconfirmed`: no ACK or NACK within the page's own time (10 s). It is not an outcome to
+  check: the wait refreshes the trade once by the dialog's link and says so in the report;
 - neither (a NACK, say): the case fails, with the toasts shown.
 
-`the trade is approved successfully` accepts the first two, so an approving case always asserts the trade's status or
-details after it. A trade is Live before Stella acknowledges it: a case that passes unconfirmed proves the approval, not
-Stella's booking. Two cases prove that the ACK arrives, `TC-TRADE-CREATION-APPROVAL-UI-007` for a new trade and
-`TC-TRADE-WITHDRAWAL-APPROVAL-UI-004` for an event: their outcome, `the trade booking is acknowledged by Stella`,
-accepts only the toast, so they fail when no ACK ever comes, and also when Stella takes longer than the page's 10 s: run
-them again to tell the two apart, a missing ACK fails every time. The API has no such progress, so its waits keep their
-own limit. The detail page does not yet show the new status by itself after an acknowledgement (`Trade refresh failed`),
-so its approval reopens the page: a workaround, dropped once the page updates itself. A rejection is synchronous: done
-once the checker task is answered.
+`the trade is approved successfully` checks the ACK when it came and nothing after a refresh, so an approving case
+always asserts the trade's status or details after it. A trade is Live before Stella acknowledges it: a case that passes
+after a refresh proves the approval, not Stella's booking. Two cases prove that the ACK arrives,
+`TC-TRADE-CREATION-APPROVAL-UI-007` for a new trade and `TC-TRADE-WITHDRAWAL-APPROVAL-UI-004` for an event: their
+outcome, `the trade booking is acknowledged by Stella`, accepts only the toast, so they fail when no ACK ever comes, and
+also when Stella takes longer than the page's 10 s: run them again to tell the two apart, a missing ACK fails every
+time. The API has no such progress, so its waits keep their own limit. The detail page does not yet show the new status
+by itself after an acknowledgement (`Trade refresh failed`), so its approval reopens the page: a workaround, dropped
+once the page updates itself. A rejection is synchronous: done once the checker task is answered.
 
 ### 3.4 Shape of a snippet file
 

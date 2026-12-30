@@ -20,8 +20,8 @@ public class ToastSteps {
     private static final Logger log = LoggerFactory.getLogger(ToastSteps.class);
     private static final String JSON_UNIT_REGEX_PREFIX = "${json-unit.regex}";
     private static final long POLL_INTERVAL_MILLIS = 200L;
-    /** Scenario variable: {@code true} once the page left the last approval unconfirmed by Stella. */
-    private static final String STELLA_UNCONFIRMED = "stella.unconfirmed";
+    /** Scenario variable: {@code true} when the trade was refreshed after the last approval, for want of an ACK. */
+    private static final String STELLA_REFRESHED = "stella.refreshed";
 
     private PlaywrightServiceResolver.Context ctx;
 
@@ -78,9 +78,9 @@ public class ToastSteps {
     /**
      * Waits up to the Playwright timeout for what the page says about an approval's booking in Stella:
      * <ul>
-     *   <li>the success toast {@code Stella ACK}: left to {@link #assertStellaAcknowledgedOrUnconfirmed}</li>
-     *   <li>the dialog {@code Stella status unconfirmed}: no ACK or NACK within the page's own time. Stella is late,
-     *       which fails no case: refreshes the trade by the dialog's link and says so in the report. The trade's status,
+     *   <li>the success toast {@code Stella ACK}: left to {@link #assertStellaAcknowledgedUnlessRefreshed}</li>
+     *   <li>the dialog {@code Stella status unconfirmed}: no ACK or NACK within the page's own time. Not an outcome
+     *       to check: refreshes the trade once, by the dialog's link, and says so in the report. The trade's status,
      *       which the case asserts next, tells whether the approval took effect</li>
      *   <li>neither (a NACK, say): fails with the toasts shown</li>
      * </ul>
@@ -89,7 +89,7 @@ public class ToastSteps {
     public void waitForStellaAcknowledgement() {
         boolean acknowledged = awaitToast("success", "Stella ACK", ToastRecorder.Toast::title, "title", false,
                 ctx.service().getLocator("stella_progress.unconfirmed_title"));
-        ctx.set(STELLA_UNCONFIRMED, String.valueOf(!acknowledged));
+        ctx.set(STELLA_REFRESHED, String.valueOf(!acknowledged));
         if (!acknowledged) {
             ctx.write("[stella] no ACK or NACK within the page's time ('Stella status unconfirmed'): refreshing the trade");
             log.warn("[ToastSteps] Stella status unconfirmed: refreshing the trade");
@@ -98,13 +98,13 @@ public class ToastSteps {
     }
 
     /**
-     * Asserts the success toast {@code Stella ACK}, unless {@link #waitForStellaAcknowledgement} found the status
-     * unconfirmed: the report then says that this approval passes without Stella's ACK.
+     * Asserts the success toast {@code Stella ACK}. Checks nothing when {@link #waitForStellaAcknowledgement} refreshed
+     * the trade instead, and says so in the report: the trade's status, which the case asserts next, decides.
      */
-    @Then("^assert that Stella acknowledged the approval or left it unconfirmed$")
-    public void assertStellaAcknowledgedOrUnconfirmed() {
-        if ("true".equals(ctx.find(STELLA_UNCONFIRMED))) {
-            ctx.write("[stella] approved without Stella's ACK: its status stayed unconfirmed");
+    @Then("^assert that Stella acknowledged the approval, unless the trade was refreshed instead$")
+    public void assertStellaAcknowledgedUnlessRefreshed() {
+        if ("true".equals(ctx.find(STELLA_REFRESHED))) {
+            ctx.write("[stella] no ACK to check: the trade was refreshed instead, its status decides");
             return;
         }
         assertToastField("success", "Stella ACK", ToastRecorder.Toast::title, "title");

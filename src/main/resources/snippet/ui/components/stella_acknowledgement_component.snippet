@@ -2,11 +2,10 @@
 # An approval is booked downstream, on the search results and the trade detail page alike. The page shows its progress in
 # a dialog ('Submitting approval' while it sends the approval, 'Waiting for Stella' until Stella answered), then one of:
 #   - Stella's answer, the success toast 'Stella ACK'
-#   - 'Stella status unconfirmed', a dialog that stays open: no answer within the page's own time (10 s). Stella is late,
-#     the approval has not failed: the trade is refreshed by the dialog's link, and its status, which the case asserts
-#     next, decides
-# The page's progress, not a time of the suite's, says how long Stella takes. The outcome 'the trade is approved
-# successfully' accepts both; with neither, the error lists the toasts the scenario recorded (a NACK, say).
+#   - 'Stella status unconfirmed', a dialog that stays open: no answer within the page's own time (10 s). Nothing to
+#     check in it: the trade is refreshed once by the dialog's link, and its status, which the case asserts next, decides
+# The page's progress, not a time of the suite's, says how long Stella takes. With neither, the error lists the toasts the
+# scenario recorded (a NACK, say).
 
 @When "^component stella acknowledgement is awaited$"
     When assert that inner '[slot="header"]' property of 'stella_progress.dialog' is eventually visible
