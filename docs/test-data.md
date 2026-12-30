@@ -186,9 +186,7 @@ with the columns `| case | dataset |` (`001`, `002` ...); each case is its own r
 - The hook puts the request into ctx as before (`_tc.key`, `_tc.request`, `_tc.request.<field>`, flat leaves such as
   `basic.entity_CounterpartyLongName`) and writes the applied layers to the report (`[test-data:layers]`). A UI flow reads a
   value by its path: `defaults.request.ccy` of `ui/trade_early_termination.json` is `from stored variable 'ccy'`, a
-  nested one `'basic.tradeDate'`. A UI precondition that books a live trade (also one with an amendment or a withdrawal)
-  stores the trade's own values the same way: an outcome that checks them needs no case data. UI data has no
-  `dynamicFields`, `expectedBase` or recordings.
+  nested one `'basic.tradeDate'`. UI data has no `dynamicFields`, `expectedBase` or recordings.
 
 ## Setup data
 
@@ -217,6 +215,12 @@ body: its portfolio, risk portfolio and trader's PSID (placeholders here, the en
 its entry. The SIT seed has setups of its own, `seed/setup/` (`seed-trade`, `docs/sit-seed.md`): it never reads these,
 and the E2E cases never read the seed's.
 A changed `byProduct` value that the response echoes (`_shared/basic/<C>`) is recorded again.
+The trade preconditions, API and UI, store what they sent: the trade's request as `tradeRequest` (a UI case's own `basic`
+and the product ID included), the setup of the amendment, withdrawal or allocation they submit on it as `eventRequest`,
+each value by its path: `'tradeRequest.basic.entity_CounterpartyLongName'`,
+`'eventRequest.trade.basic.entity_CounterpartyLongName'`. An outcome that compares with the trade as it was created reads
+these and needs no case data; `basic.<field>` is the case's own data only. A scenario that makes several trades keeps the
+last one's.
 The setup trade
 and the API case blocks hold the same values but are kept apart on purpose: what an API case sends must not change
 how a UI case prepares its trade. `trade-amendment` is the body the amendment preconditions (API `a live '<product_type>'

@@ -34,9 +34,9 @@
 @Then "^the trade details show the amended Counterparty value$"
     Then page trade detail counterparty field shows value from stored variable 'newCounterpartyName'
 
-# The counterparty the precondition booked the trade with: it stores the trade's values
+# The counterparty the precondition created the trade with
 @Then "^the trade details show the original Counterparty value$"
-    Then page trade detail counterparty field shows value from stored variable 'basic.entity_CounterpartyLongName'
+    Then page trade detail counterparty field shows value from stored variable 'tradeRequest.basic.entity_CounterpartyLongName'
 
 @Then "^the amendment is submitted successfully$"
     Then assert toast notification with type 'success' and title as 'Trade updated successfully'

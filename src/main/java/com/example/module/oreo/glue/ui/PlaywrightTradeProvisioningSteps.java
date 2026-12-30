@@ -3,7 +3,6 @@ package com.example.module.oreo.glue.ui;
 import com.example.genie.module.rest.service.RequestResponseHelper;
 import com.example.module.oreo.config.TestUser;
 import com.example.module.oreo.playwright.PlaywrightServiceResolver;
-import com.example.module.oreo.testdata.CaseData;
 import com.example.module.oreo.testdata.Json;
 import com.example.module.oreo.testdata.JsonLayers;
 import com.example.module.oreo.testdata.ProductDatFiles;
@@ -18,8 +17,9 @@ import cucumber.api.java.en.Given;
 
 /**
  * The trade preconditions of UI scenarios, provisioned through the API ({@link TradeApiClient}'s
- * {@code provision...} methods, which the API steps share) and stored for the UI steps. They neither log in nor
- * navigate.
+ * {@code provision...} methods, which the API steps share) and stored for the UI steps, with the requests that made
+ * them: the trade's as {@code tradeRequest}, that of the amendment or withdrawal on it as {@code eventRequest}, their
+ * values by path ({@code tradeRequest.basic.entity_CounterpartyLongName}). They neither log in nor navigate.
  */
 public class PlaywrightTradeProvisioningSteps {
 
@@ -36,6 +36,7 @@ public class PlaywrightTradeProvisioningSteps {
     @Given("^a saved Draft '([^']*)' trade exists in the blotter$")
     public void provisionDraftTrade(String product) throws Exception {
         ProductDatFiles p = composition(product);
+        storeTradeRequest(p, TestData.setup("trade-create").forProduct(p.name()).request());
         store("createdTradeId", "createdTaskId",
                 TradeApiClient.provisionDraftTrade(helper, "trade-create", p.name(), productId(p), datPath(p)));
     }
@@ -82,6 +83,7 @@ public class PlaywrightTradeProvisioningSteps {
     @Given("^a '([^']*)' trade in Pending Approval status with an? Amendment task exists in the blotter$")
     public void provisionPendingAmendment(String product) throws Exception {
         CreatedTrade live = provisionLive(product, "createdTradeId", "createdTaskId");
+        ctx.setRequest("eventRequest", TestData.setup("trade-amendment").request());
         store("createdTradeId", "createdTaskId",
                 TradeApiClient.provisionPendingAmendment(helper, live.tradeId(), "trade-amendment"));
     }
@@ -115,14 +117,14 @@ public class PlaywrightTradeProvisioningSteps {
         if (ownBasic != null) {
             trade = JsonLayers.merge(trade, Json.MAPPER.createObjectNode().set("basic", ownBasic));
         }
+        storeTradeRequest(p, Json.compact(trade));
         store("createdTradeId", "createdTaskId", TradeApiClient.provisionPendingTradeWithBody(helper,
                 Json.compact(trade), productId(p), datPath(p), setupName));
     }
 
-    /** Stores the values the trade is booked with too ({@code basic.entity_CounterpartyLongName}), for the outcomes. */
     private CreatedTrade provisionLive(String product, String tradeKey, String taskKey) throws Exception {
         ProductDatFiles p = composition(product);
-        CaseData.flatten(Json.parse(TestData.setup("trade-create").forProduct(p.name()).request())).forEach(ctx::set);
+        storeTradeRequest(p, TestData.setup("trade-create").forProduct(p.name()).request());
         return store(tradeKey, taskKey,
                 TradeApiClient.provisionLiveTrade(helper, "trade-create", p.name(), productId(p), datPath(p)));
     }
@@ -130,8 +132,14 @@ public class PlaywrightTradeProvisioningSteps {
     private CreatedTrade provisionPendingWithdrawal(String product, String tradeKey, String taskKey)
             throws Exception {
         CreatedTrade live = provisionLive(product, tradeKey, taskKey);
+        ctx.setRequest("eventRequest", TestData.setup("trade-withdrawal").request());
         return store(tradeKey, taskKey,
                 TradeApiClient.provisionPendingEvent(helper, live.tradeId(), "trade-withdrawal"));
+    }
+
+    /** The trade's request as sent, for the steps that follow. */
+    private void storeTradeRequest(ProductDatFiles p, String request) {
+        ctx.setRequest("tradeRequest", TradeApiClient.withProductId(request, productId(p)));
     }
 
     private CreatedTrade store(String tradeKey, String taskKey, CreatedTrade trade) {

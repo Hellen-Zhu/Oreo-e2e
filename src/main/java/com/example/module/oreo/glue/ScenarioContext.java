@@ -1,6 +1,8 @@
 package com.example.module.oreo.glue;
 
 import com.example.genie.model.GenieScenario;
+import com.example.module.oreo.testdata.CaseData;
+import com.example.module.oreo.testdata.Json;
 
 import java.util.List;
 
@@ -27,6 +29,15 @@ public abstract class ScenarioContext {
 
     public void set(String key, String value) {
         genieScenario.setAttribute(key, value);
+    }
+
+    /**
+     * Stores the request body {@code json} as {@code key} and each of its values by its path, as the hook does for the
+     * case's own request: {@code <key>.basic.entity_CounterpartyLongName}, {@code <key>.basic.udf[0].value}.
+     */
+    public void setRequest(String key, String json) {
+        set(key, json);
+        CaseData.flatten(Json.parse(json)).forEach((path, value) -> set(key + "." + path, value));
     }
 
     /**

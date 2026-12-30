@@ -2,6 +2,7 @@ package com.example.module.oreo.glue.api;
 
 import com.example.module.oreo.config.TestUser;
 import com.example.module.oreo.testdata.ProductDatFiles;
+import com.example.module.oreo.testdata.TestData;
 import com.example.module.oreo.utils.TradeApiClient;
 import com.example.module.oreo.utils.TradeApiClient.CreatedTrade;
 import cucumber.api.Scenario;
@@ -11,7 +12,9 @@ import cucumber.api.java.en.Given;
 /**
  * The trade preconditions of API scenarios, provisioned through {@link TradeApiClient}'s {@code provision...} methods
  * (which the UI provisioning steps share) and stored for the steps that follow: the trade as {@code createdTradeId},
- * its latest checker task as {@code createdTaskId}, unless the step names other keys.
+ * its latest checker task as {@code createdTaskId}, unless the step names other keys; the trade's request as
+ * {@code tradeRequest}, that of the event on it (amendment, withdrawal, allocation) as {@code eventRequest}, their
+ * values by path ({@code tradeRequest.basic.entity_CounterpartyLongName}); of several trades, the last one's.
  */
 public class ApiTradeProvisioningSteps {
 
@@ -30,6 +33,7 @@ public class ApiTradeProvisioningSteps {
     @Given("^a '([^']*)' trade pending checker approval is created with trade stored as '([^']*)' and task stored as '([^']*)'$")
     public void pendingTradeStoredAs(String product, String tradeKey, String taskKey) throws Exception {
         ProductDatFiles p = product(product);
+        storeTradeRequest(p);
         store(tradeKey, taskKey,
                 TradeApiClient.provisionPendingTrade(ctx.helper(), "trade-create", p.name(), productId(p), datPath(p)));
     }
@@ -78,6 +82,7 @@ public class ApiTradeProvisioningSteps {
     @Given("^a live '([^']*)' trade with a pending Amendment is created via api$")
     public void pendingAmendment(String product) throws Exception {
         CreatedTrade live = live(product, "createdTradeId", "createdTaskId");
+        ctx.setRequest("eventRequest", TestData.setup("trade-amendment").request());
         store("createdTradeId", "createdTaskId",
                 TradeApiClient.provisionPendingAmendment(ctx.helper(), live.tradeId(), "trade-amendment"));
     }
@@ -89,6 +94,7 @@ public class ApiTradeProvisioningSteps {
     @Given("^a trade is allocated with 2-way equal split via api$")
     public void allocatedTrade() throws Exception {
         CreatedTrade live = live("FX_TRF", "createdTradeId", "createdTaskId");
+        ctx.setRequest("eventRequest", TestData.setup("allocation-create").request());
         CreatedTrade allocated = store("allocatedParentTradeId", "createdTaskId",
                 TradeApiClient.provisionPendingEvent(ctx.helper(), live.tradeId(), "allocation-create"));
         TradeApiClient.approveUntilStatus(ctx.helper(), allocated, TradeApiClient.DEAD, "allocation-create");
@@ -96,12 +102,14 @@ public class ApiTradeProvisioningSteps {
 
     private CreatedTrade live(String product, String tradeKey, String taskKey) throws Exception {
         ProductDatFiles p = product(product);
+        storeTradeRequest(p);
         return store(tradeKey, taskKey,
                 TradeApiClient.provisionLiveTrade(ctx.helper(), "trade-create", p.name(), productId(p), datPath(p)));
     }
 
     private CreatedTrade pendingWithdrawal(String product, String tradeKey, String taskKey) throws Exception {
         CreatedTrade live = live(product, tradeKey, taskKey);
+        ctx.setRequest("eventRequest", TestData.setup("trade-withdrawal").request());
         return store(tradeKey, taskKey,
                 TradeApiClient.provisionPendingEvent(ctx.helper(), live.tradeId(), "trade-withdrawal"));
     }
@@ -121,6 +129,12 @@ public class ApiTradeProvisioningSteps {
     /** The case's dat file (datFile of its test data), else the composition's default one. */
     private String datPath(ProductDatFiles product) {
         return product.path(ctx.find("_tc.datFile"));
+    }
+
+    /** The trade's request as sent, for the steps that follow. */
+    private void storeTradeRequest(ProductDatFiles product) {
+        String request = TestData.setup("trade-create").forProduct(product.name()).request();
+        ctx.setRequest("tradeRequest", TradeApiClient.withProductId(request, productId(product)));
     }
 
     private CreatedTrade store(String tradeKey, String taskKey, CreatedTrade trade) {
