@@ -1,5 +1,5 @@
 [
   {"name": "stella_progress.dialog", "lookupDetails": {"findBy": "testId", "value": "stella-operation-progress-dialog"}},
   {"name": "stella_progress.unconfirmed_title", "lookupDetails": {"findBy": "text", "value": "Stella status unconfirmed"}},
-  {"name": "stella_progress.refresh_trade_link", "lookupDetails": {"findBy": "text", "value": "refresh the trade"}}
+  {"name": "stella_progress.refresh_trade_link", "lookupDetails": {"findBy": "testId", "value": "stella-operation-progress-refresh-trade-link"}}
 ]
