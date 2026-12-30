@@ -30,7 +30,8 @@
 @Then "^the trade is approved successfully$"
     Then assert that Stella acknowledged the approval or left it unconfirmed
 
-# Only Stella's ACK passes, shown within the page's own time (10 s): an approval left unconfirmed fails. For the case whose
-# subject is the acknowledgement; every other approving case asserts 'the trade is approved successfully'.
+# Only Stella's ACK passes, shown within the page's own time (10 s): an approval left unconfirmed fails. For the cases
+# whose subject is the acknowledgement (a new trade's, an event's); every other approving case asserts 'the trade is
+# approved successfully'.
 @Then "^the trade booking is acknowledged by Stella$"
     Then assert toast notification with type 'success' and title as 'Stella ACK'

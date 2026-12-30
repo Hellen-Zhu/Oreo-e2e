@@ -50,7 +50,7 @@ Feature: Trade Creation Approval E2E
     And maker is logged in to the trade portal
     Then can perform lifecycle actions on the Live trade
 
-  # The one approving case that needs Stella's ACK: the others also pass when the page leaves it unconfirmed.
+  # Needs Stella's ACK for a new trade; the other approving cases also pass when the page leaves it unconfirmed.
   @ADO#positive @ADO#regression
   Scenario: [TC-TRADE-CREATION-APPROVAL-UI-007] Stella acknowledges the booking of an approved trade
     Given a Draft Pending Approval 'FX_TRF' trade exists in the blotter

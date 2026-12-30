@@ -131,12 +131,13 @@ the Playwright timeout comes one of
 
 `the trade is approved successfully` accepts the first two, so an approving case always asserts the trade's status or
 details after it. A trade is Live before Stella acknowledges it: a case that passes unconfirmed proves the approval, not
-Stella's booking. One case proves that the ACK arrives, `TC-TRADE-CREATION-APPROVAL-UI-007`: its outcome,
-`the trade booking is acknowledged by Stella`, accepts only the toast, so it fails when no ACK ever comes, and also when
-Stella takes longer than the page's 10 s: run it again to tell the two apart, a missing ACK fails every time. The API
-has no such progress, so its waits keep their own limit. The detail page does not yet show the new status by itself
-after an acknowledgement (`Trade refresh failed`), so its approval reopens the page: a workaround, dropped once the page
-updates itself. A rejection is synchronous: done once the checker task is answered.
+Stella's booking. Two cases prove that the ACK arrives, `TC-TRADE-CREATION-APPROVAL-UI-007` for a new trade and
+`TC-TRADE-WITHDRAWAL-APPROVAL-UI-004` for an event: their outcome, `the trade booking is acknowledged by Stella`,
+accepts only the toast, so they fail when no ACK ever comes, and also when Stella takes longer than the page's 10 s: run
+them again to tell the two apart, a missing ACK fails every time. The API has no such progress, so its waits keep their
+own limit. The detail page does not yet show the new status by itself after an acknowledgement (`Trade refresh failed`),
+so its approval reopens the page: a workaround, dropped once the page updates itself. A rejection is synchronous: done
+once the checker task is answered.
 
 ### 3.4 Shape of a snippet file
 
