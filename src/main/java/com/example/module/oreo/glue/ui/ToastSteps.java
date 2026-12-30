@@ -88,7 +88,8 @@ public class ToastSteps {
      */
     @When("^wait for the Stella acknowledgement, or refresh the trade if it stays unconfirmed$")
     public void waitForStellaAcknowledgement() {
-        Locator unconfirmed = ctx.service().getLocator("stella_progress.unconfirmed_title");
+        // Every stage of the dialog has the same test ID; only the unconfirmed one links to the Notification Center.
+        Locator unconfirmed = ctx.service().getLocator("stella_progress.notification_center_btn");
         boolean acknowledged = awaitToast("success", "Stella ACK", ToastRecorder.Toast::title, "title", false,
                 unconfirmed);
         ctx.set(STELLA_REFRESHED, String.valueOf(!acknowledged));
