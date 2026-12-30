@@ -33,9 +33,8 @@ public class ApiTradeProvisioningSteps {
     @Given("^a '([^']*)' trade pending checker approval is created with trade stored as '([^']*)' and task stored as '([^']*)'$")
     public void pendingTradeStoredAs(String product, String tradeKey, String taskKey) throws Exception {
         ProductDatFiles p = product(product);
-        storeTradeRequest(p);
         store(tradeKey, taskKey,
-                TradeApiClient.provisionPendingTrade(ctx.helper(), "trade-create", p.name(), productId(p), datPath(p)));
+                TradeApiClient.provisionPendingTrade(ctx.helper(), tradeRequest(p), datPath(p), "trade-create"));
     }
 
     @Given("^a live '([^']*)' trade is created via api$")
@@ -102,9 +101,8 @@ public class ApiTradeProvisioningSteps {
 
     private CreatedTrade live(String product, String tradeKey, String taskKey) throws Exception {
         ProductDatFiles p = product(product);
-        storeTradeRequest(p);
-        return store(tradeKey, taskKey,
-                TradeApiClient.provisionLiveTrade(ctx.helper(), "trade-create", p.name(), productId(p), datPath(p)));
+        return TradeApiClient.provisionLiveTrade(ctx.helper(), tradeRequest(p), datPath(p), "trade-create",
+                trade -> store(tradeKey, taskKey, trade));
     }
 
     private CreatedTrade pendingWithdrawal(String product, String tradeKey, String taskKey) throws Exception {
@@ -131,10 +129,15 @@ public class ApiTradeProvisioningSteps {
         return product.path(ctx.find("_tc.datFile"));
     }
 
-    /** The trade's request as sent, for the steps that follow. */
-    private void storeTradeRequest(ProductDatFiles product) {
-        String request = TestData.setup("trade-create").forProduct(product.name()).request();
-        ctx.setRequest("tradeRequest", TradeApiClient.withProductId(request, productId(product)));
+    /**
+     * The trade to create, as sent: setup {@code trade-create} for the product, the case's own {@code basic} values
+     * over it, the product ID set. Stored as {@code tradeRequest} for the steps that follow.
+     */
+    private String tradeRequest(ProductDatFiles product) {
+        String request = TradeApiClient.withProductId(TestData.setup("trade-create").forProduct(product.name())
+                .withBasic(ctx.find("_tc.request.basic")).request(), productId(product));
+        ctx.setRequest("tradeRequest", request);
+        return request;
     }
 
     private CreatedTrade store(String tradeKey, String taskKey, CreatedTrade trade) {

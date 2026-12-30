@@ -56,6 +56,13 @@ public final class SetupData {
         return new SetupData(name, path, merged, response, Map.of(), productDat != null ? productDat : dat, Map.of());
     }
 
+    /** This setup data with a case's own {@code basic} values over the request's; itself when the case has none. */
+    public SetupData withBasic(ObjectNode basic) {
+        if (basic == null) return this;
+        ObjectNode merged = JsonLayers.merge(request, Json.MAPPER.createObjectNode().set("basic", basic));
+        return new SetupData(name, path, merged, response, byProduct, dat, byProductDat);
+    }
+
     /**
      * The dat file a trade of this setup is booked with, a file name of the SIT seed's {@code seed/dat/<C>/}
      * ({@code FX_TRF.dat}), or {@code null}: only the seed's setups give one, and only the seed reads it.

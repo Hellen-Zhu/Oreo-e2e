@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
 /**
  * The trade endpoints as Java glue calls them, with those of the maker-checker flow around a trade (checker tasks,
  * the blotter's trades, notifications, lifecycle events): their paths, for the requests here and for the UI steps
- * that wait for a response; the requests that provision a trade from {@code data/setup/} (the {@code provision...}
+ * that wait for a response; the requests that provision a trade and put an event on it (the {@code provision...}
  * methods, for the API and the UI provisioning steps alike); what their responses say, so that no step reads a
  * response path. It holds no scenario state: a method returns the IDs it created and the caller stores them. A path
  * is relative to {@code rest.base.url}; a UI step waits for a response whose URL contains it. API snippets use the
@@ -88,8 +88,8 @@ public final class TradeApiClient {
     public static final String STELLA_ACK = "ACK";
 
     /**
-     * A provisioned trade: its ID and the ID of its latest checker task, blank when it has none. After
-     * {@link #submitTrade} or {@link #saveTrade} they are {@code data.trade.id} and {@code data.checkerContext.taskId}.
+     * A provisioned trade: its ID and the ID of its latest checker task, blank when it has none. Once
+     * created they are the response's {@code data.trade.id} and {@code data.checkerContext.taskId}.
      */
     public record CreatedTrade(String tradeId, String taskId) {}
 
@@ -170,30 +170,6 @@ public final class TradeApiClient {
         return STELLA_MESSAGES_PATH + "?tradeId=" + URLEncoder.encode(tradeId, StandardCharsets.UTF_8);
     }
 
-    /**
-     * Submits the setup body {@code testDataKey} of composition {@code composition} (its {@code byProduct} values
-     * included) as a trade of product ID {@code productId}
-     * ({@link com.example.module.oreo.testdata.ProductDatFiles#productId(String)}) with the dat file at classpath
-     * {@code datPath}.
-     */
-    public static CreatedTrade submitTrade(RequestResponseHelper helper, TestUser user, String testDataKey,
-                                           String composition, String productId, String datPath)
-            throws URISyntaxException {
-        return submittedTrade(createTrade(helper, SUBMIT_TRADE_PATH, user, testDataKey, composition, productId,
-                datPath), testDataKey);
-    }
-
-    /**
-     * Saves the setup body {@code testDataKey} of composition {@code composition} as a draft of product ID
-     * {@code productId}.
-     */
-    public static CreatedTrade saveTrade(RequestResponseHelper helper, TestUser user, String testDataKey,
-                                         String composition, String productId, String datPath)
-            throws URISyntaxException {
-        return createdTrade(createTrade(helper, SAVE_TRADE_PATH, user, testDataKey, composition, productId,
-                datPath), testDataKey);
-    }
-
     /** @throws AssertionError when the response names no trade */
     private static CreatedTrade createdTrade(JsonNode response, String testDataKey) {
         String tradeId = response.at("/data/trade/id").asText("");
@@ -226,18 +202,8 @@ public final class TradeApiClient {
         return trade;
     }
 
-    private static JsonNode createTrade(RequestResponseHelper helper, String path, TestUser user, String testDataKey,
-                                        String composition, String productId, String datPath)
-            throws URISyntaxException {
-        return createTradeWithBody(helper, path, user, TestData.setup(testDataKey).forProduct(composition).request(),
-                productId, datPath, testDataKey);
-    }
-
-    private static JsonNode createTradeWithBody(RequestResponseHelper helper, String path, TestUser user,
-                                                String requestJson, String productId, String datPath,
-                                                String testDataKey) throws URISyntaxException {
-        // The body carries no product: the step resolves the product ID from the registry and the case
-        String tradeJson = withProductId(requestJson, productId);
+    private static JsonNode createTrade(RequestResponseHelper helper, String path, TestUser user, String requestJson,
+                                        String datPath, String testDataKey) throws URISyntaxException {
         URL resource = TradeApiClient.class.getClassLoader().getResource(datPath);
         if (resource == null) {
             throw new AssertionError("[TradeApiClient] dat file '" + datPath + "' not found on classpath.");
@@ -245,7 +211,7 @@ public final class TradeApiClient {
         log.info("[TradeApiClient] createTrade: path='{}', user='{}', testDataKey='{}', datFile='{}'",
                 path, user, testDataKey, datPath);
         try {
-            return RestApiUtil.postMultipart(helper, path, user, "trade", tradeJson, "datFile",
+            return RestApiUtil.postMultipart(helper, path, user, "trade", requestJson, "datFile",
                     Paths.get(resource.toURI()));
         } catch (AssertionError | RuntimeException e) {
             // a failed answer (non-2xx: its status and the server's response), no answer or one that is not JSON
@@ -352,63 +318,37 @@ public final class TradeApiClient {
     // ── Provisioning: maker submits, checker decides ─────────────────────
 
     /**
-     * The setup body {@code testDataKey} of composition {@code composition} and product ID {@code productId}
-     * submitted by the maker: pending approval.
+     * The trade {@code requestJson}, sent as it is with the dat file at classpath {@code datPath}, submitted by the
+     * maker: pending approval. {@code what} names the trade in the log and the error.
      */
-    public static CreatedTrade provisionPendingTrade(RequestResponseHelper helper, String testDataKey,
-                                                     String composition, String productId, String datPath)
-            throws URISyntaxException {
-        return submitTrade(helper, TestUser.MAKER, testDataKey, composition, productId, datPath);
+    public static CreatedTrade provisionPendingTrade(RequestResponseHelper helper, String requestJson, String datPath,
+                                                     String what) throws URISyntaxException {
+        return submittedTrade(createTrade(helper, SUBMIT_TRADE_PATH, TestUser.MAKER, requestJson, datPath, what),
+                what);
+    }
+
+    /** {@link #provisionPendingTrade}, saved by the maker instead of submitted: a draft. */
+    public static CreatedTrade provisionDraftTrade(RequestResponseHelper helper, String requestJson, String datPath,
+                                                   String what) throws URISyntaxException {
+        return createdTrade(createTrade(helper, SAVE_TRADE_PATH, TestUser.MAKER, requestJson, datPath, what), what);
     }
 
     /**
-     * {@link #provisionPendingTrade} with the trade body {@code requestJson} instead of a setup body; {@code what}
-     * names the body in the log and the error.
+     * {@link #provisionPendingTrade} approved by the checker: a live trade; its task is the approved one.
+     * {@code submitted} gets the trade as soon as it is submitted, before its approval: a caller keeps its ID even
+     * when the approval fails.
      */
-    public static CreatedTrade provisionPendingTradeWithBody(RequestResponseHelper helper, String requestJson,
-                                                             String productId, String datPath, String what)
+    public static CreatedTrade provisionLiveTrade(RequestResponseHelper helper, String requestJson, String datPath,
+                                                  String what, Consumer<CreatedTrade> submitted)
             throws URISyntaxException {
-        return submittedTrade(createTradeWithBody(helper, SUBMIT_TRADE_PATH, TestUser.MAKER, requestJson, productId,
-                datPath, what), what);
-    }
-
-    /**
-     * The setup body {@code testDataKey} of composition {@code composition} and product ID {@code productId} saved
-     * by the maker: a draft.
-     */
-    public static CreatedTrade provisionDraftTrade(RequestResponseHelper helper, String testDataKey,
-                                                   String composition, String productId, String datPath)
-            throws URISyntaxException {
-        return saveTrade(helper, TestUser.MAKER, testDataKey, composition, productId, datPath);
-    }
-
-    /** {@link #provisionPendingTrade} approved by the checker: a live trade; its task is the approved one. */
-    public static CreatedTrade provisionLiveTrade(RequestResponseHelper helper, String testDataKey,
-                                                  String composition, String productId, String datPath)
-            throws URISyntaxException {
-        CreatedTrade trade = provisionPendingTrade(helper, testDataKey, composition, productId, datPath);
-        approveUntilStatus(helper, trade, LIVE, testDataKey);
-        log.info("[TradeApiClient] live trade provisioned: tradeId='{}'", trade.tradeId());
-        return trade;
-    }
-
-    /**
-     * {@link #provisionLiveTrade} with the trade body {@code requestJson} instead of a setup body; {@code what} names
-     * the body in the log and the error. {@code submitted} gets the trade as soon as it is submitted, before its
-     * approval: a caller keeps its ID even when the approval fails.
-     */
-    public static CreatedTrade provisionLiveTradeWithBody(RequestResponseHelper helper, String requestJson,
-                                                          String productId, String datPath, String what,
-                                                          Consumer<CreatedTrade> submitted)
-            throws URISyntaxException {
-        return approveSubmissionUntilLive(helper, createTradeWithBody(helper, SUBMIT_TRADE_PATH,
-                TestUser.MAKER, requestJson, productId, datPath, what), what, submitted);
+        return approveSubmissionUntilLive(helper,
+                createTrade(helper, SUBMIT_TRADE_PATH, TestUser.MAKER, requestJson, datPath, what), what, submitted);
     }
 
     /**
      * The trade a submission created, {@code response} its answer (the API's, or the booking page's Book), approved
      * by the checker until it is live. {@code submitted} gets the trade before its approval, as in
-     * {@link #provisionLiveTradeWithBody}; {@code what} names the trade in the log and the error.
+     * {@link #provisionLiveTrade}; {@code what} names the trade in the log and the error.
      *
      * @throws AssertionError when the answer names no trade, no task or another status than Pending Approval Draft,
      *                        or the trade is not live in time

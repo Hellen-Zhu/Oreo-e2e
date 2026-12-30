@@ -3,14 +3,11 @@ package com.example.module.oreo.glue.ui;
 import com.example.genie.module.rest.service.RequestResponseHelper;
 import com.example.module.oreo.config.TestUser;
 import com.example.module.oreo.playwright.PlaywrightServiceResolver;
-import com.example.module.oreo.testdata.Json;
-import com.example.module.oreo.testdata.JsonLayers;
 import com.example.module.oreo.testdata.ProductDatFiles;
 import com.example.module.oreo.testdata.TestData;
 import com.example.module.oreo.utils.RestApiUtil;
 import com.example.module.oreo.utils.TradeApiClient;
 import com.example.module.oreo.utils.TradeApiClient.CreatedTrade;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import cucumber.api.Scenario;
 import cucumber.api.java.Before;
 import cucumber.api.java.en.Given;
@@ -36,9 +33,8 @@ public class PlaywrightTradeProvisioningSteps {
     @Given("^a saved Draft '([^']*)' trade exists in the blotter$")
     public void provisionDraftTrade(String product) throws Exception {
         ProductDatFiles p = composition(product);
-        storeTradeRequest(p, TestData.setup("trade-create").forProduct(p.name()).request());
-        store("createdTradeId", "createdTaskId",
-                TradeApiClient.provisionDraftTrade(helper, "trade-create", p.name(), productId(p), datPath(p)));
+        store("createdTradeId", "createdTaskId", TradeApiClient.provisionDraftTrade(helper,
+                tradeRequest(p, "trade-create"), datPath(p), "trade-create"));
     }
 
     /** Submitted by the maker: a trade pending the checker's approval. */
@@ -109,24 +105,16 @@ public class PlaywrightTradeProvisioningSteps {
         TradeApiClient.rejectTask(helper, ctx.get("createdTaskId"), TestUser.CHECKER);
     }
 
-    /** The product's trade of setup {@code setupName}, with the case's own {@code basic} values, if any, over it. */
     private void provisionPending(String product, String setupName) throws Exception {
         ProductDatFiles p = composition(product);
-        ObjectNode trade = (ObjectNode) Json.parse(TestData.setup(setupName).forProduct(p.name()).request());
-        ObjectNode ownBasic = ctx.find("_tc.request.basic");
-        if (ownBasic != null) {
-            trade = JsonLayers.merge(trade, Json.MAPPER.createObjectNode().set("basic", ownBasic));
-        }
-        storeTradeRequest(p, Json.compact(trade));
-        store("createdTradeId", "createdTaskId", TradeApiClient.provisionPendingTradeWithBody(helper,
-                Json.compact(trade), productId(p), datPath(p), setupName));
+        store("createdTradeId", "createdTaskId", TradeApiClient.provisionPendingTrade(helper,
+                tradeRequest(p, setupName), datPath(p), setupName));
     }
 
     private CreatedTrade provisionLive(String product, String tradeKey, String taskKey) throws Exception {
         ProductDatFiles p = composition(product);
-        storeTradeRequest(p, TestData.setup("trade-create").forProduct(p.name()).request());
-        return store(tradeKey, taskKey,
-                TradeApiClient.provisionLiveTrade(helper, "trade-create", p.name(), productId(p), datPath(p)));
+        return TradeApiClient.provisionLiveTrade(helper, tradeRequest(p, "trade-create"), datPath(p), "trade-create",
+                trade -> store(tradeKey, taskKey, trade));
     }
 
     private CreatedTrade provisionPendingWithdrawal(String product, String tradeKey, String taskKey)
@@ -137,9 +125,15 @@ public class PlaywrightTradeProvisioningSteps {
                 TradeApiClient.provisionPendingEvent(helper, live.tradeId(), "trade-withdrawal"));
     }
 
-    /** The trade's request as sent, for the steps that follow. */
-    private void storeTradeRequest(ProductDatFiles p, String request) {
-        ctx.setRequest("tradeRequest", TradeApiClient.withProductId(request, productId(p)));
+    /**
+     * The trade to create, as sent: setup {@code setupName} for the product, the case's own {@code basic} values over
+     * it, the product ID set. Stored as {@code tradeRequest} for the steps that follow.
+     */
+    private String tradeRequest(ProductDatFiles p, String setupName) {
+        String request = TradeApiClient.withProductId(TestData.setup(setupName).forProduct(p.name())
+                .withBasic(ctx.find("_tc.request.basic")).request(), productId(p));
+        ctx.setRequest("tradeRequest", request);
+        return request;
     }
 
     private CreatedTrade store(String tradeKey, String taskKey, CreatedTrade trade) {

@@ -301,8 +301,8 @@ public class SeedSteps {
         entry.put("dat", trade.dat());
         showSent(what + ": the trade part of the create request, sent with dat file " + trade.dat(),
                 entry.get("request"));
-        CreatedTrade live = TradeApiClient.provisionLiveTradeWithBody(ctx.helper(), request, trade.productId(),
-                trade.dat(), what, submitted -> submitted(entry, submitted));
+        CreatedTrade live = TradeApiClient.provisionLiveTrade(ctx.helper(), request, trade.dat(), what,
+                submitted -> submitted(entry, submitted));
         ctx.set("createdTradeId", live.tradeId());
         putStellaTrades(entry, live, what);
         return live;

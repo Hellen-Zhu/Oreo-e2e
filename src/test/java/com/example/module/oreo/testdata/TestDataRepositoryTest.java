@@ -1,5 +1,6 @@
 package com.example.module.oreo.testdata;
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -706,6 +707,16 @@ public class TestDataRepositoryTest {
                 repo.setup("product-setup").forProduct("FX_FSB").request());
         assertJson("{\"basic\":{\"portfolioId\":\"P-ALL\",\"a\":\"1\"}}",
                 repo.setup("product-setup").forProduct(null).request());
+    }
+
+    @Test
+    public void aCasesOwnBasicValuesGoOverASetupsAndItsProducts() {
+        SetupData trf = repo.setup("product-setup").forProduct("FX_TRF");
+        ObjectNode own = (ObjectNode) Json.parse("{\"portfolioId\":\"OWN\",\"tradeDate\":\"2026-01-02\"}");
+        assertJson("{\"basic\":{\"portfolioId\":\"OWN\",\"a\":\"1\",\"tradeDate\":\"2026-01-02\"}}",
+                trf.withBasic(own).request());
+        // a case without values of its own: the setup's
+        assertJson("{\"basic\":{\"portfolioId\":\"P-TRF\",\"a\":\"1\"}}", trf.withBasic(null).request());
     }
 
     @Test

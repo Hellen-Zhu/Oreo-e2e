@@ -215,9 +215,10 @@ body: its portfolio, risk portfolio and trader's PSID (placeholders here, the en
 its entry. The SIT seed has setups of its own, `seed/setup/` (`seed-trade`, `docs/sit-seed.md`): it never reads these,
 and the E2E cases never read the seed's.
 A changed `byProduct` value that the response echoes (`_shared/basic/<C>`) is recorded again.
-The trade preconditions, API and UI, store what they sent: the trade's request as `tradeRequest` (a UI case's own `basic`
-and the product ID included), the setup of the amendment, withdrawal or allocation they submit on it as `eventRequest`,
-each value by its path: `'tradeRequest.basic.entity_CounterpartyLongName'`,
+The trade preconditions, API and UI, all make their trade the same way: `trade-create` for the product, then the case's
+own `request.basic` over it, only the fields the case gives. They store what they sent: the trade's request as
+`tradeRequest` (the product ID included), the setup of the amendment, withdrawal or allocation they submit on it as
+`eventRequest`, each value by its path: `'tradeRequest.basic.entity_CounterpartyLongName'`,
 `'eventRequest.trade.basic.entity_CounterpartyLongName'`. An outcome that compares with the trade as it was created reads
 these and needs no case data; `basic.<field>` is the case's own data only. A scenario that makes several trades keeps the
 last one's.
@@ -659,7 +660,7 @@ every variant differ from it.
 | A new field in every product's request | its value in the block the event's rows `use` (trade creation, API and UI: `setup/trade-create`) or in `defaults.request`; a product whose value differs overrides it in its row; then record its responses as for a new response field |
 | A field of one product's trade body (its trader's PSID, its dates, a field of its own) | `data/setup/trade-creation/<composition>.json` (`trade-creation/fx-trf`), which its entry in `setup/trade-create.json` only extends: never in the entry itself; the trade preconditions, the API trade creation cases and the UI New Trade form take it with `trade-create`; record the product's API cases again |
 | A case on a trade of another kind (back-to-back, a StepIn) | the case's row; the product's trade stays its plain single-leg one: `"request": { "basic": { "btbType": "BTB-3", "btbPortfolio": "<portfolio>" } }`, which the API request and the UI New Trade form both take. A StepIn of a product whose file gives `udf` (a list, so replaced whole): the row's `byProduct` gives the StepIn tags, then the product's; for the StepIn preconditions, the `byProduct` of `setup/trade-create-stepin-*.json` |
-| A UI case whose precondition trade needs values of its own (today's trade date) | the case's row, only what differs: `"request": { "basic": { "tradeDate": "${date:T}" } }` (`ui/trade_creation_approval.json`). `a Draft Pending Approval '<product_type>' [StepIn Full / StepIn Partial] trade exists in the blotter` puts the row's `basic` over the setup's trade, its product's file included (a list replaces whole; a `null` removes nothing here). The other trade preconditions take the setup as it is |
+| A case whose precondition trade needs values of its own (today's trade date) | the case's row, only what differs: `"request": { "basic": { "tradeDate": "${date:T}" } }` (`ui/trade_creation_approval.json`). Every precondition that creates a trade, API and UI, puts the case's `basic` over the setup's trade, its product's file included (a list replaces whole; a `null` removes nothing here). So a case whose ID names no product must not take `setup/trade-create` alone, its common portfolio would replace the product's: its row adds the product's file (`ui/trade_creation.json`, UI-003) |
 | Change the default counterparty or portfolio | `setup/trade-create.json` (a product's portfolio: its file, `setup/trade-creation/<composition>.json`): the trade preconditions, the API trade creation cases and the UI New Trade form all take it from there; record the API cases again |
 | New setup payload | `data/setup/<what-it-prepares>.json`, referenced by that name |
 
