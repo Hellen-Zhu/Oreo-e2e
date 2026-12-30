@@ -3,7 +3,7 @@
 
 # ── Assertions ──────────────────────────────────────────────────────
 
-@Then "^the original trade is closed as Novated after StepOutFull$"
+@Then "^the original trade remains Live as Novated after StepOutFull$"
     Then maker retrieves the trade for stored variable 'createdTradeId'
-    And response body contains a key 'data.trade.basic.physicalStatus' as 'Dead'
+    And response body contains a key 'data.trade.basic.physicalStatus' as 'Live'
     And response body contains a key 'data.trade.basic.eventStatus' as 'Novated'

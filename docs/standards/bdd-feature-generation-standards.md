@@ -212,8 +212,10 @@ Feature files are business specifications: a reviewer who does not read Java mus
 - Every lifecycle event waits for the checker, so its success goes on after `is submitted for checker approval`:
   `checker approves the pending task`, then `the trade is booked downstream and becomes 'Dead' with all its details`
   (`Live` for an event that keeps the trade). The recording is the trade then, so this already proves its new terms.
+  An early termination and a step out in full leave the trade `Live`, as it was before them: their success also asserts
+  its event status (`Terminated`, `Novated`).
   The trades an event creates (Allocation, a novation) are not checked: no response names them.
-  An event that only prepares the one under test: `checker approves the pending task and the trade becomes 'Dead'`.
+  An event that only prepares the one under test: `checker approves the pending task and the trade becomes '<status>'`.
   Every event has one rejection case, with `FX_TRF` alone (a rejection does not depend on the product): `checker rejects
   the pending task`, `maker retrieves the trade`, `the trade basic status is 'Live'`, tagged `@expected#none`.
   An event that keeps the trade Live once approved also proves that nothing changed: `the original notional of the trade
@@ -282,8 +284,8 @@ one feature-level block below the description. They are for reviewers, never rea
 
 ```gherkin
   # tp: TP-003 | ac: AC-2
-  # validationTarget: a live trade is closed by early termination
-  # observableEvidence: trade status Dead in the trade portal
+  # validationTarget: a live trade is terminated early
+  # observableEvidence: trade status Live and event status Terminated
   # testDataIntent: a live trade with a positive termination amount
   @ADO#positive @ADO#regression @capability#earlyTermination
   Scenario Outline: ...

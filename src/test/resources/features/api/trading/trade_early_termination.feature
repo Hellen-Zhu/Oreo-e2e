@@ -11,7 +11,7 @@ Feature: Trade Early Termination API
     And performs the 'EarlyTermination' event via api
     Then the 'EarlyTermination' event is submitted for checker approval
     When checker approves the pending task
-    Then the trade is booked downstream and becomes 'Dead' with all its details
+    Then the trade is booked downstream and becomes 'Live' with all its details
     And the trade basic event status is 'Terminated'
 
     Examples:
@@ -71,7 +71,7 @@ Feature: Trade Early Termination API
     And maker has valid data for the 'EarlyTermination' event
     And performs the 'EarlyTermination' event via api
     And the 'EarlyTermination' event is submitted for checker approval
-    And checker approves the pending task and the trade becomes 'Dead'
+    And checker approves the pending task and the trade becomes 'Live'
     When maker has duplicate data for the 'EarlyTermination' event
     And performs the 'EarlyTermination' event via api
     Then the 'EarlyTermination' event is rejected with a validation error

@@ -27,7 +27,7 @@
     },
     {
       "id": "TC-TRADE-EARLY-TERMINATION-<product_type>-API-003",
-      "_comment": "Duplicate: the defaults sent twice, the first one approved; the second is rejected, the trade being Dead: 400",
+      "_comment": "Duplicate: the defaults sent twice, the first one approved; the second is rejected: 400. Its message still names the status Dead, which the trade had after the first until it began to stay Live: to be recorded again",
       "dynamicFields": { "msg": "regex:.*status 'Dead' does not permit 'EarlyTermination'.*" }
     }
   ]

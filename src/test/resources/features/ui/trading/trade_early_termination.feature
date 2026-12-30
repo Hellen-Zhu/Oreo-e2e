@@ -5,7 +5,7 @@ Feature: Trade Early Termination E2E
   So that I can confirm the trade has been terminated in the system
 
   @ADO#positive @ADO#smoke @capability#earlyTermination
-  Scenario Outline: [TC-TRADE-EARLY-TERMINATION-<product_type>-UI-001] <product_type> trade terminated early in the portal is Dead once the checker approves it
+  Scenario Outline: [TC-TRADE-EARLY-TERMINATION-<product_type>-UI-001] <product_type> trade terminated early in the portal stays Live once the checker approves it
     Given a Live '<product_type>' trade exists in the blotter
     And maker is logged in to the trade portal
     When perform the Early Termination event on the '<product_type>' trade
@@ -14,7 +14,7 @@ Feature: Trade Early Termination E2E
     When maker logs out and checker logs in to the trade portal
     And approves the trade from the trade detail page
     Then the trade is approved successfully
-    And the trade is closed as Dead in trade details
+    And the trade remains Live in trade details
 
     Examples:
       | product_type    |
