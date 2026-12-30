@@ -251,16 +251,12 @@ public final class TradeApiClient {
         return Json.compact(rootObject);
     }
 
-    public static JsonNode updateTrade(RequestResponseHelper helper, String tradeId, TestUser user, String testDataKey) {
-        return updateTradeWithBody(helper, tradeId, user, TestData.setup(testDataKey).request(), testDataKey);
-    }
-
     /**
      * Posts {@code requestJson} to the trade's update path as {@code user}, its {@code ${tradeId}} the trade's ID
      * ({@link TestData#withTradeId}); {@code what} names the body in the log.
      */
-    public static JsonNode updateTradeWithBody(RequestResponseHelper helper, String tradeId, TestUser user,
-                                               String requestJson, String what) {
+    public static JsonNode updateTrade(RequestResponseHelper helper, String tradeId, TestUser user,
+                                       String requestJson, String what) {
         log.info("[TradeApiClient] updateTrade: tradeId='{}', user='{}', body='{}'", tradeId, user, what);
         return RestApiUtil.post(helper, updatePath(tradeId), user, TestData.withTradeId(requestJson, tradeId));
     }
@@ -268,24 +264,13 @@ public final class TradeApiClient {
     // ── Lifecycle events ─────────────────────────────────────────────────
 
     /**
-     * Triggers the event of the setup body {@code testDataKey} on {@code tradeIds} as {@code user}.
-     *
-     * @throws AssertionError when the response has no result
-     */
-    public static List<EventResult> triggerEvent(RequestResponseHelper helper, List<String> tradeIds, TestUser user,
-                                                 String testDataKey) throws JsonProcessingException {
-        return triggerEventWithBody(helper, tradeIds, user, TestData.setup(testDataKey).request(), testDataKey);
-    }
-
-    /**
      * Triggers the event of {@code requestJson} on {@code tradeIds} as {@code user}: its {@code tradeIds} replaced;
      * {@code what} names the body in the log and the error.
      *
      * @throws AssertionError when the response has no result
      */
-    public static List<EventResult> triggerEventWithBody(RequestResponseHelper helper, List<String> tradeIds,
-                                                         TestUser user, String requestJson, String what)
-            throws JsonProcessingException {
+    public static List<EventResult> triggerEvent(RequestResponseHelper helper, List<String> tradeIds, TestUser user,
+                                                 String requestJson, String what) throws JsonProcessingException {
         ObjectNode body = (ObjectNode) OBJECT_MAPPER.readTree(requestJson);
         ArrayNode ids = OBJECT_MAPPER.createArrayNode();
         tradeIds.forEach(ids::add);
@@ -420,32 +405,19 @@ public final class TradeApiClient {
     }
 
     /**
-     * The event of the setup body {@code testDataKey} triggered by the maker on trade {@code tradeId}, pending the
-     * checker: the trade with the event's checker task.
+     * The event {@code requestJson} triggered by the maker on trade {@code tradeId}, pending the checker: the trade
+     * with the event's checker task; {@code what} names the event in the log and the error.
      *
      * @throws AssertionError when the event created no checker task
      */
-    public static CreatedTrade provisionPendingEvent(RequestResponseHelper helper, String tradeId, String testDataKey)
-            throws JsonProcessingException {
-        String taskId = triggerEvent(helper, List.of(tradeId), TestUser.MAKER,
-                testDataKey).get(0).checkerTaskId();
+    public static CreatedTrade provisionPendingEvent(RequestResponseHelper helper, String tradeId, String requestJson,
+                                                     String what) throws JsonProcessingException {
+        String taskId = triggerEvent(helper, List.of(tradeId), TestUser.MAKER, requestJson, what)
+                .get(0).checkerTaskId();
         if (taskId.isBlank()) {
-            throw new AssertionError("[TradeApiClient] setup " + testDataKey + " on " + tradeId
-                    + " created no checker task");
+            throw new AssertionError("[TradeApiClient] " + what + " on " + tradeId + " created no checker task");
         }
         return new CreatedTrade(tradeId, taskId);
-    }
-
-    /**
-     * The amendment of the setup body {@code testDataKey} submitted by the maker on trade {@code tradeId}, pending the
-     * checker: the trade with the amendment's checker task, read from the response's {@code msg}.
-     *
-     * @throws AssertionError when the message names no task
-     */
-    public static CreatedTrade provisionPendingAmendment(RequestResponseHelper helper, String tradeId,
-                                                         String testDataKey) {
-        return provisionPendingAmendmentWithBody(helper, tradeId, TestData.setup(testDataKey).request(),
-                "setup " + testDataKey);
     }
 
     /**
@@ -454,9 +426,9 @@ public final class TradeApiClient {
      *
      * @throws AssertionError when the message names no task
      */
-    public static CreatedTrade provisionPendingAmendmentWithBody(RequestResponseHelper helper, String tradeId,
-                                                                 String requestJson, String what) {
-        JsonNode response = updateTradeWithBody(helper, tradeId, TestUser.MAKER, requestJson, what);
+    public static CreatedTrade provisionPendingAmendment(RequestResponseHelper helper, String tradeId,
+                                                         String requestJson, String what) {
+        JsonNode response = updateTrade(helper, tradeId, TestUser.MAKER, requestJson, what);
         String msg = response.path("msg").asText(response.at("/data/msg").asText(""));
         Matcher taskId = TASK_ID_IN_MSG.matcher(msg);
         if (!taskId.find()) {

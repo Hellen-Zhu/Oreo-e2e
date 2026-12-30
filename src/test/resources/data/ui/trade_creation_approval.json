@@ -1,5 +1,8 @@
 {
-  "_comment": "features/ui/trading/trade_creation_approval.feature. The trade of 'a Draft Pending Approval ... trade exists in the blotter' is setup/trade-create with its product's file; the values a case gives in request.basic go over it. A row gives only what differs.",
+  "_comment": "features/ui/trading/trade_creation_approval.feature. All its cases are on FX_TRF trades. The defaults are the trade 'a Draft Pending Approval 'FX_TRF' trade exists in the blotter' creates, as in trade_creation.json; a row gives only the fields that differ. The StepIn and Live ones are the setup's.",
+  "defaults": {
+    "use": ["setup/trade-create", "setup/trade-creation/fx-trf"]
+  },
   "cases": [
     {
       "id": "TC-TRADE-CREATION-APPROVAL-UI-008",

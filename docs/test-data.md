@@ -144,7 +144,7 @@ with the columns `| case | dataset |` (`001`, `002` ...); each case is its own r
   is sent on, which the data cannot know (`"tradeId": "${tradeId}"`, never an ID copied from a captured request).
   What sends the request fills it in (`TestData.withTradeId`): the amendment's step `set request body from current
   scenario for the trade stored as '<var>'` (the stored trade), the event steps `... with trade id from stored
-  variable '<var>'`, `TradeApiClient.updateTradeWithBody` (the setup bodies of the trade preconditions) and the SIT
+  variable '<var>'`, `TradeApiClient.updateTrade` (the setup bodies of the trade preconditions) and the SIT
   seed (its new trade). `set request body from current scenario` and `... from test data '<name>'` fail on a body
   that gives one.
 - A row exists only for a case that differs from the defaults. Its `id` is the feature's, as written: an Outline's
@@ -215,10 +215,16 @@ body: its portfolio, risk portfolio and trader's PSID (placeholders here, the en
 its entry. The SIT seed has setups of its own, `seed/setup/` (`seed-trade`, `docs/sit-seed.md`): it never reads these,
 and the E2E cases never read the seed's.
 A changed `byProduct` value that the response echoes (`_shared/basic/<C>`) is recorded again.
-The trade preconditions, API and UI, all make their trade the same way: `trade-create` for the product, then the case's
-own `request.basic` over it, only the fields the case gives. They store what they sent: the trade's request as
-`tradeRequest` (the product ID included), the setup of the amendment, withdrawal or allocation they submit on it as
-`eventRequest`, each value by its path: `'tradeRequest.basic.entity_CounterpartyLongName'`,
+A precondition sends its setup unless its subject is what the case gives, merged as every case's data ("Case data"):
+
+- the trade of the UI's `a saved Draft / Draft Pending Approval '<product_type>' trade exists in the blotter`: the
+  case's own trade, when its request has a `basic`;
+- the event of a pending or rejected Withdrawal or Amendment, API and UI: the case's own event, when its request is that
+  event (the setup's `eventType`; an amendment, a `trade`).
+
+The trade under an event is always the setup's: an event's case gives the event's values, never the trade's. So are the
+withdrawal of a dead trade and the allocation of an allocated one. The preconditions store what they sent: the trade's
+request as `tradeRequest` (the product ID included), the event's as `eventRequest`, each value by its path: `'tradeRequest.basic.entity_CounterpartyLongName'`,
 `'eventRequest.trade.basic.entity_CounterpartyLongName'`. An outcome that compares with the trade as it was created reads
 these and needs no case data; `basic.<field>` is the case's own data only. A scenario that makes several trades keeps the
 last one's.
@@ -660,7 +666,8 @@ every variant differ from it.
 | A new field in every product's request | its value in the block the event's rows `use` (trade creation, API and UI: `setup/trade-create`) or in `defaults.request`; a product whose value differs overrides it in its row; then record its responses as for a new response field |
 | A field of one product's trade body (its trader's PSID, its dates, a field of its own) | `data/setup/trade-creation/<composition>.json` (`trade-creation/fx-trf`), which its entry in `setup/trade-create.json` only extends: never in the entry itself; the trade preconditions, the API trade creation cases and the UI New Trade form take it with `trade-create`; record the product's API cases again |
 | A case on a trade of another kind (back-to-back, a StepIn) | the case's row; the product's trade stays its plain single-leg one: `"request": { "basic": { "btbType": "BTB-3", "btbPortfolio": "<portfolio>" } }`, which the API request and the UI New Trade form both take. A StepIn of a product whose file gives `udf` (a list, so replaced whole): the row's `byProduct` gives the StepIn tags, then the product's; for the StepIn preconditions, the `byProduct` of `setup/trade-create-stepin-*.json` |
-| A case whose precondition trade needs values of its own (today's trade date) | the case's row, only what differs: `"request": { "basic": { "tradeDate": "${date:T}" } }` (`ui/trade_creation_approval.json`). Every precondition that creates a trade, API and UI, puts the case's `basic` over the setup's trade, its product's file included (a list replaces whole; a `null` removes nothing here). So a case whose ID names no product must not take `setup/trade-create` alone, its common portfolio would replace the product's: its row adds the product's file (`ui/trade_creation.json`, UI-003) |
+| A UI case whose draft or pending trade needs values of its own (today's trade date) | the case's row, only what differs: `"request": { "basic": { "tradeDate": "${date:T}" } }`. Its file's defaults `use` the trade, `setup/trade-create`, and the product's file when the case IDs name no product (`ui/trade_creation_approval.json`): the step sends the case's merged trade. Not for a live trade or a StepIn one: those are the setup's |
+| A case whose precondition submits an event with values of its own (the approval of a withdrawal with another reason) | the same way: its file's defaults `use` the event, `setup/trade-withdrawal` or `setup/trade-amendment`, and its row gives only what differs: `"request": { "reason": "..." }`. Without that `use` the row is not the whole event and the setup is sent |
 | Change the default counterparty or portfolio | `setup/trade-create.json` (a product's portfolio: its file, `setup/trade-creation/<composition>.json`): the trade preconditions, the API trade creation cases and the UI New Trade form all take it from there; record the API cases again |
 | New setup payload | `data/setup/<what-it-prepares>.json`, referenced by that name |
 

@@ -211,7 +211,7 @@ public class SeedSteps {
             entry.set("eventRequest", sentEvent(request, live.tradeId()));
             showSent(caseId + ": event " + e.name() + " on trade " + live.tradeId() + ", triggered",
                     entry.get("eventRequest"));
-            EventResult result = TradeApiClient.triggerEventWithBody(ctx.helper(), List.of(live.tradeId()),
+            EventResult result = TradeApiClient.triggerEvent(ctx.helper(), List.of(live.tradeId()),
                     TestUser.MAKER, request, e.request()).get(0);
             result.childTradeIds().forEach(entry.putArray("childTradeIds")::add);
             approved(entry, result.checkerTaskId());
@@ -241,7 +241,7 @@ public class SeedSteps {
             entry.set("eventRequest", Json.parse(request));
             showSent(caseId + ": the amendment of trade " + live.tradeId() + ", sent as the trade's update",
                     entry.get("eventRequest"));
-            approved(entry, TradeApiClient.provisionPendingAmendmentWithBody(ctx.helper(), live.tradeId(), request,
+            approved(entry, TradeApiClient.provisionPendingAmendment(ctx.helper(), live.tradeId(), request,
                     amendment.request()).taskId());
         } catch (Exception | AssertionError ex) {
             fail(entry, ex);
@@ -275,7 +275,7 @@ public class SeedSteps {
 
     /**
      * The event body as sent, for the manifest: {@code request} with its {@code tradeIds} replaced by the trade's, as
-     * {@link TradeApiClient#triggerEventWithBody} does.
+     * {@link TradeApiClient#triggerEvent} does.
      */
     private static JsonNode sentEvent(String request, String tradeId) {
         JsonNode body = Json.parse(request);

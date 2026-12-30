@@ -49,7 +49,8 @@ public class ApiTradeProvisioningSteps {
 
     @Given("^a dead '([^']*)' trade is created via api$")
     public void deadTrade(String product) throws Exception {
-        CreatedTrade trade = pendingWithdrawal(product, "createdTradeId", "createdTaskId");
+        CreatedTrade trade = pendingWithdrawal(product, "createdTradeId", "createdTaskId",
+                setupEvent("trade-withdrawal"));
         TradeApiClient.approveUntilStatus(ctx.helper(), trade, TradeApiClient.DEAD, "trade-withdrawal");
     }
 
@@ -69,21 +70,20 @@ public class ApiTradeProvisioningSteps {
 
     @Given("^a live '([^']*)' trade with a pending Withdrawal is created via api$")
     public void pendingWithdrawal(String product) throws Exception {
-        pendingWithdrawal(product, "createdTradeId", "createdTaskId");
+        pendingWithdrawal(product, "createdTradeId", "createdTaskId", caseWithdrawal());
     }
 
     @Given("^multiple live '([^']*)' trades with a pending Withdrawal are created via api$")
     public void pendingWithdrawals(String product) throws Exception {
-        pendingWithdrawal(product, "createdTradeId1", "createdTaskId1");
-        pendingWithdrawal(product, "createdTradeId2", "createdTaskId2");
+        pendingWithdrawal(product, "createdTradeId1", "createdTaskId1", caseWithdrawal());
+        pendingWithdrawal(product, "createdTradeId2", "createdTaskId2", caseWithdrawal());
     }
 
     @Given("^a live '([^']*)' trade with a pending Amendment is created via api$")
     public void pendingAmendment(String product) throws Exception {
         CreatedTrade live = live(product, "createdTradeId", "createdTaskId");
-        ctx.setRequest("eventRequest", TestData.setup("trade-amendment").request());
-        store("createdTradeId", "createdTaskId",
-                TradeApiClient.provisionPendingAmendment(ctx.helper(), live.tradeId(), "trade-amendment"));
+        store("createdTradeId", "createdTaskId", TradeApiClient.provisionPendingAmendment(ctx.helper(), live.tradeId(),
+                eventRequest(ctx.caseEventOr(setupEvent("trade-amendment"))), "trade-amendment"));
     }
 
     /**
@@ -93,9 +93,9 @@ public class ApiTradeProvisioningSteps {
     @Given("^a trade is allocated with 2-way equal split via api$")
     public void allocatedTrade() throws Exception {
         CreatedTrade live = live("FX_TRF", "createdTradeId", "createdTaskId");
-        ctx.setRequest("eventRequest", TestData.setup("allocation-create").request());
         CreatedTrade allocated = store("allocatedParentTradeId", "createdTaskId",
-                TradeApiClient.provisionPendingEvent(ctx.helper(), live.tradeId(), "allocation-create"));
+                TradeApiClient.provisionPendingEvent(ctx.helper(), live.tradeId(),
+                        eventRequest(setupEvent("allocation-create")), "allocation-create"));
         TradeApiClient.approveUntilStatus(ctx.helper(), allocated, TradeApiClient.DEAD, "allocation-create");
     }
 
@@ -105,11 +105,25 @@ public class ApiTradeProvisioningSteps {
                 trade -> store(tradeKey, taskKey, trade));
     }
 
-    private CreatedTrade pendingWithdrawal(String product, String tradeKey, String taskKey) throws Exception {
+    private CreatedTrade pendingWithdrawal(String product, String tradeKey, String taskKey, String event)
+            throws Exception {
         CreatedTrade live = live(product, tradeKey, taskKey);
-        ctx.setRequest("eventRequest", TestData.setup("trade-withdrawal").request());
-        return store(tradeKey, taskKey,
-                TradeApiClient.provisionPendingEvent(ctx.helper(), live.tradeId(), "trade-withdrawal"));
+        return store(tradeKey, taskKey, TradeApiClient.provisionPendingEvent(ctx.helper(), live.tradeId(),
+                eventRequest(event), "trade-withdrawal"));
+    }
+
+    private String caseWithdrawal() {
+        return ctx.caseEventOr(setupEvent("trade-withdrawal"));
+    }
+
+    private static String setupEvent(String setupName) {
+        return TestData.setup(setupName).request();
+    }
+
+    /** {@code event} as submitted; stored as {@code eventRequest} for the steps that follow. */
+    private String eventRequest(String event) {
+        ctx.setRequest("eventRequest", event);
+        return event;
     }
 
     /** The registered composition, written to the report with the product ID the case sends. */
@@ -129,13 +143,10 @@ public class ApiTradeProvisioningSteps {
         return product.path(ctx.find("_tc.datFile"));
     }
 
-    /**
-     * The trade to create, as sent: setup {@code trade-create} for the product, the case's own {@code basic} values
-     * over it, the product ID set. Stored as {@code tradeRequest} for the steps that follow.
-     */
+    /** The product's trade of setup trade-create as sent; stored as {@code tradeRequest} for the steps that follow. */
     private String tradeRequest(ProductDatFiles product) {
-        String request = TradeApiClient.withProductId(TestData.setup("trade-create").forProduct(product.name())
-                .withBasic(ctx.find("_tc.request.basic")).request(), productId(product));
+        String request = TradeApiClient.withProductId(
+                TestData.setup("trade-create").forProduct(product.name()).request(), productId(product));
         ctx.setRequest("tradeRequest", request);
         return request;
     }

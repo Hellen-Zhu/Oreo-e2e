@@ -34,23 +34,26 @@ public class PlaywrightTradeProvisioningSteps {
     public void provisionDraftTrade(String product) throws Exception {
         ProductDatFiles p = composition(product);
         store("createdTradeId", "createdTaskId", TradeApiClient.provisionDraftTrade(helper,
-                tradeRequest(p, "trade-create"), datPath(p), "trade-create"));
+                tradeRequest(p, newTrade(p)), datPath(p), "trade-create"));
     }
 
     /** Submitted by the maker: a trade pending the checker's approval. */
     @Given("^a Draft Pending Approval '([^']*)' trade exists in the blotter$")
     public void provisionPendingTrade(String product) throws Exception {
-        provisionPending(product, "trade-create");
+        ProductDatFiles p = composition(product);
+        provisionPending(p, newTrade(p), "trade-create");
     }
 
     @Given("^a Draft Pending Approval '([^']*)' StepIn Full trade exists in the blotter$")
     public void provisionPendingStepInFullTrade(String product) throws Exception {
-        provisionPending(product, "trade-create-stepin-full");
+        ProductDatFiles p = composition(product);
+        provisionPending(p, setupTrade(p, "trade-create-stepin-full"), "trade-create-stepin-full");
     }
 
     @Given("^a Draft Pending Approval '([^']*)' StepIn Partial trade exists in the blotter$")
     public void provisionPendingStepInPartialTrade(String product) throws Exception {
-        provisionPending(product, "trade-create-stepin-partial");
+        ProductDatFiles p = composition(product);
+        provisionPending(p, setupTrade(p, "trade-create-stepin-partial"), "trade-create-stepin-partial");
     }
 
     /** Submitted by the maker, approved by the checker. */
@@ -62,14 +65,14 @@ public class PlaywrightTradeProvisioningSteps {
     /** A live trade whose withdrawal the maker submitted: pending the checker's approval. */
     @Given("^a '([^']*)' trade in Pending Approval status with a Withdrawal task exists in the blotter$")
     public void provisionPendingWithdrawal(String product) throws Exception {
-        provisionPendingWithdrawal(product, "createdTradeId", "createdTaskId");
+        provisionPendingWithdrawal(product, "createdTradeId", "createdTaskId", caseWithdrawal());
     }
 
     /** Two of them, stored as createdTradeId1 / createdTaskId1 and createdTradeId2 / createdTaskId2. */
     @Given("^multiple '([^']*)' trades in Pending Approval status with Withdrawal tasks exist in the blotter$")
     public void provisionMultiplePendingWithdrawal(String product) throws Exception {
-        provisionPendingWithdrawal(product, "createdTradeId1", "createdTaskId1");
-        provisionPendingWithdrawal(product, "createdTradeId2", "createdTaskId2");
+        provisionPendingWithdrawal(product, "createdTradeId1", "createdTaskId1", caseWithdrawal());
+        provisionPendingWithdrawal(product, "createdTradeId2", "createdTaskId2", caseWithdrawal());
     }
 
     /**
@@ -79,15 +82,15 @@ public class PlaywrightTradeProvisioningSteps {
     @Given("^a '([^']*)' trade in Pending Approval status with an? Amendment task exists in the blotter$")
     public void provisionPendingAmendment(String product) throws Exception {
         CreatedTrade live = provisionLive(product, "createdTradeId", "createdTaskId");
-        ctx.setRequest("eventRequest", TestData.setup("trade-amendment").request());
-        store("createdTradeId", "createdTaskId",
-                TradeApiClient.provisionPendingAmendment(helper, live.tradeId(), "trade-amendment"));
+        store("createdTradeId", "createdTaskId", TradeApiClient.provisionPendingAmendment(helper, live.tradeId(),
+                eventRequest(ctx.caseEventOr(setupEvent("trade-amendment"))), "trade-amendment"));
     }
 
     /** A live trade whose withdrawal the checker approved. */
     @Given("^a Dead '([^']*)' trade exists in the blotter$")
     public void provisionDeadTrade(String product) throws Exception {
-        CreatedTrade trade = provisionPendingWithdrawal(product, "createdTradeId", "createdTaskId");
+        CreatedTrade trade = provisionPendingWithdrawal(product, "createdTradeId", "createdTaskId",
+                setupEvent("trade-withdrawal"));
         TradeApiClient.approveUntilStatus(helper, trade, TradeApiClient.DEAD, "trade-withdrawal");
     }
 
@@ -105,33 +108,50 @@ public class PlaywrightTradeProvisioningSteps {
         TradeApiClient.rejectTask(helper, ctx.get("createdTaskId"), TestUser.CHECKER);
     }
 
-    private void provisionPending(String product, String setupName) throws Exception {
-        ProductDatFiles p = composition(product);
-        store("createdTradeId", "createdTaskId", TradeApiClient.provisionPendingTrade(helper,
-                tradeRequest(p, setupName), datPath(p), setupName));
+    private void provisionPending(ProductDatFiles p, String trade, String what) throws Exception {
+        store("createdTradeId", "createdTaskId",
+                TradeApiClient.provisionPendingTrade(helper, tradeRequest(p, trade), datPath(p), what));
     }
 
     private CreatedTrade provisionLive(String product, String tradeKey, String taskKey) throws Exception {
         ProductDatFiles p = composition(product);
-        return TradeApiClient.provisionLiveTrade(helper, tradeRequest(p, "trade-create"), datPath(p), "trade-create",
-                trade -> store(tradeKey, taskKey, trade));
+        return TradeApiClient.provisionLiveTrade(helper, tradeRequest(p, setupTrade(p, "trade-create")), datPath(p),
+                "trade-create", trade -> store(tradeKey, taskKey, trade));
     }
 
-    private CreatedTrade provisionPendingWithdrawal(String product, String tradeKey, String taskKey)
+    private CreatedTrade provisionPendingWithdrawal(String product, String tradeKey, String taskKey, String event)
             throws Exception {
         CreatedTrade live = provisionLive(product, tradeKey, taskKey);
-        ctx.setRequest("eventRequest", TestData.setup("trade-withdrawal").request());
-        return store(tradeKey, taskKey,
-                TradeApiClient.provisionPendingEvent(helper, live.tradeId(), "trade-withdrawal"));
+        return store(tradeKey, taskKey, TradeApiClient.provisionPendingEvent(helper, live.tradeId(),
+                eventRequest(event), "trade-withdrawal"));
     }
 
-    /**
-     * The trade to create, as sent: setup {@code setupName} for the product, the case's own {@code basic} values over
-     * it, the product ID set. Stored as {@code tradeRequest} for the steps that follow.
-     */
-    private String tradeRequest(ProductDatFiles p, String setupName) {
-        String request = TradeApiClient.withProductId(TestData.setup(setupName).forProduct(p.name())
-                .withBasic(ctx.find("_tc.request.basic")).request(), productId(p));
+    private String caseWithdrawal() {
+        return ctx.caseEventOr(setupEvent("trade-withdrawal"));
+    }
+
+    private static String setupEvent(String setupName) {
+        return TestData.setup(setupName).request();
+    }
+
+    /** {@code event} as submitted; stored as {@code eventRequest} for the steps that follow. */
+    private String eventRequest(String event) {
+        ctx.setRequest("eventRequest", event);
+        return event;
+    }
+
+    /** A draft or pending trade: the case's own when its data gives one (ui/trade_creation.json), else the setup's. */
+    private String newTrade(ProductDatFiles p) {
+        return ctx.find("_tc.request.basic") != null ? ctx.get("_tc.request") : setupTrade(p, "trade-create");
+    }
+
+    private static String setupTrade(ProductDatFiles p, String setupName) {
+        return TestData.setup(setupName).forProduct(p.name()).request();
+    }
+
+    /** {@code trade} as sent, its product ID set; stored as {@code tradeRequest} for the steps that follow. */
+    private String tradeRequest(ProductDatFiles p, String trade) {
+        String request = TradeApiClient.withProductId(trade, productId(p));
         ctx.setRequest("tradeRequest", request);
         return request;
     }
