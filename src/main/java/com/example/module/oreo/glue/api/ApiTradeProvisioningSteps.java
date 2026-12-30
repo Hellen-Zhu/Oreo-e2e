@@ -49,8 +49,7 @@ public class ApiTradeProvisioningSteps {
 
     @Given("^a dead '([^']*)' trade is created via api$")
     public void deadTrade(String product) throws Exception {
-        CreatedTrade trade = pendingWithdrawal(product, "createdTradeId", "createdTaskId",
-                setupEvent("trade-withdrawal"));
+        CreatedTrade trade = pendingWithdrawal(product, "createdTradeId", "createdTaskId");
         TradeApiClient.approveUntilStatus(ctx.helper(), trade, TradeApiClient.DEAD, "trade-withdrawal");
     }
 
@@ -70,20 +69,20 @@ public class ApiTradeProvisioningSteps {
 
     @Given("^a live '([^']*)' trade with a pending Withdrawal is created via api$")
     public void pendingWithdrawal(String product) throws Exception {
-        pendingWithdrawal(product, "createdTradeId", "createdTaskId", caseWithdrawal());
+        pendingWithdrawal(product, "createdTradeId", "createdTaskId");
     }
 
     @Given("^multiple live '([^']*)' trades with a pending Withdrawal are created via api$")
     public void pendingWithdrawals(String product) throws Exception {
-        pendingWithdrawal(product, "createdTradeId1", "createdTaskId1", caseWithdrawal());
-        pendingWithdrawal(product, "createdTradeId2", "createdTaskId2", caseWithdrawal());
+        pendingWithdrawal(product, "createdTradeId1", "createdTaskId1");
+        pendingWithdrawal(product, "createdTradeId2", "createdTaskId2");
     }
 
     @Given("^a live '([^']*)' trade with a pending Amendment is created via api$")
     public void pendingAmendment(String product) throws Exception {
         CreatedTrade live = live(product, "createdTradeId", "createdTaskId");
         store("createdTradeId", "createdTaskId", TradeApiClient.provisionPendingAmendment(ctx.helper(), live.tradeId(),
-                eventRequest(ctx.caseEventOr(setupEvent("trade-amendment"))), "trade-amendment"));
+                eventRequest("trade-amendment"), "trade-amendment"));
     }
 
     /**
@@ -95,7 +94,7 @@ public class ApiTradeProvisioningSteps {
         CreatedTrade live = live("FX_TRF", "createdTradeId", "createdTaskId");
         CreatedTrade allocated = store("allocatedParentTradeId", "createdTaskId",
                 TradeApiClient.provisionPendingEvent(ctx.helper(), live.tradeId(),
-                        eventRequest(setupEvent("allocation-create")), "allocation-create"));
+                        eventRequest("allocation-create"), "allocation-create"));
         TradeApiClient.approveUntilStatus(ctx.helper(), allocated, TradeApiClient.DEAD, "allocation-create");
     }
 
@@ -105,25 +104,17 @@ public class ApiTradeProvisioningSteps {
                 trade -> store(tradeKey, taskKey, trade));
     }
 
-    private CreatedTrade pendingWithdrawal(String product, String tradeKey, String taskKey, String event)
-            throws Exception {
+    private CreatedTrade pendingWithdrawal(String product, String tradeKey, String taskKey) throws Exception {
         CreatedTrade live = live(product, tradeKey, taskKey);
         return store(tradeKey, taskKey, TradeApiClient.provisionPendingEvent(ctx.helper(), live.tradeId(),
-                eventRequest(event), "trade-withdrawal"));
+                eventRequest("trade-withdrawal"), "trade-withdrawal"));
     }
 
-    private String caseWithdrawal() {
-        return ctx.caseEventOr(setupEvent("trade-withdrawal"));
-    }
-
-    private static String setupEvent(String setupName) {
-        return TestData.setup(setupName).request();
-    }
-
-    /** {@code event} as submitted; stored as {@code eventRequest} for the steps that follow. */
-    private String eventRequest(String event) {
-        ctx.setRequest("eventRequest", event);
-        return event;
+    /** The event of setup {@code setupName} as submitted; stored as {@code eventRequest} for the steps that follow. */
+    private String eventRequest(String setupName) {
+        String request = TestData.setup(setupName).request();
+        ctx.setRequest("eventRequest", request);
+        return request;
     }
 
     /** The registered composition, written to the report with the product ID the case sends. */

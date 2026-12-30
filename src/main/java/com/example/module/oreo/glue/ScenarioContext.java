@@ -3,7 +3,6 @@ package com.example.module.oreo.glue;
 import com.example.genie.model.GenieScenario;
 import com.example.module.oreo.testdata.CaseData;
 import com.example.module.oreo.testdata.Json;
-import com.fasterxml.jackson.databind.JsonNode;
 
 import java.util.List;
 
@@ -39,19 +38,6 @@ public abstract class ScenarioContext {
     public void setRequest(String key, String json) {
         set(key, json);
         CaseData.flatten(Json.parse(json)).forEach((path, value) -> set(key + "." + path, value));
-    }
-
-    /**
-     * The event a precondition submits: the case's own, merged as every case's data, when it is the same event as the
-     * setup's {@code event} (the same {@code eventType}; for an amendment, which has none, one with a {@code trade}),
-     * else {@code event}.
-     */
-    public String caseEventOr(String event) {
-        String own = find("_tc.request");
-        if (own == null) return event;
-        JsonNode type = Json.parse(event).get("eventType");
-        JsonNode request = Json.parse(own);
-        return (type == null ? request.has("trade") : type.equals(request.get("eventType"))) ? own : event;
     }
 
     /**

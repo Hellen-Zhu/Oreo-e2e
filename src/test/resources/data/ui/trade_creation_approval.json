@@ -1,12 +1,10 @@
 {
-  "_comment": "features/ui/trading/trade_creation_approval.feature. All its cases are on FX_TRF trades. The defaults are the trade 'a Draft Pending Approval 'FX_TRF' trade exists in the blotter' creates, as in trade_creation.json; a row gives only the fields that differ. The StepIn and Live ones are the setup's.",
-  "defaults": {
-    "use": ["setup/trade-create", "setup/trade-creation/fx-trf"]
-  },
+  "_comment": "features/ui/trading/trade_creation_approval.feature. The trades of its preconditions are the setup's (setup/trade-create with the product's file). A case that needs another trade names it in its own row: \"use\", then only the fields that differ.",
   "cases": [
     {
       "id": "TC-TRADE-CREATION-APPROVAL-UI-008",
-      "_comment": "Today's trade date (UTC)",
+      "_comment": "FX_TRF trade with today's trade date (UTC)",
+      "use": ["setup/trade-create", "setup/trade-creation/fx-trf"],
       "request": { "basic": { "tradeDate": "${date:T}" } }
     }
   ]
